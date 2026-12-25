@@ -1,0 +1,80 @@
+# FE-02: Gallery + upload
+
+| Trường | Giá trị |
+|---|---|
+| Type | Story |
+| Epic | Frontend |
+| Ước lượng | 40m |
+| Phụ thuộc | FE-01, BE-03 |
+| Spec | §3.1 |
+
+## Mô tả
+
+As a user, I want to upload TIFF files and see all uploaded rasters as thumbnails with basic info, so that I can pick one to explore.
+
+## Phạm vi
+
+**Làm:**
+- `src/views/GalleryView.vue`: khu vực upload + danh sách raster.
+- `src/components/UploadForm.vue`: chọn file và upload.
+- `src/components/RasterCard.vue`: thumbnail, tên file, kích thước `W × H`, số band. FE-03 sẽ gắn hover vào thumbnail của component này.
+
+**Không làm:**
+- Hover preview → FE-03.
+- Xoá raster, phân trang, tìm kiếm, kéo-thả (drag & drop).
+
+## Yêu cầu kỹ thuật
+
+- Input `type="file"`, `accept=".tif,.tiff"`, có `<label>`. Upload từng file một.
+- Kiểm tra đuôi file phía client trước khi gửi (backend vẫn kiểm tra lại).
+- Thông báo lỗi theo `ApiError.code`:
+
+| Code | Thông báo |
+|---|---|
+| `INVALID_FILE_TYPE` | Chỉ hỗ trợ file .tif hoặc .tiff. |
+| `INVALID_RASTER` | File không phải TIFF/GeoTIFF hợp lệ. |
+| `FILE_TOO_LARGE` | File vượt quá giới hạn dung lượng. |
+| `RASTER_TOO_LARGE` | Kích thước ảnh vượt quá giới hạn cho phép. |
+| `UNSUPPORTED_RASTER` | Định dạng dữ liệu raster chưa được hỗ trợ. |
+| Khác | Upload thất bại. Vui lòng thử lại. |
+
+- Thumbnail: `<img :src="thumbnailUrl" :width="thumbnailWidth" :height="thumbnailHeight" :alt="filename">`, class `max-w-full h-auto`. Không dùng `object-fit` để tránh letterbox (FE-03 cần kích thước hiển thị đúng của ảnh).
+- Không gọi API tile khi mở gallery (spec §3.1).
+- Bố cục grid responsive bằng utility class Tailwind, ví dụ `grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`. Giao diện giữ đơn giản, không đầu tư style vượt mức cần thiết.
+
+**Trạng thái:**
+
+| Khu vực | Loading | Empty | Error | Success |
+|---|---|---|---|---|
+| Danh sách | "Đang tải…" | "Chưa có raster nào. Hãy upload file .tif/.tiff." | Thông báo lỗi + nút "Thử lại" | Grid các `RasterCard` |
+| Upload | Nút bị disable, hiện "Đang upload và xử lý…" | — | Thông báo theo bảng trên | Item mới thêm vào đầu danh sách, xoá lỗi cũ |
+
+## Acceptance Criteria
+
+- [ ] AC1: Upload file hợp lệ → item mới xuất hiện đầu danh sách mà không cần reload trang.
+- [ ] AC2: Mỗi item hiển thị thumbnail đúng tỷ lệ, tên file, `W × H`, số band.
+- [ ] AC3: Mở gallery không phát sinh request tới `/tiles/`.
+- [ ] AC4: File không hợp lệ hiển thị thông báo lỗi rõ ràng; UI không bị kẹt ở trạng thái loading.
+- [ ] AC5: Có đủ trạng thái loading/empty/error/success cho danh sách và upload.
+- [ ] AC6: Danh sách vẫn còn sau khi reload trang.
+
+## Test cases
+
+| ID | Loại | AC | Điều kiện ban đầu | Bước | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| TC-FE02-01 | Manual | AC5 | Storage rỗng | Mở `/` | Thấy "Đang tải…" rồi thông báo empty |
+| TC-FE02-02 | Manual | AC1, AC2 | — | Upload TIFF RGB 1000×700 | Item mới ở đầu; thumbnail 512×358 không méo; hiện `1000 × 700`, `3 bands` |
+| TC-FE02-03 | Manual | AC3 | Có ≥ 2 raster | Mở DevTools Network, reload `/` | Chỉ có request `/api/rasters` và thumbnail; không có `/tiles/` |
+| TC-FE02-04 | Manual | AC4 | — | Upload `a.png` (đổi accept sang All files), một file `.tif` hỏng | Thông báo "Chỉ hỗ trợ…" và "File không phải TIFF/GeoTIFF hợp lệ."; nút upload dùng lại được |
+| TC-FE02-05 | Manual | AC5 | — | Upload file khoảng 100 MB | Nút disable + "Đang upload và xử lý…" trong khi chờ |
+| TC-FE02-06 | Manual | AC5 | Dừng backend | Reload `/` | Thông báo lỗi + nút "Thử lại"; bật lại backend, bấm "Thử lại" → danh sách hiện ra |
+| TC-FE02-07 | Manual | AC6 | Đã upload | Reload trang | Danh sách giữ nguyên |
+| TC-FE02-08 | Manual | AC2 | Có raster | Kiểm tra ở viewport 1366×768 và 1920×1080 | Grid không vỡ, thumbnail không tràn khung |
+
+## Ghi chú / Rủi ro
+
+- Không có thanh tiến trình % upload (`fetch` không hỗ trợ upload progress). Chấp nhận cho MVP.
+
+## Kết quả test
+
+_Điền khi hoàn thành._
