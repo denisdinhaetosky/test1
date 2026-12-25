@@ -1,0 +1,177 @@
+"""Shared fixtures: settings/storage on tmp_path and synthetic TIFF files.
+
+TIFFs are generated with rasterio at test time; no binary files are committed.
+"""
+
+import random
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pytest
+import rasterio
+from PIL import Image
+from rasterio.enums import ColorInterp, Resampling
+from rasterio.errors import NotGeoreferencedWarning
+from rasterio.transform import from_origin
+
+from app.config import Settings, get_settings
+from app.services.storage import Storage
+
+TILE = 512
+
+
+def tile_color(x: int, y: int) -> tuple[int, int, int]:
+    """Distinct, deterministic RGB colour of application tile (x, y) in ``rgb_nocrs_tif``."""
+    return (40 + 100 * x, 40 + 100 * y, 220 - 60 * (x + y))
+
+
+def open_raster(path: Path) -> rasterio.DatasetReader:
+    """Open a fixture without the NotGeoreferencedWarning that plain TIFFs trigger."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", NotGeoreferencedWarning)
+        return rasterio.open(path)
+
+
+def _write(path: Path, data: np.ndarray, **profile) -> Path:
+    count = data.shape[0]
+    base = {"driver": "GTiff", "width": data.shape[2], "height": data.shape[1], "count": count, "dtype": data.dtype}
+    colorinterp = profile.pop("colorinterp", None)
+    colormap = profile.pop("colormap", None)
+    overviews = profile.pop("overviews", None)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", NotGeoreferencedWarning)
+        with rasterio.open(path, "w", **base, **profile) as dst:
+            dst.write(data)
+            if colorinterp is not None:
+                dst.colorinterp = colorinterp
+            if colormap is not None:
+                dst.write_colormap(1, colormap)
+            if overviews:
+                dst.build_overviews(overviews, Resampling.average)
+    return path
+
+
+@pytest.fixture
+def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
+    monkeypatch.setenv("STORAGE_DIR", str(tmp_path / "storage"))
+    return get_settings()
+
+
+@pytest.fixture
+def storage(settings: Settings) -> Storage:
+    return Storage(settings.storage_dir)
+
+
+@pytest.fixture(scope="session")
+def fixture_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return tmp_path_factory.mktemp("rasters")
+
+
+@pytest.fixture(scope="session")
+def rgb_nocrs_tif(fixture_dir: Path) -> Path:
+    width, height = 1000, 700
+    data = np.zeros((3, height, width), dtype=np.uint8)
+    for ty in range((height + TILE - 1) // TILE):
+        for tx in range((width + TILE - 1) // TILE):
+            for band, value in enumerate(tile_color(tx, ty)):
+                data[band, ty * TILE : (ty + 1) * TILE, tx * TILE : (tx + 1) * TILE] = value
+    return _write(fixture_dir / "rgb_nocrs.tif", data, photometric="RGB")
+
+
+@pytest.fixture(scope="session")
+def geotiff_rgb_tif(fixture_dir: Path) -> Path:
+    size = 1024
+    yy, xx = np.mgrid[0:size, 0:size]
+    data = np.stack([xx % 256, yy % 256, (xx + yy) % 256]).astype(np.uint8)
+    return _write(
+        fixture_dir / "geotiff_rgb.tif",
+        data,
+        photometric="RGB",
+        crs="EPSG:4326",
+        transform=from_origin(103.6, 1.47, 0.0001, 0.0001),
+        tiled=True,
+        blockxsize=256,
+        blockysize=256,
+        overviews=[2, 4],
+    )
+
+
+@pytest.fixture(scope="session")
+def gray_uint16_nodata_tif(fixture_dir: Path) -> Path:
+    width, height = 1000, 700
+    row = np.linspace(1000, 5000, width).astype(np.uint16)
+    data = np.tile(row, (height, 1))
+    data[100:200, 100:200] = 0
+    return _write(fixture_dir / "gray_uint16_nodata.tif", data[np.newaxis], nodata=0)
+
+
+@pytest.fixture(scope="session")
+def multiband_undefined_tif(fixture_dir: Path) -> Path:
+    # GDAL always reports band 1 of a MINISBLACK GTiff as gray; bands 2-4 stay undefined.
+    # The point of this fixture is "multi-band without R/G/B", which still holds.
+    data = np.arange(4 * 64 * 64, dtype=np.uint16).reshape(4, 64, 64)
+    return _write(
+        fixture_dir / "multiband_undefined.tif",
+        data,
+        photometric="MINISBLACK",
+        colorinterp=[ColorInterp.undefined] * 4,
+    )
+
+
+@pytest.fixture(scope="session")
+def rgba_tif(fixture_dir: Path) -> Path:
+    width, height = 200, 100
+    data = np.full((4, height, width), 180, dtype=np.uint8)
+    data[3, :, : width // 2] = 0
+    data[3, :, width // 2 :] = 255
+    return _write(
+        fixture_dir / "rgba.tif",
+        data,
+        photometric="RGB",
+        alpha="YES",
+        colorinterp=[ColorInterp.red, ColorInterp.green, ColorInterp.blue, ColorInterp.alpha],
+    )
+
+
+PALETTE = {
+    0: (255, 0, 0, 255),
+    1: (0, 255, 0, 255),
+    2: (0, 0, 255, 255),
+    3: (255, 255, 0, 255),
+}
+
+
+@pytest.fixture(scope="session")
+def palette_tif(fixture_dir: Path) -> Path:
+    data = np.zeros((64, 64), dtype=np.uint8)
+    data[:32, 32:] = 1
+    data[32:, :32] = 2
+    data[32:, 32:] = 3
+    return _write(fixture_dir / "palette.tif", data[np.newaxis], photometric="PALETTE", colormap=PALETTE)
+
+
+@pytest.fixture(scope="session")
+def small_tif(fixture_dir: Path) -> Path:
+    data = (np.arange(300 * 200) % 256).astype(np.uint8).reshape(1, 200, 300)
+    return _write(fixture_dir / "small.tif", data)
+
+
+@pytest.fixture(scope="session")
+def complex_tif(fixture_dir: Path) -> Path:
+    data = (np.ones((1, 16, 16)) * (1 + 2j)).astype(np.complex64)
+    return _write(fixture_dir / "complex.tif", data)
+
+
+@pytest.fixture(scope="session")
+def corrupt_tif(fixture_dir: Path) -> Path:
+    path = fixture_dir / "corrupt.tif"
+    path.write_bytes(random.Random(0).randbytes(4096))
+    return path
+
+
+@pytest.fixture(scope="session")
+def png_as_tif(fixture_dir: Path) -> Path:
+    path = fixture_dir / "png_as.tif"
+    Image.new("RGB", (32, 32), (10, 20, 30)).save(path, format="PNG")
+    return path

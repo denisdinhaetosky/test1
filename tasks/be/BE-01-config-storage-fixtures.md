@@ -88,4 +88,18 @@ As a backend developer, I want central configuration, a storage service that own
 
 ## Kết quả test
 
-_Điền khi hoàn thành._
+Ngày 2026-12-25. `docker compose run --rm backend pytest -q` → 17 passed, không warning.
+
+| ID | Kết quả | Test |
+|---|---|---|
+| TC-BE01-01 | Pass | `test_settings_defaults_and_env_override` |
+| TC-BE01-02 | Pass | `test_invalid_id_is_rejected` |
+| TC-BE01-03 | Pass | `test_write_bytes_atomic_leaves_no_temp_file` |
+| TC-BE01-04 | Pass | `test_list_metadata_sorted_and_skips_broken` |
+| TC-BE01-05 | Pass | `test_fixtures_open_with_expected_properties`, `test_fixture_details` |
+| TC-BE01-06 | Pass | `test_tile_path_layout` |
+
+Ghi chú triển khai:
+- Các hàm đường dẫn và metadata nằm trong class `Storage(root)` (`app/services/storage.py`); `new_id`, `is_valid_id`, `write_bytes_atomic` là hàm cấp module.
+- `multiband_undefined_tif`: GDAL luôn trả colorinterp `gray` cho band 1 của GTiff MINISBLACK, band 2–4 là `undefined`. Fixture vẫn đúng mục đích (nhiều band, không có R/G/B → `fallback-gray` ở BE-02).
+- Fixture TIFF dùng scope `session` để sinh một lần cho cả bộ test.
