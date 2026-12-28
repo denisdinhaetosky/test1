@@ -23,3 +23,11 @@ npm run dev
 ```bash
 docker compose run --rm backend pytest -q
 ```
+
+## File raster mẫu
+
+Sinh file TIFF/GeoTIFF tổng hợp (RGB, GeoTIFF có overview, uint16 có NoData, file khoảng 100 MB, file hỏng) vào `storage/samples/`:
+
+```bash
+docker compose run --rm backend python scripts/make_samples.py
+```
