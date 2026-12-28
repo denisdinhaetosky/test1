@@ -40,6 +40,20 @@ export function pointerToPixel(
   }
 }
 
+/** Pointer position inside the displayed image → tile (x, y). Hover and click use the same mapping. */
+export function pointerToTile(
+  offsetX: number,
+  offsetY: number,
+  displayedW: number,
+  displayedH: number,
+  rasterW: number,
+  rasterH: number,
+  tileSize: number,
+): Point {
+  const pixel = pointerToPixel(offsetX, offsetY, displayedW, displayedH, rasterW, rasterH)
+  return pixelToTile(pixel.x, pixel.y, tileSize)
+}
+
 export function pixelToTile(px: number, py: number, tileSize: number): Point {
   return { x: Math.floor(px / tileSize), y: Math.floor(py / tileSize) }
 }

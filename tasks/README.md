@@ -106,7 +106,7 @@ Tổng: ~570 phút ≈ 9,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 | CR | Ngày | Nội dung | Task | Trạng thái |
 |---|---|---|---|---|
 | CR-01 | 2026-12-28 | Trang detail thành khung nhìn trên toàn raster: căn giữa tile đã chọn, chỉ tải tile trong khung nhìn + 1 vòng, tải tiếp khi cuộn/kéo | FE-05; cập nhật INT-01 | Xong (FE-05), đã nghiệm thu ở INT-01 |
-| CR-02 | 2026-12-28 | Giới hạn upload 750 MB (ghi chú trên UI, chặn ngay ở trình duyệt); nút View dạng button; click tile/ảnh preview để mở | FE-06 | Đã chốt, chưa làm |
+| CR-02 | 2026-12-28 | Giới hạn upload 750 MB (ghi chú trên UI, chặn ngay ở trình duyệt); nút View dạng button; click tile/ảnh preview để mở | FE-06 | Xong (FE-06) |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 

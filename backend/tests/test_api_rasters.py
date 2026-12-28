@@ -94,6 +94,15 @@ def test_file_too_large(client: TestClient, settings: Settings, rgb_nocrs_tif: P
     assert_storage_empty(settings)
 
 
+def test_file_exactly_at_the_limit_is_accepted(client: TestClient, settings: Settings, rgb_nocrs_tif: Path,
+                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    size = rgb_nocrs_tif.stat().st_size
+    monkeypatch.setenv("MAX_UPLOAD_BYTES", str(size))
+    assert upload(client, rgb_nocrs_tif).status_code == 201
+    monkeypatch.setenv("MAX_UPLOAD_BYTES", str(size - 1))
+    assert_error(upload(client, rgb_nocrs_tif), 413, "FILE_TOO_LARGE")
+
+
 def test_raster_dimension_too_large(client: TestClient, settings: Settings, rgb_nocrs_tif: Path,
                                     monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MAX_RASTER_DIMENSION", "500")

@@ -50,7 +50,16 @@ const viewHref = computed(
       @mouseleave="emit('leave')"
     >
       <div class="flex h-32 w-32 items-center justify-center bg-gray-100 text-gray-600">
-        <img v-if="status === 'ready' && src" :src="src" :alt="`Tile (${tile.x}, ${tile.y})`" class="max-h-32 max-w-32" />
+        <a
+          v-if="status === 'ready' && src"
+          :href="viewHref"
+          target="_blank"
+          rel="noopener"
+          title="Click để mở tile ở tab mới"
+          class="cursor-pointer"
+        >
+          <img :src="src" :alt="`Tile (${tile.x}, ${tile.y})`" class="max-h-32 max-w-32" />
+        </a>
         <span v-else-if="status === 'error'" role="alert" class="px-1 text-center">Không tải được preview.</span>
         <span v-else role="status">Đang tải…</span>
       </div>
@@ -58,7 +67,15 @@ const viewHref = computed(
       <p class="text-gray-600">
         Pixels: {{ win.colOff }}, {{ win.rowOff }} – {{ win.width }} × {{ win.height }}
       </p>
-      <a :href="viewHref" target="_blank" rel="noopener" class="mt-1 inline-block text-blue-600 underline">View</a>
+      <a
+        :href="viewHref"
+        target="_blank"
+        rel="noopener"
+        :aria-label="`Xem chi tiết tile (${tile.x}, ${tile.y}) ở tab mới`"
+        class="mt-2 block rounded bg-blue-600 px-3 py-1.5 text-center text-sm font-semibold text-white shadow hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+      >
+        View ↗&#xFE0E;
+      </a>
     </div>
   </Teleport>
 </template>

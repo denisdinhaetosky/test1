@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import TilePreviewPopover from './TilePreviewPopover.vue'
 import { useTileHover } from '../composables/useTileHover'
 import type { RasterMetadata } from '../lib/api'
+import { pointerToTile } from '../lib/tileMath'
 
 const props = defineProps<{ raster: RasterMetadata }>()
 
@@ -11,8 +13,25 @@ const bandLabel = computed(() => `${props.raster.bandCount} ${props.raster.bandC
 const imageEl = ref<HTMLImageElement | null>(null)
 const {
   tile, popoverVisible, status, previewSrc, highlight, anchor,
-  onMove, onLeaveImage, onEnterPopover, onLeavePopover,
+  onMove, onLeaveImage, onEnterPopover, onLeavePopover, closeNow,
 } = useTileHover(() => props.raster, imageEl)
+
+const router = useRouter()
+
+/** Clicking a tile opens its detail page in a new tab, like the View button in the preview. */
+function onClickImage(event: MouseEvent) {
+  const image = imageEl.value
+  if (!image || event.button !== 0) return
+  const rect = image.getBoundingClientRect()
+  if (rect.width === 0 || rect.height === 0) return
+  const { id, width, height, tileSize } = props.raster
+  // Computed from the click position, not from the hover state, so it never opens a stale tile.
+  const { x, y } = pointerToTile(
+    event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height, width, height, tileSize,
+  )
+  closeNow()
+  window.open(router.resolve({ name: 'tile-detail', params: { id, x, y } }).href, '_blank', 'noopener')
+}
 </script>
 
 <template>
@@ -26,7 +45,9 @@ const {
         :height="raster.thumbnailHeight"
         :alt="raster.filename"
         draggable="false"
-        class="block h-auto max-w-full"
+        title="Click để mở tile ở tab mới"
+        class="block h-auto max-w-full cursor-pointer"
+        @click="onClickImage"
         @mousemove="onMove"
         @mouseleave="onLeaveImage"
       />

@@ -58,13 +58,13 @@ Bối cảnh: đo ngày 2026-12-28, file 902 MB (20 000 × 20 000, không overvi
 
 ## Acceptance Criteria
 
-- [ ] AC1: Backend mặc định từ chối file lớn hơn 750 MB bằng 413 `FILE_TOO_LARGE`; file ≤ 750 MB vẫn upload được.
-- [ ] AC2: Dòng ghi chú về định dạng và giới hạn 750 MB luôn hiện dưới ô chọn file và được gắn với ô chọn file cho trình đọc màn hình.
-- [ ] AC3: Chọn file > 750 MB → hiện "File vượt quá giới hạn 750 MB." ngay lập tức, **không có request upload nào**; chọn lại file hợp lệ sau đó vẫn upload bình thường.
-- [ ] AC4: Nút View trong popover có dạng button nổi bật (nền màu, chữ trắng), có hover và focus ring, vẫn mở tab mới đúng tile.
-- [ ] AC5: Click vào một vị trí trên thumbnail mở tab mới với đúng tile tại vị trí đó (cùng tile với khung highlight).
-- [ ] AC6: Click vào ảnh preview trong popover mở tab mới đúng tile.
-- [ ] AC7: Hover preview, khung highlight và các hành vi FE-02/FE-03 khác không đổi; `npm run test`, `npm run build`, `pytest` pass.
+- [x] AC1: Backend mặc định từ chối file lớn hơn 750 MB bằng 413 `FILE_TOO_LARGE`; file ≤ 750 MB vẫn upload được.
+- [x] AC2: Dòng ghi chú về định dạng và giới hạn 750 MB luôn hiện dưới ô chọn file và được gắn với ô chọn file cho trình đọc màn hình.
+- [x] AC3: Chọn file > 750 MB → hiện "File vượt quá giới hạn 750 MB." ngay lập tức, **không có request upload nào**; chọn lại file hợp lệ sau đó vẫn upload bình thường.
+- [x] AC4: Nút View trong popover có dạng button nổi bật (nền màu, chữ trắng), có hover và focus ring, vẫn mở tab mới đúng tile.
+- [x] AC5: Click vào một vị trí trên thumbnail mở tab mới với đúng tile tại vị trí đó (cùng tile với khung highlight).
+- [x] AC6: Click vào ảnh preview trong popover mở tab mới đúng tile.
+- [x] AC7: Hover preview, khung highlight và các hành vi FE-02/FE-03 khác không đổi; `npm run test`, `npm run build`, `pytest` pass.
 
 ## Test cases
 
@@ -90,4 +90,26 @@ Các test `Manual` chạy bằng script `playwright-core` điều khiển Chrome
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-28. **Trạng thái: đạt.** Phần `Manual` chạy bằng script `playwright-core` điều khiển Chrome thật (headless, 1366×768) trên các container dev đang chạy của người dùng (`test-frontend-1`, `test-backend-1`, hot reload; không dừng chúng). Đây là kiểm tra bằng script, chưa phải người dùng thao tác trực tiếp. Script và thư mục tạm đã xoá.
+
+Tự động:
+- pytest **112 passed** (thêm: mặc định 750 MB; file đúng bằng giới hạn được nhận, nhỏ hơn 1 byte thì 413).
+- Vitest **67 passed** (thêm: `isWithinUploadLimit`, hằng số 750 MB, ghi chú, `pointerToTile`); `npm run build` sạch.
+
+| ID | Kết quả |
+|---|---|
+| TC-FE06-01..03 | Pass (pytest, Vitest) |
+| TC-FE06-04 | Pass. Ghi chú "Hỗ trợ file .tif/.tiff, tối đa 750 MB. File lớn có thể mất khoảng 30 giây để xử lý." hiện dưới ô chọn file; ô chọn file có `aria-describedby` trỏ tới ghi chú |
+| TC-FE06-05 | Pass. File 751 MB (tạo bằng script) → "File vượt quá giới hạn 750 MB." ngay lập tức, 0 request upload; sau đó chọn file hợp lệ → upload thành công, thông báo lỗi được xoá |
+| TC-FE06-06 | Pass. Nút View nền xanh (blue-600), chữ trắng đậm, gần hết chiều rộng popover, `aria-label` có toạ độ tile, focus ring 2 px; bấm → tab mới `/tiles/4/2`. Đã xem ảnh chụp |
+| TC-FE06-07 | Pass. Click thumbnail 4096²: vị trí tile (4, 2), góc (0, 0), (7, 7), (7, 0) và biên phải/dưới của raster 1000×700 (tile (1, 1)) → mở đúng tile ở tab mới; popover ở gallery đóng lại |
+| TC-FE06-08 | Pass. Click ảnh preview trong popover → tab mới đúng tile |
+| TC-FE06-09 | Pass. Hover vẫn gửi đúng 1 request 128 px cho tile, không gửi lại khi di chuyển trong cùng tile |
+| Console | Không có lỗi hay warning |
+
+Ghi chú:
+- Backend nhận đúng file bằng giới hạn và từ chối file lớn hơn 1 byte (pytest); **chưa** upload thật một file 750 MB qua HTTP trong lần này (lần đo trước: file 902 MB, 33 giây). Mặc định mới của backend được kiểm tra bằng pytest.
+- Hover và click dùng chung `pointerToTile` (`useTileHover` được đổi sang hàm này, hành vi không đổi).
+- Mũi tên "↗" của nút View được thêm `U+FE0E` để trình duyệt vẽ dạng chữ; nếu không nó hiện thành ô icon màu.
+- Click tile mở bằng `window.open(..., '_blank', 'noopener')` trong handler click nên không bị chặn popup. Gallery lúc kiểm tra có thêm 1 raster `rgb_1000x700.tif` (2 MB) do bước kiểm tra upload.
+

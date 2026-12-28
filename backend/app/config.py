@@ -36,7 +36,7 @@ def get_settings() -> Settings:
         tile_size=_int_env("TILE_SIZE", 512),
         thumbnail_max_size=_int_env("THUMBNAIL_MAX_SIZE", 512),
         tile_output_sizes=_int_list_env("TILE_OUTPUT_SIZES", [128, 512]),
-        max_upload_bytes=_int_env("MAX_UPLOAD_BYTES", 1024 * 1024 * 1024),
+        max_upload_bytes=_int_env("MAX_UPLOAD_BYTES", 750 * 1024 * 1024),
         max_raster_dimension=_int_env("MAX_RASTER_DIMENSION", 50_000),
         frontend_dist_dir=Path(frontend_dist) if frontend_dist else None,
     )

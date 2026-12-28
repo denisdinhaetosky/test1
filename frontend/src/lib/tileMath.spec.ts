@@ -7,6 +7,7 @@ import {
   parseTileCoordinate,
   pixelToTile,
   pointerToPixel,
+  pointerToTile,
   sortByDistance,
   tileDisplayRect,
   tileRectOnDisplay,
@@ -237,5 +238,21 @@ describe('loadOrderCenter', () => {
   it('puts a corner tile first in the load order', () => {
     const tiles = tilesInRange(range)
     expect(sortByDistance(tiles, loadOrderCenter(range, { x: 0, y: 0 }, { x: 1, y: 0 }))[0]).toEqual({ x: 0, y: 0 })
+  })
+})
+
+// TC-FE06-03
+describe('pointerToTile', () => {
+  it('maps the spec §4.3 example (256, 128 on a 512 px thumbnail of 4096 px) to tile (4, 2)', () => {
+    expect(pointerToTile(256, 128, 512, 512, 4096, 4096, 512)).toEqual({ x: 4, y: 2 })
+  })
+
+  it('maps the right and bottom edge to the last tile of a raster not divisible by the tile size', () => {
+    expect(pointerToTile(512, 358, 512, 358, 1000, 700, 512)).toEqual({ x: 1, y: 1 })
+  })
+
+  it('maps the top-left corner and clamps outside positions', () => {
+    expect(pointerToTile(0, 0, 512, 512, 4096, 4096, 512)).toEqual({ x: 0, y: 0 })
+    expect(pointerToTile(-5, 9999, 512, 512, 4096, 4096, 512)).toEqual({ x: 0, y: 7 })
   })
 })

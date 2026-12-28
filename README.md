@@ -13,7 +13,7 @@ Trình duyệt (Vue 3 + Vite + Tailwind)  ──/api──▶  FastAPI + Rasteri
 ```
 
 1. **Upload:** backend lưu file gốc, đọc metadata, tạo thumbnail (cạnh dài nhất 512 px) và tính thang giá trị hiển thị (stretch P2–P98 từng band).
-2. **Gallery:** hiển thị thumbnail. Di chuột lên thumbnail thì ảnh preview 128 px của tile dưới con trỏ hiện trong popover.
+2. **Gallery:** hiển thị thumbnail. Di chuột lên thumbnail thì ảnh preview 128 px của tile dưới con trỏ hiện trong popover. Click vào tile trên thumbnail, click ảnh preview hoặc bấm nút **View** đều mở trang chi tiết của tile đó ở tab mới.
 3. **View:** mở tab mới `/rasters/{id}/tiles/{x}/{y}`. Trang này là khung nhìn trên **toàn bộ raster ở tỷ lệ 1:1**: tile đã chọn nằm giữa và có viền vàng. Chỉ các tile trong khung nhìn (cộng 1 vòng xung quanh) được tải; cuộn, kéo chuột hoặc dùng phím mũi tên thì các tile mới lọt vào khung nhìn được tải tiếp.
 4. **Tile:** backend đọc đúng cửa sổ pixel của tile từ file gốc, render PNG và lưu cache trên đĩa. Không bao giờ chuyển cả raster sang ảnh lớn.
 
@@ -113,7 +113,7 @@ Giao diện được kiểm tra thủ công theo checklist trong từng task ở
 | `TILE_SIZE` | `512` | Cạnh của một tile, tính bằng pixel của raster gốc |
 | `THUMBNAIL_MAX_SIZE` | `512` | Cạnh dài nhất của thumbnail (px) |
 | `TILE_OUTPUT_SIZES` | `128,512` | Các kích thước ảnh tile được phép yêu cầu (`size=`) |
-| `MAX_UPLOAD_BYTES` | `1073741824` (1 GB) | Dung lượng file upload tối đa |
+| `MAX_UPLOAD_BYTES` | `786432000` (750 MB) | Dung lượng file upload tối đa. Frontend ghi cứng cùng giá trị trong `frontend/src/lib/config.ts` để chặn file quá lớn ngay trước khi gửi: nếu đổi biến này thì sửa cả hằng số đó, nếu không backend vẫn từ chối nhưng chỉ sau khi upload xong |
 | `MAX_RASTER_DIMENSION` | `50000` | Số pixel tối đa mỗi chiều của raster |
 | `FRONTEND_DIST_DIR` | trống | Thư mục bản build frontend. Có giá trị (và có `index.html`) thì FastAPI phục vụ frontend. Image demo đã đặt sẵn |
 
@@ -134,7 +134,7 @@ Mỗi tile 512 px của file mẫu RGB có màu riêng và viền tối 3 px ở
 - Gallery chỉ hỗ trợ hover bằng chuột (chưa hỗ trợ bàn phím hoặc cảm ứng). Trang detail cuộn được bằng bàn phím khi khung nhìn có focus.
 - Trang detail chỉ có một mức zoom 1:1. Không xem toàn cảnh ảnh lớn trong viewer (dùng thumbnail ở gallery). Màn hình độ phân giải cao trông hơi mềm vì một pixel gốc được vẽ bằng một điểm CSS.
 - Không có API xoá hay đổi tên raster. Muốn xoá, dừng ứng dụng và xoá thư mục `storage/{id}/` tương ứng.
-- Upload và tạo thumbnail chạy đồng bộ: file lớn không có overview sẽ xử lý chậm. File vượt giới hạn dung lượng được nhận hết rồi mới trả lỗi 413.
+- Upload và tạo thumbnail chạy đồng bộ: file lớn không có overview sẽ xử lý chậm. Giao diện từ chối ngay file lớn hơn 750 MB trước khi gửi; nếu request vượt giới hạn mà không đi qua giao diện, backend nhận hết file rồi mới trả lỗi 413. File khoảng 900 MB (20 000 × 20 000, không có overview) mất khoảng 33 giây trên máy cục bộ.
 - TIFF dạng strip lớn đọc từng tile chậm; lần đầu mở trang detail, backend phải render khoảng 20–30 tile chưa có cache.
 - Không có xác thực hay phân quyền.
 - Cache tile trên đĩa không có TTL (không tự xoá). Trình duyệt cache ảnh 1 ngày (`Cache-Control: max-age=86400`).

@@ -14,7 +14,7 @@ import { computed, onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { getTileBlob } from '../lib/api'
 import { CLOSE_DELAY_MS, HOVER_DELAY_MS, PREVIEW_SIZE } from '../lib/config'
 import type { ScreenRect } from '../lib/popoverPlacement'
-import { pixelToTile, pointerToPixel, tileRectOnDisplay, type Point } from '../lib/tileMath'
+import { pointerToTile, tileRectOnDisplay, type Point } from '../lib/tileMath'
 
 export interface HoverRaster {
   id: string
@@ -99,11 +99,10 @@ export function createTileHover({ getRaster, getImage, fetchTile }: TileHoverOpt
     const rect = image.getBoundingClientRect()
     if (rect.width === 0 || rect.height === 0) return
     const raster = getRaster()
-    const pixel = pointerToPixel(
+    const point = pointerToTile(
       event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height,
-      raster.width, raster.height,
+      raster.width, raster.height, raster.tileSize,
     )
-    const point = pixelToTile(pixel.x, pixel.y, raster.tileSize)
     const key = `${raster.id}:${point.x}:${point.y}`
     if (key === currentKey) return // same tile: no new request
 
