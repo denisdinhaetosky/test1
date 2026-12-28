@@ -33,8 +33,9 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 10 | [FE-05](fe/FE-05-detail-viewer-neighbor-tiles.md) | Detail viewer: tile lân cận, cuộn và kéo (CR-01) | fe | 100m | FE-04, BE-04 |
 | 11 | [INT-01](integration/INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | integration | 45m | tất cả |
 | 12 | [FE-06](fe/FE-06-upload-limit-view-button-tile-click.md) | Giới hạn upload 750 MB, nút View nổi bật, click tile để mở (CR-02) | fe | 60m | FE-02, FE-03, BE-01 |
+| 13 | [FE-07](fe/FE-07-fallback-gray-notice.md) | Nhãn cảnh báo khi raster chỉ hiển thị band 1 (CR-03) | fe | 20m | FE-02, FE-05, BE-02 |
 
-Tổng: ~570 phút ≈ 9,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút). Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng: ~590 phút ≈ 9,8 giờ (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút). Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -88,7 +89,7 @@ Tổng: ~570 phút ≈ 9,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 | 5 | Tooltip 128 px, click được View (button nổi bật); click tile trên thumbnail hoặc ảnh preview cũng mở (CR-02) | FE-03, FE-06 | TC-FE03-01, TC-FE03-05, TC-FE06-03..09 |
 | 6 | View mở tab mới, cùng vùng, tối đa 512 px mỗi tile; căn giữa tile đã chọn, tải tile lân cận theo khung nhìn, tải tiếp khi cuộn/kéo (CR-01) | FE-04, FE-05, BE-04 | TC-FE04-01, TC-BE04-01, TC-FE05-01..10 |
 | 7 | Tile biên đúng với raster không chia hết | BE-04, FE-01 | TC-BE04-02, TC-BE04-03, TC-FE01-04 |
-| 8 | 1 band / 16-bit / NoData render đúng hoặc lỗi rõ ràng | BE-02 | TC-BE02-03..08 |
+| 8 | 1 band / 16-bit / NoData render đúng hoặc lỗi rõ ràng; fallback band 1 có nhãn cảnh báo (CR-03) | BE-02, FE-07 | TC-BE02-03..08, TC-FE07-01..04 |
 | 9 | Request trùng dùng lại cache | BE-04 | TC-BE04-05 |
 | 10 | Lỗi rõ ràng cho size/tọa độ/upload không hợp lệ | BE-03, BE-04, FE-02 | TC-BE03-04..07, TC-BE04-06..08, TC-FE02-04 |
 | 11 | Chạy dev; FastAPI serve được bản build | SH-01, INT-01 | TC-SH01-01, TC-SH01-03, TC-INT01-01 |
@@ -107,6 +108,7 @@ Tổng: ~570 phút ≈ 9,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 |---|---|---|---|---|
 | CR-01 | 2026-12-28 | Trang detail thành khung nhìn trên toàn raster: căn giữa tile đã chọn, chỉ tải tile trong khung nhìn + 1 vòng, tải tiếp khi cuộn/kéo | FE-05; cập nhật INT-01 | Xong (FE-05), đã nghiệm thu ở INT-01 |
 | CR-02 | 2026-12-28 | Giới hạn upload 750 MB (ghi chú trên UI, chặn ngay ở trình duyệt); nút View dạng button; click tile/ảnh preview để mở | FE-06 | Xong (FE-06) |
+| CR-03 | 2026-12-28 | Nhãn cảnh báo "Chỉ hiển thị band 1 / N band" cho raster `fallback-gray` | FE-07 | Xong (FE-07) |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 

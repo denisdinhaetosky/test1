@@ -86,6 +86,7 @@ Các service có thể là Python modules/classes trong cùng một process, kh�
 - Cho phép chọn và upload file có đuôi .tif hoặc .tiff.
 - Hiển thị trạng thái upload/xử lý và lỗi nếu file không hợp lệ.
 - Hiển thị danh sách raster đã upload; mỗi item gồm thumbnail, tên file, kích thước raster và số band.
+- Raster nhiều band hiển thị bằng fallback (chỉ band 1, xem §4.5) có nhãn cảnh báo "Chỉ hiển thị band 1 / N band" ở gallery và trang Detail (CR-03).
 - Thumbnail giữ đúng tỷ lệ hình ảnh gốc.
 - Không tải trước các tile chi tiết khi mở gallery.
 - Không cần bản đồ nền, tọa độ bản đồ hoặc thư viện GIS frontend.
@@ -194,6 +195,8 @@ Pipeline chung:
 Cần đảm bảo thumbnail, tooltip và detail dùng cùng quy tắc chọn band, render, thang giá trị/màu; tránh mỗi tile tự normalize theo min/max riêng làm lệch màu giữa các vùng. Có thể lưu thông tin render vào metadata. Không sửa dữ liệu pixel của TIFF gốc.
 
 **Mặc định render đề xuất cho MVP:** RGB/RGBA chuẩn nếu xác định được từ color interpretation; ảnh một band dùng grayscale; dữ liệu ngoài 8-bit cần stretch/normalize nhất quán theo raster, loại NoData khỏi phép tính. Nếu palette hoặc cấu hình band đặc biệt chưa được hỗ trợ, trả lỗi rõ ràng hoặc có fallback được ghi nhận. Không giả định mọi GeoTIFF nhiều band đều là ảnh RGB; chưa yêu cầu giao diện chọn band, false color hoặc colormap chuyên biệt.
+
+Fallback hiện tại: raster nhiều band không có đủ R/G/B theo color interpretation được hiển thị bằng band 1 dạng grayscale (`render.mode = fallback-gray`); giao diện báo rõ điều này cho người dùng (CR-03).
 
 ## 5. API design
 
@@ -362,3 +365,4 @@ Kiến trúc, stack, phạm vi chính, chiến lược cache, tile level và out
 | --- | --- | --- | --- |
 | CR-01 | 2026-12-28 | Trang Detail thành khung nhìn trên toàn raster ở tỷ lệ 1:1: căn giữa và đánh dấu tile đã chọn, chỉ tải tile trong khung nhìn + 1 vòng, tải tiếp khi cuộn/kéo chuột, URL giữ nguyên. Một mức zoom; không đổi Backend/API. | §1, §3.3, §4.2, §9, §10 |
 | CR-02 | 2026-12-28 | Giới hạn upload mặc định 750 MB, ghi rõ trên UI và kiểm tra ngay trên trình duyệt trước khi gửi. Nút View dạng button nổi bật. Click tile trên thumbnail hoặc ảnh preview mở trang detail như View. | §3.2, §3.3, §6.2, §10 |
+| CR-03 | 2026-12-28 | Nhãn cảnh báo "Chỉ hiển thị band 1 / N band" cho raster `fallback-gray` ở gallery và trang Detail. Không đổi quy tắc render, Backend hay API. | §3.1, §4.5 |

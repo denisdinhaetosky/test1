@@ -4,11 +4,13 @@ import { useRouter } from 'vue-router'
 import TilePreviewPopover from './TilePreviewPopover.vue'
 import { useTileHover } from '../composables/useTileHover'
 import type { RasterMetadata } from '../lib/api'
+import { renderNotice } from '../lib/renderNotice'
 import { pointerToTile } from '../lib/tileMath'
 
 const props = defineProps<{ raster: RasterMetadata }>()
 
 const bandLabel = computed(() => `${props.raster.bandCount} ${props.raster.bandCount === 1 ? 'band' : 'bands'}`)
+const notice = computed(() => renderNotice(props.raster))
 
 const imageEl = ref<HTMLImageElement | null>(null)
 const {
@@ -64,6 +66,13 @@ function onClickImage(event: MouseEvent) {
     </div>
     <h2 class="mt-2 truncate text-sm font-medium" :title="raster.filename">{{ raster.filename }}</h2>
     <p class="text-xs text-gray-600">{{ raster.width }} × {{ raster.height }} · {{ bandLabel }}</p>
+    <p
+      v-if="notice"
+      class="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900"
+      :title="notice.description"
+    >
+      <span aria-hidden="true">⚠ </span>{{ notice.label }}<span class="sr-only">. {{ notice.description }}</span>
+    </p>
 
     <TilePreviewPopover
       v-if="popoverVisible && tile && anchor"

@@ -139,7 +139,7 @@ Mỗi tile 512 px của file mẫu RGB có màu riêng và viền tối 3 px ở
 - Không có xác thực hay phân quyền.
 - Cache tile trên đĩa không có TTL (không tự xoá). Trình duyệt cache ảnh 1 ngày (`Cache-Control: max-age=86400`).
 - Thang giá trị P2–P98 là xấp xỉ, tính trên thumbnail chứ không phải toàn bộ pixel.
-- Raster có nhiều band không có thông tin R/G/B được hiển thị bằng band 1 ở dạng xám (`fallback-gray`).
+- Raster có nhiều band không có thông tin R/G/B được hiển thị bằng band 1 ở dạng xám (`fallback-gray`); giao diện hiện nhãn "Chỉ hiển thị band 1 / N band". Chưa có cách chọn band khác.
 
 ## Rollback và reset
 

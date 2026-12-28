@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import TileViewport from '../components/TileViewport.vue'
 import { ApiError, getRaster, type RasterMetadata } from '../lib/api'
+import { renderNotice } from '../lib/renderNotice'
 import { isTileInRange, parseTileCoordinate, tileWindow } from '../lib/tileMath'
 
 type State = 'loading' | 'ready' | 'raster-not-found' | 'invalid-tile' | 'load-failed'
@@ -22,6 +23,8 @@ const win = computed(() =>
     ? tileWindow(x.value, y.value, raster.value.tileSize, raster.value.width, raster.value.height)
     : null,
 )
+
+const notice = computed(() => (raster.value ? renderNotice(raster.value) : null))
 
 const selected = computed(() =>
   x.value !== null && y.value !== null ? { x: x.value, y: y.value } : null,
@@ -78,6 +81,13 @@ onBeforeUnmount(() => {
       <p class="text-sm">Tile ({{ x }}, {{ y }})</p>
       <p class="mb-3 text-sm text-gray-600">
         Pixels: {{ win.colOff }}, {{ win.rowOff }} – {{ win.width }} × {{ win.height }}
+      </p>
+      <p
+        v-if="notice"
+        class="mb-3 self-start rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900"
+        :title="notice.description"
+      >
+        <span aria-hidden="true">⚠ </span>{{ notice.label }}<span class="sr-only">. {{ notice.description }}</span>
       </p>
       <div class="relative min-h-0 flex-1 overflow-hidden rounded border border-gray-300">
         <TileViewport :key="`${raster.id}/${selected.x}/${selected.y}`" :raster="raster" :selected="selected" />
