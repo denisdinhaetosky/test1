@@ -32,8 +32,9 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 9 | [FE-04](fe/FE-04-tile-detail-page.md) | Tile detail page | fe | 20m | FE-01, BE-04 |
 | 10 | [FE-05](fe/FE-05-detail-viewer-neighbor-tiles.md) | Detail viewer: tile lân cận, cuộn và kéo (CR-01) | fe | 100m | FE-04, BE-04 |
 | 11 | [INT-01](integration/INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | integration | 45m | tất cả |
+| 12 | [FE-06](fe/FE-06-upload-limit-view-button-tile-click.md) | Giới hạn upload 750 MB, nút View nổi bật, click tile để mở (CR-02) | fe | 60m | FE-02, FE-03, BE-01 |
 
-Tổng: ~510 phút ≈ 8,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100 phút). Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng: ~570 phút ≈ 9,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút). Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -42,7 +43,7 @@ Tổng: ~510 phút ≈ 8,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 | Stretch | Percentile P2–P98 cho từng band, tính trên mảng thumbnail, loại NoData. Lưu vào `metadata.json` cùng `render.version`. Dữ liệu `uint8` không stretch |
 | Chọn band | Có R/G/B (+alpha) theo color interpretation → `rgb`/`rgba`. 1 band có colormap → `palette`. 1 band → `gray`. Còn lại → band 1, `fallback-gray` |
 | Render lỗi khi upload | Xoá thư mục raster, trả lỗi `UNSUPPORTED_RASTER`. Gallery không có item hỏng |
-| Giới hạn upload | `MAX_UPLOAD_BYTES` = 1 GB, `MAX_RASTER_DIMENSION` = 50 000 px mỗi chiều. Cấu hình qua env |
+| Giới hạn upload | `MAX_UPLOAD_BYTES` = 750 MB (CR-02; ban đầu 1 GB), frontend kiểm tra trước khi gửi, `MAX_RASTER_DIMENSION` = 50 000 px mỗi chiều. Cấu hình qua env |
 | Tương tác | Chỉ hover bằng chuột. Bàn phím để sau, cảm ứng ngoài phạm vi. Trang detail (CR-01) cuộn được bằng bàn phím khi khung nhìn có focus |
 | Detail viewer (CR-01) | Khung cuộn native + `<img>` ảo hoá, không thêm dependency. Một mức zoom, tỷ lệ 1:1. Căn giữa và viền tile đã chọn. Tải tile trong khung nhìn + 1 vòng. Cuộn và kéo chuột để pan. URL giữ nguyên. Không đổi Backend/API. Chi tiết ở mục 7 |
 | Môi trường | Docker phương án A: backend trong container (`python:3.13-slim`), frontend chạy `npm run dev` trên host. Demo dùng Dockerfile multi-stage |
@@ -105,6 +106,7 @@ Tổng: ~510 phút ≈ 8,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 | CR | Ngày | Nội dung | Task | Trạng thái |
 |---|---|---|---|---|
 | CR-01 | 2026-12-28 | Trang detail thành khung nhìn trên toàn raster: căn giữa tile đã chọn, chỉ tải tile trong khung nhìn + 1 vòng, tải tiếp khi cuộn/kéo | FE-05; cập nhật INT-01 | Xong (FE-05), đã nghiệm thu ở INT-01 |
+| CR-02 | 2026-12-28 | Giới hạn upload 750 MB (ghi chú trên UI, chặn ngay ở trình duyệt); nút View dạng button; click tile/ảnh preview để mở | FE-06 | Đã chốt, chưa làm |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 
@@ -126,3 +128,16 @@ Tổng: ~510 phút ≈ 8,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 - INT-01: thêm phụ thuộc FE-05, cập nhật tiêu chí 6, TC-INT01-02 và giới hạn đã biết trong README.
 
 **Ảnh lớn hơn 512 px:** 512 là kích thước một tile tính bằng pixel gốc, không phải độ phân giải của cả ảnh. Với mặc định (`TILE_SIZE` = 512, `size` = 512), mọi raster đều hiện đủ chi tiết gốc; ảnh càng lớn thì càng nhiều tile và vùng cuộn càng rộng. Chỉ không đạt 1:1 khi cấu hình `TILE_SIZE` lớn hơn output size lớn nhất.
+
+### 7.2. CR-02 — Upload file nặng, nút View, click tile
+
+**Bối cảnh:** đo ngày 2026-12-28, file 902 MB (20 000 × 20 000, nén, không overview) upload và xử lý mất ~33 s trên máy cục bộ, RAM ổn định. Rủi ro chính với file nặng: giới hạn chỉ được kiểm tra sau khi nhận hết file, không có tiến độ, file ghi 2 lần lên đĩa, timeout 5 phút của Node khi qua Vite dev.
+
+**Quyết định đã chốt (2026-12-28):**
+1. Với MVP chỉ giới hạn dung lượng để luồng upload chạy ổn: mặc định **750 MB** (`750 × 1024 × 1024` byte). Không làm thanh tiến độ, xử lý nền hay upload chia phần.
+2. Frontend **ghi cứng** giới hạn (không thêm endpoint cấu hình); backend vẫn kiểm tra lại.
+3. Có dòng ghi chú cho người dùng về định dạng và giới hạn ngay dưới ô chọn file.
+4. Nút View dạng button nổi bật, không dễ bị bỏ sót.
+5. Click thẳng vào tile cũng mở trang detail như bấm View. Giả định: áp dụng cho tile trên thumbnail và ảnh preview trong popover.
+
+**Ảnh hưởng:** spec §3.2, §3.3, §6.2, §10 mục 5 (lịch sử ở §12); backend chỉ đổi giá trị mặc định; API contract không đổi; README cập nhật giới hạn.

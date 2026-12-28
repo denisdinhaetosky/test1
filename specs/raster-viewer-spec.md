@@ -95,7 +95,8 @@ Các service có thể là Python modules/classes trong cùng một process, kh�
 - Khi con trỏ nằm trên thumbnail, FE tính vị trí pixel tương ứng trên raster gốc.
 - Xác định tile chứa pixel đó và đánh dấu vùng tile trên thumbnail.
 - Gọi API lấy ảnh preview của tile với output size 128 px.
-- Hiển thị ảnh preview trong tooltip/popover cùng tọa độ tile và nút **View**.
+- Hiển thị ảnh preview trong tooltip/popover cùng tọa độ tile và nút **View** dạng button nổi bật, dễ nhận ra (CR-02).
+- Click thẳng vào tile trên thumbnail hoặc vào ảnh preview trong popover cũng mở trang detail của tile đó ở tab mới, giống bấm View (CR-02).
 - Tooltip phải cho phép di chuột vào và click View; tránh đóng ngay khi người dùng rời thumbnail để click.
 - Delay khoảng 250 ms trước khi tải; không gửi lại request khi con trỏ vẫn nằm trong cùng tile.
 - Hủy hoặc bỏ qua request cũ khi người dùng chuyển sang tile mới; không hiển thị kết quả đã lỗi thời.
@@ -103,7 +104,7 @@ Các service có thể là Python modules/classes trong cùng một process, kh�
 
 ### 3.3. Tile Detail Page
 
-- Click View mở trang/tab mới, ví dụ: `/rasters/{id}/tiles/{x}/{y}`.
+- Click View (hoặc click tile, CR-02) mở trang/tab mới, ví dụ: `/rasters/{id}/tiles/{x}/{y}`.
 - Dùng cùng raster ID và tile coordinates đã preview.
 - Gọi chung Tile API với output size 512 px để hiển thị ở độ phân giải gốc (tile biên có thể nhỏ hơn).
 - Trang là một khung nhìn (viewport) trên toàn bộ raster ở một mức zoom cố định, tỷ lệ 1:1 với pixel gốc. Các tile được ghép đúng vị trí; khung nhìn ban đầu căn giữa vào tile đã chọn và tile đó được đánh dấu bằng viền (CR-01).
@@ -271,6 +272,7 @@ storage/
 - Raster processing là công việc blocking; backend cần tránh block async event loop không cần thiết (ví dụ dùng sync handler hoặc threadpool phù hợp).
 - Lưu file gốc bằng luồng/chunk phù hợp; không giữ toàn bộ file upload lớn trong RAM.
 - Giới hạn kích thước upload và tài nguyên xử lý có thể cấu hình, xác thực file bằng khả năng mở/đọc của raster driver thay vì chỉ tin phần mở rộng.
+- Giới hạn dung lượng upload mặc định 750 MB (CR-02). Giao diện ghi rõ giới hạn cạnh ô chọn file và từ chối file vượt giới hạn ngay trên trình duyệt, trước khi gửi; backend vẫn kiểm tra lại.
 
 ## 7. Data flows
 
@@ -338,7 +340,7 @@ Không triển khai các thành phần sau trừ khi có yêu cầu bổ sung:
 - [ ] File TIFF gốc được lưu nguyên vẹn; metadata và thumbnail tồn tại sau khi restart ứng dụng.
 - [ ] Gallery hiển thị đúng thumbnail và tỷ lệ ảnh; không tải tile detail trước khi người dùng yêu cầu.
 - [ ] Hover đúng vị trí thumbnail truy xuất tile tương ứng; không request thêm khi vẫn ở cùng tile.
-- [ ] Tooltip hiển thị đúng ảnh preview (mặc định 128 px) và có thể click View.
+- [ ] Tooltip hiển thị đúng ảnh preview (mặc định 128 px) và có thể click View (button nổi bật); click tile trên thumbnail hoặc ảnh preview cũng mở trang detail (CR-02).
 - [ ] View mở trang/tab mới, hiển thị cùng vùng raster ở độ phân giải gốc (tối đa 512 px mỗi tile), căn giữa vào tile đã chọn; chỉ tải tile trong khung nhìn (+1 vòng) và tải tiếp khi cuộn/kéo (CR-01).
 - [ ] Tile biên được xử lý đúng với raster có width/height không chia hết cho tile size.
 - [ ] File một band, dữ liệu 16-bit hoặc có NoData được render theo quy tắc đã chọn hoặc trả lỗi hỗ trợ rõ ràng; không crash.
@@ -359,3 +361,4 @@ Kiến trúc, stack, phạm vi chính, chiến lược cache, tile level và out
 | CR | Ngày | Nội dung | Mục bị ảnh hưởng |
 | --- | --- | --- | --- |
 | CR-01 | 2026-12-28 | Trang Detail thành khung nhìn trên toàn raster ở tỷ lệ 1:1: căn giữa và đánh dấu tile đã chọn, chỉ tải tile trong khung nhìn + 1 vòng, tải tiếp khi cuộn/kéo chuột, URL giữ nguyên. Một mức zoom; không đổi Backend/API. | §1, §3.3, §4.2, §9, §10 |
+| CR-02 | 2026-12-28 | Giới hạn upload mặc định 750 MB, ghi rõ trên UI và kiểm tra ngay trên trình duyệt trước khi gửi. Nút View dạng button nổi bật. Click tile trên thumbnail hoặc ảnh preview mở trang detail như View. | §3.2, §3.3, §6.2, §10 |
