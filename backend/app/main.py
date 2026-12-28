@@ -6,7 +6,9 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.rasters import router as rasters_router
+from app.config import get_settings
 from app.errors import AppError
+from app.frontend import mount_frontend
 
 logger = logging.getLogger("app")
 
@@ -48,3 +50,12 @@ async def handle_unexpected_error(request: Request, exc: Exception) -> JSONRespo
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+# Last: the catch-all route of the frontend must come after every API route.
+_dist_dir = get_settings().frontend_dist_dir
+if _dist_dir is not None:
+    if (_dist_dir / "index.html").is_file():
+        mount_frontend(app, _dist_dir)
+    else:
+        logger.warning("FRONTEND_DIST_DIR is set but %s has no index.html: the frontend is not served.", _dist_dir)

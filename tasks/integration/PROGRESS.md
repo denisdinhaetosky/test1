@@ -4,30 +4,43 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 
 | Thứ tự tổng | Xong | ID | Task | Ước lượng | Phụ thuộc |
 |---|---|---|---|---|---|
-| 11 | [ ] | [INT-01](INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | 45m | SH-01, BE-01..04, FE-01..05 |
+| 11 | [x] | [INT-01](INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | 45m | SH-01, BE-01..04, FE-01..05 |
 
 ## Checklist
 
-- [ ] **INT-01** — Serve build, Docker demo, README, nghiệm thu
+- [x] **INT-01** — Serve build, Docker demo, README, nghiệm thu
 
 ## Nghiệm thu cuối (§10 của spec)
 
 Chạy trên bản demo Docker trong INT-01 (TC-INT01-09). Đánh dấu khi đạt:
 
-- [ ] 1. Upload thành công TIFF RGB không CRS và GeoTIFF có CRS.
-- [ ] 2. File gốc giữ nguyên; metadata + thumbnail còn sau restart.
-- [ ] 3. Gallery đúng thumbnail và tỷ lệ; không tải tile trước.
-- [ ] 4. Hover đúng tile; không request lại khi cùng tile.
-- [ ] 5. Tooltip 128 px, click được View.
-- [ ] 6. View mở tab mới, cùng vùng, tối đa 512 px mỗi tile; căn giữa tile đã chọn, tải tile lân cận theo khung nhìn, tải tiếp khi cuộn/kéo (CR-01).
-- [ ] 7. Tile biên đúng với raster không chia hết cho tile size.
-- [ ] 8. 1 band / 16-bit / NoData render đúng quy tắc hoặc báo lỗi rõ ràng.
-- [ ] 9. Request trùng dùng lại cache.
-- [ ] 10. Lỗi rõ ràng cho size/tọa độ/upload không hợp lệ.
-- [ ] 11. Chạy được dev; FastAPI serve được bản build.
-- [ ] 12. Có README.
-- [ ] 13. Có test tối thiểu (tile window, tile biên, upload/metadata, render, cache hit).
+- [x] 1. Upload thành công TIFF RGB không CRS và GeoTIFF có CRS.
+- [x] 2. File gốc giữ nguyên; metadata + thumbnail còn sau restart.
+- [x] 3. Gallery đúng thumbnail và tỷ lệ; không tải tile trước.
+- [x] 4. Hover đúng tile; không request lại khi cùng tile.
+- [x] 5. Tooltip 128 px, click được View.
+- [x] 6. View mở tab mới, cùng vùng, tối đa 512 px mỗi tile; căn giữa tile đã chọn, tải tile lân cận theo khung nhìn, tải tiếp khi cuộn/kéo (CR-01).
+- [x] 7. Tile biên đúng với raster không chia hết cho tile size.
+- [x] 8. 1 band / 16-bit / NoData render đúng quy tắc hoặc báo lỗi rõ ràng.
+- [x] 9. Request trùng dùng lại cache.
+- [x] 10. Lỗi rõ ràng cho size/tọa độ/upload không hợp lệ.
+- [x] 11. Chạy được dev; FastAPI serve được bản build.
+- [x] 12. Có README.
+- [x] 13. Có test tối thiểu (tile window, tile biên, upload/metadata, render, cache hit).
 
 ## Ghi chú
 
 _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đây._
+- 2026-12-28 — Nghiệm thu §10 đạt 13/13 trên bản demo Docker của bản sao sạch (script Chrome thật, 14 kiểm tra gồm cả TC-INT01-01/02/08), pytest 103, Vitest 58. Chi tiết trong [INT-01](INT-01-build-serve-readme-acceptance.md).
+  - 1: RGB không CRS (`crs` null) và GeoTIFF (EPSG:4326) upload qua UI.
+  - 2: file gốc giống hệt (sha256); metadata và thumbnail không đổi sau restart.
+  - 3: thumbnail đúng tỷ lệ; 0 request tile khi tải gallery.
+  - 4–5: hover → tile (2,1) rồi (3,3), mỗi tile 1 request 128 px, không request lại khi cùng tile; popover 128×128, View hoạt động.
+  - 6: tab mới, tile đã chọn có viền và nằm trong khung nhìn, mọi tile ≤ 512 px (CR-01).
+  - 7: raster 1000×700, tile (1,1) = 488×188 (preview 128×49).
+  - 8: uint16, 1 band, NoData → `gray`, có stretch, vùng NoData trong suốt.
+  - 9: tile mới tạo cache lần đầu; lần hai mtime không đổi, cùng nội dung; `If-None-Match` → 304.
+  - 10: size sai 422, tile ngoài lưới 404, tham số không phải số 422, raster không tồn tại 404, file .txt 400, file TIFF hỏng 400; không có stack trace; gallery không có mục hỏng.
+  - 11: FastAPI serve bản build cùng origin; dev chạy qua proxy.
+  - 12: README đủ các mục. 13: có test cho tile window, tile biên, upload/metadata, render, cache hit.
+- Chưa kiểm tra: cách chạy backend không cần Docker (venv + pip) trong README, vì máy không có Python trong PATH.

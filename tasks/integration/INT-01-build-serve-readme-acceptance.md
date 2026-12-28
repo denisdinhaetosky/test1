@@ -52,13 +52,13 @@ As a demo presenter, I want a single Docker image that serves both the API and t
 
 ## Acceptance Criteria
 
-- [ ] AC1: `docker compose --profile demo up --build demo` → `http://localhost:8000` hiện gallery; API hoạt động cùng origin.
-- [ ] AC2: Mở trực tiếp `http://localhost:8000/rasters/{id}/tiles/0/0` trả `index.html` và trang detail hoạt động.
-- [ ] AC3: `/api/khong-ton-tai` trả 404 JSON `NOT_FOUND`, không trả `index.html`.
-- [ ] AC4: Dữ liệu còn sau khi restart container.
-- [ ] AC5: README đủ các mục trên; làm theo README từ đầu chạy được.
-- [ ] AC6: Toàn bộ test tự động (pytest + Vitest) pass.
-- [ ] AC7: 13 tiêu chí §10 đã kiểm tra, kết quả ghi vào `integration/PROGRESS.md`.
+- [x] AC1: `docker compose --profile demo up --build demo` → `http://localhost:8000` hiện gallery; API hoạt động cùng origin.
+- [x] AC2: Mở trực tiếp `http://localhost:8000/rasters/{id}/tiles/0/0` trả `index.html` và trang detail hoạt động.
+- [x] AC3: `/api/khong-ton-tai` trả 404 JSON `NOT_FOUND`, không trả `index.html`.
+- [x] AC4: Dữ liệu còn sau khi restart container.
+- [x] AC5: README đủ các mục trên; làm theo README từ đầu chạy được.
+- [x] AC6: Toàn bộ test tự động (pytest + Vitest) pass.
+- [x] AC7: 13 tiêu chí §10 đã kiểm tra, kết quả ghi vào `integration/PROGRESS.md`.
 
 ## Test cases
 
@@ -81,4 +81,27 @@ As a demo presenter, I want a single Docker image that serves both the API and t
 
 ## Kết quả test
 
-_Điền khi hoàn thành._
+Ngày 2026-12-28. **Trạng thái: đạt** (một mục chưa kiểm tra được, xem cuối phần). Phần `Manual` chạy bằng script `playwright-core` điều khiển Chrome thật (headless, 1366×768) trên **bản sao sạch của dự án** (không có `node_modules`, `storage` hay image build sẵn), làm theo các lệnh trong README. Đây là kiểm tra bằng script, chưa phải người dùng thao tác trực tiếp. Script, bản sao và image build riêng đã xoá; không thêm gì vào repo.
+
+| ID | Kết quả |
+|---|---|
+| TC-INT01-01 | Pass. `docker compose --profile demo up --build demo` trong bản sao sạch → container `healthy`; `/` trả `index.html`; gallery hiện trạng thái trống khi chưa có dữ liệu |
+| TC-INT01-02 | Pass. Mở trực tiếp và reload `/rasters/{id}/tiles/{x}/{y}` → trang detail hiển thị đúng |
+| TC-INT01-03 | Pass. Upload qua UI TIFF RGB không CRS (`crs` = null) và GeoTIFF (`EPSG:4326`), hover, View, cuộn trong trang detail |
+| TC-INT01-04 | Pass. `docker compose --profile demo restart demo` → metadata và thumbnail giống hệt trước khi restart (so sánh JSON và sha256); thumbnail vẫn hiển thị sau khi reload |
+| TC-INT01-05 | Pass một phần. Trên bản sao sạch đã chạy đúng README: demo, sinh file mẫu, `pytest`, `npm install` + `npm run test` + `npm run build`, dev (`docker compose up backend` + `npm run dev`; `/api/health` qua proxy 5173 trả `ok`). **Chưa kiểm tra:** cách chạy backend không cần Docker (venv + pip), vì máy này không có Python trong PATH và rasterio chưa xác nhận được trên Python hiện có |
+| TC-INT01-06 | Pass. `backend/tests/test_frontend.py` (10 test): route SPA → `index.html`; `/api/khong-ton-tai`, `/api` → 404 JSON `NOT_FOUND`; route API thật không bị che; file trong dist được trả; asset không tồn tại → 404; 5 kiểu path traversal (`..%2f`, `%2e%2e`, ...) không lộ file nằm ngoài dist |
+| TC-INT01-07 | Pass. pytest **103 passed** (93 cũ + 10 mới), Vitest **58 passed** |
+| TC-INT01-08 | Pass. Mọi request cùng origin `http://127.0.0.1:8000`; không có lỗi CORS hay lỗi console (ngoài một lỗi 400 cố ý khi upload `corrupt.tif`) |
+| TC-INT01-09 | Pass 13/13, xem `integration/PROGRESS.md` |
+
+Đã làm:
+- `backend/app/frontend.py` (mới): `mount_frontend` mount `/assets`, route catch-all đăng ký sau cùng; `main.py` chỉ gọi khi `FRONTEND_DIST_DIR` có giá trị và thư mục có `index.html` (nếu thiếu `index.html` thì ghi warning và không serve).
+- `Dockerfile`: thêm stage `frontend-build` (`node:26-alpine`, `npm ci`) và `demo` (`python:3.13-slim`, không cài dev, không `--reload`). Đã kiểm tra tag `node:26-alpine` tồn tại và Node 26 là LTS ("Lithium", nodejs.org, 2026-12-17), cùng dòng với Node trên máy host.
+- `compose.yaml`: service `demo` (profile `demo`, port 8000, mount `./storage`). Healthcheck định nghĩa trong Dockerfile, gọi `/api/health` bằng `python` (image slim không có `curl`).
+- `README.md`: viết đầy đủ theo yêu cầu task.
+
+Ghi chú:
+- Khi chạy nghiệm thu, script ban đầu có 5 mục fail do chính script (điểm hover thứ hai nằm dưới popover đang mở; giả định sai là tile chưa có cache trong khi trang detail đã tải sẵn vòng tile xung quanh; lỗi console 400 cố ý khi upload file hỏng). Không có lỗi của ứng dụng. Script được sửa và chạy lại từ dữ liệu sạch: 14/14.
+- Log của container demo, Vite và backend dev không có traceback; backend có `NotGeoreferencedWarning` của rasterio khi upload TIFF không có CRS (có từ trước, không đổi trong task này).
+- `frontend/pnpm-lock.yaml` (của người dùng) không được đưa vào commit hay bản sao sạch.
