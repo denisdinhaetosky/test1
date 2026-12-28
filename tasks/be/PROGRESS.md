@@ -9,7 +9,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 4 | [x] | [BE-03](BE-03-thumbnail-upload-api.md) | Thumbnail + API upload/list/get | 45m | BE-02 |
 | 5 | [x] | [BE-04](BE-04-tile-api-cache.md) | Tile service + API tile + cache | 45m | BE-02 |
 | 15 | [x] | [BE-05](BE-05-upload-limits-external-overviews.md) | Giới hạn upload 5 GB, bỏ giới hạn pixel, overview ngoài (CR-04) | 75m | SH-02 |
-| 16 | [ ] | [BE-06](BE-06-geospatial-metadata-map-eligibility.md) | Metadata địa lý, điều kiện hiển thị trên map, zoom range, tính bù (CR-04) | 90m | SH-02, BE-05 |
+| 16 | [x] | [BE-06](BE-06-geospatial-metadata-map-eligibility.md) | Metadata địa lý, điều kiện hiển thị trên map, zoom range, tính bù (CR-04) | 90m | SH-02, BE-05 |
 | 17 | [ ] | [BE-07](BE-07-web-map-tile-service.md) | Web Map Tile Service: XYZ, rio-tiler, PNG alpha, cache (CR-04) | 150m | BE-06 |
 | 18 | [ ] | [BE-08](BE-08-vector-geojson-service.md) | Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04) | 120m | SH-02 |
 
@@ -22,7 +22,7 @@ Tổng nhóm: ~630 phút (MVP 195 + CR-04 435).
 - [x] **BE-03** — Thumbnail + API upload/list/get
 - [x] **BE-04** — Tile service + API tile + cache
 - [x] **BE-05** — Giới hạn upload 5 GB, bỏ giới hạn pixel, overview ngoài (CR-04)
-- [ ] **BE-06** — Metadata địa lý, điều kiện hiển thị trên map, zoom range, tính bù (CR-04)
+- [x] **BE-06** — Metadata địa lý, điều kiện hiển thị trên map, zoom range, tính bù (CR-04)
 - [ ] **BE-07** — Web Map Tile Service: XYZ, rio-tiler, PNG alpha, cache (CR-04)
 - [ ] **BE-08** — Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04)
 

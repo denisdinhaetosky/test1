@@ -101,16 +101,16 @@ Bối cảnh:
 
 ## Acceptance Criteria
 
-- [ ] AC1: GeoTIFF EPSG:4326, EPSG:3857, UTM → `mapDisplayable = true`; `geographicBounds` đúng vị trí đã biết (sai số < 1e-4 độ); có `map` đúng cấu trúc.
-- [ ] AC2: TIFF không CRS → `mapDisplayable = false`, `NO_CRS`, `map = null`; vẫn upload và xem được trong legacy.
-- [ ] AC3: GCP-only, CRS + transform identity, qua kinh tuyến 180°, vùng cực → đúng mã lý do tương ứng.
-- [ ] AC4: Raster toàn cầu → `map.bounds` có vĩ độ ±85.051129, `geographicBounds` giữ ±90.
-- [ ] AC5: `maxZoom` tính theo độ phân giải từng raster, nằm trong `[0, MAP_MAX_ZOOM]`; ảnh có độ phân giải cao hơn cho `maxZoom` lớn hơn.
-- [ ] AC6: `tileUrlTemplate` chứa đúng ID, giữ nguyên `{z}/{x}/{y}`, có `?v=` bằng `renderVersion`.
-- [ ] AC7: Metadata cũ thiếu field mới → GET trả đủ field và file `metadata.json` được cập nhật; GET lần hai không mở lại file gốc.
-- [ ] AC8: Đổi `MAP_RENDER_VERSION` → GET tính lại `map` với version mới.
-- [ ] AC9: Field legacy và API legacy không đổi (test cũ pass).
-- [ ] AC10: Metadata còn nguyên sau khi khởi động lại server (đọc từ đĩa).
+- [x] AC1: GeoTIFF EPSG:4326, EPSG:3857, UTM → `mapDisplayable = true`; `geographicBounds` đúng vị trí đã biết (sai số < 1e-4 độ); có `map` đúng cấu trúc.
+- [x] AC2: TIFF không CRS → `mapDisplayable = false`, `NO_CRS`, `map = null`; vẫn upload và xem được trong legacy.
+- [x] AC3: GCP-only, CRS + transform identity, qua kinh tuyến 180°, vùng cực → đúng mã lý do tương ứng.
+- [x] AC4: Raster toàn cầu → `map.bounds` có vĩ độ ±85.051129, `geographicBounds` giữ ±90.
+- [x] AC5: `maxZoom` tính theo độ phân giải từng raster, nằm trong `[0, MAP_MAX_ZOOM]`; ảnh có độ phân giải cao hơn cho `maxZoom` lớn hơn.
+- [x] AC6: `tileUrlTemplate` chứa đúng ID, giữ nguyên `{z}/{x}/{y}`, có `?v=` bằng `renderVersion`.
+- [x] AC7: Metadata cũ thiếu field mới → GET trả đủ field và file `metadata.json` được cập nhật; GET lần hai không mở lại file gốc.
+- [x] AC8: Đổi `MAP_RENDER_VERSION` → GET tính lại `map` với version mới.
+- [x] AC9: Field legacy và API legacy không đổi (test cũ pass).
+- [x] AC10: Metadata còn nguyên sau khi khởi động lại server (đọc từ đĩa).
 
 ## Test cases
 
@@ -138,4 +138,14 @@ Bối cảnh:
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-28. Tất cả đạt.
+
+- `docker compose run --rm backend pytest -q`: **140 passed** (trước BE-06: 124; thêm `tests/test_geo.py` 16 test và 9 fixture có CRS trong `conftest.py`; sửa `CONTRACT_KEYS` và test mặc định config). TC-BE06-01..12 pass.
+- **Cách tính bounds (đã chọn):** `rasterio.warp.transform_bounds(..., densify_pts=21)`, đúng hàm mà `Reader.get_geographic_bounds()` của rio-tiler 9.x gọi bên trong (Reader 9.x không có thuộc tính `geographic_bounds`). Không dùng Reader để lấy bounds vì Reader có thể không tạo được với raster nằm ngoài lưới tile (cực, toàn cầu), trong khi cần trả đúng mã lý do. `maxZoom` lấy từ `Reader.maxzoom` (rio-tiler) để khớp với tile thực tế ở BE-07; sau đó giới hạn bởi `MAP_MAX_ZOOM`.
+- **Phát hiện qua kinh tuyến 180°:** với EPSG:4326, `transform_bounds` trả `west < east` kể cả khi lon từ 179,5 đến 180,5, nên điều kiện `west > east` ở bảng quy tắc không đủ. Đã bổ sung: `west < -180` hoặc `east > 180` (sai số 1e-6) cũng là `CROSSES_ANTIMERIDIAN`. Raster toàn cầu đúng -180..180 vẫn hợp lệ.
+- `sourceBounds` là `null` khi raster không có CRS hoặc transform (thay vì `src.bounds` kiểu identity, vô nghĩa). Đã ghi vào contract.
+- **TC-BE06-13 (Manual)** trên 10 raster có sẵn trong `storage/` (backend dev, code mount từ host), `GET /api/rasters`:
+  - 7 raster có CRS → `mapDisplayable: true`: EPSG:32610 (z20, ~0,3 m), EPSG:32633 (z13), EPSG:26911 × 2 (z17, 1 m), EPSG:4326 DEM (z12), EPSG:26912 (z17), EPSG:32648 mẫu (z14, 10 m). Bounds nằm đúng khu vực (California, Áo, Idaho, Colorado, Campuchia).
+  - 3 raster không CRS (`rgb_1000x700` × 2, `rgb_4096x4096`) → `mapDisplayable: false`, `NO_CRS`.
+  - Sau `docker compose restart backend`, `GET /api/rasters` giống hệt từng byte (so bằng `cmp`). `metadata.json` của cả 10 raster đã được ghi thêm field mới (đã được người dùng đồng ý); file `.tif` gốc không đổi.
+- `maxZoom` của fixture: 3857 20 m → 13 (mẫu SH-02); UTM 10 m → 14; EPSG:4326 ~10 m vs ~1 m chênh 3–4 mức (TC-BE06-06).

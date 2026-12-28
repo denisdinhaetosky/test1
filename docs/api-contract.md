@@ -127,11 +127,13 @@ Field legacy giữ nguyên. Các field dưới đây được thêm vào cùng o
 }
 ```
 
-- `sourceBounds`: bounds trong CRS gốc. `geographicBounds`: bounds WGS84 (lon/lat), chưa cắt.
+- `sourceBounds`: bounds trong CRS gốc (`null` khi raster không có CRS hoặc transform). `geographicBounds`: bounds WGS84 (lon/lat), chưa cắt, làm tròn 7 chữ số; `null` khi không tính được (không có CRS/transform, hoặc lỗi reproject).
 - `map.bounds`: `geographicBounds` đã cắt về vĩ độ ±85.051129 và kinh độ ±180.
+- `map.maxZoom`: zoom gốc của raster trên lưới WebMercatorQuad 256 px (`Reader.maxzoom` của rio-tiler), giới hạn về `[0, MAP_MAX_ZOOM]` (mặc định 22). `minZoom` luôn là 0.
+- `maskFlags`: tên flag của từng band theo GDAL, ví dụ `all_valid`, `nodata`, `per_dataset`, `alpha`.
 - `map.renderVersion` có dạng `r{render.version}-m{MAP_RENDER_VERSION}` và là giá trị của query `v`.
 - `mapDisplayable = false` → `map = null` và `mapReason = {"code": "...", "detail": "..."}`.
-- `mapReason.code` (dự kiến): `NO_CRS`, `NO_GEOTRANSFORM`, `GCPS_NOT_SUPPORTED`, `REPROJECTION_FAILED`, `CROSSES_ANTIMERIDIAN`, `OUTSIDE_WEB_MERCATOR`.
+- `mapReason.code` (đã chốt ở BE-06, kiểm tra theo thứ tự này): `NO_CRS`, `NO_GEOTRANSFORM`, `GCPS_NOT_SUPPORTED`, `REPROJECTION_FAILED`, `CROSSES_ANTIMERIDIAN`, `OUTSIDE_WEB_MERCATOR`.
 - `overviewsExternal = true` khi overview nằm trong file `original.tif.ovr` do backend tạo khi upload (file gốc không đổi). Khi đó `overviews` liệt kê các mức trong file `.ovr`.
 - Raster được upload trước CR-04 được tính bù các field trên khi đọc metadata.
 

@@ -208,3 +208,83 @@ def palette_large_tif(fixture_dir: Path) -> Path:
     yy, xx = np.mgrid[0:2048, 0:2048]
     data = (((xx // 64) + (yy // 64)) % 4).astype(np.uint8)
     return _write(fixture_dir / "palette_large.tif", data[np.newaxis], photometric="PALETTE", colormap=PALETTE)
+
+
+# --- Georeferenced fixtures for the map viewer (CR-04) ---
+
+
+def _rgb_geotiff(path: Path, size: int, *, count: int = 3, **profile) -> Path:
+    data = np.full((count, size, size), 120, dtype=np.uint8)
+    return _write(path, data, photometric="RGB" if count == 3 else "MINISBLACK", **profile)
+
+
+@pytest.fixture(scope="session")
+def geotiff_3857_tif(fixture_dir: Path) -> Path:
+    """512 x 512, 20 m pixels, EPSG:3857, around Hanoi (same origin as the SH-02 sample)."""
+    return _rgb_geotiff(fixture_dir / "geotiff_3857.tif", 512, crs="EPSG:3857",
+                        transform=from_origin(11_760_000, 2_420_000, 20, 20))
+
+
+@pytest.fixture(scope="session")
+def geotiff_utm_tif(fixture_dir: Path) -> Path:
+    """256 x 256, 10 m pixels, EPSG:32648 (UTM 48N), Cambodia."""
+    return _rgb_geotiff(fixture_dir / "geotiff_utm.tif", 256, crs="EPSG:32648",
+                        transform=from_origin(500000, 1500000, 10, 10))
+
+
+@pytest.fixture(scope="session")
+def geotiff_4326_10m_tif(fixture_dir: Path) -> Path:
+    """Around Singapore, about 10 m pixels (0.0001 deg is about 11 m)."""
+    return _rgb_geotiff(fixture_dir / "geotiff_4326_10m.tif", 256, crs="EPSG:4326",
+                        transform=from_origin(103.6, 1.47, 0.0001, 0.0001))
+
+
+@pytest.fixture(scope="session")
+def geotiff_4326_1m_tif(fixture_dir: Path) -> Path:
+    """Same area as ``geotiff_4326_10m_tif`` but about 1 m pixels."""
+    return _rgb_geotiff(fixture_dir / "geotiff_4326_1m.tif", 256, crs="EPSG:4326",
+                        transform=from_origin(103.6, 1.47, 0.00001, 0.00001))
+
+
+@pytest.fixture(scope="session")
+def gcps_only_tif(fixture_dir: Path) -> Path:
+    from rasterio.control import GroundControlPoint
+
+    data = np.full((3, 64, 64), 120, dtype=np.uint8)
+    gcps = [GroundControlPoint(row=r, col=c, x=103.6 + c * 0.001, y=1.47 - r * 0.001)
+            for r, c in [(0, 0), (0, 63), (63, 0), (63, 63)]]
+    path = fixture_dir / "gcps_only.tif"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with rasterio.open(path, "w", driver="GTiff", width=64, height=64, count=3, dtype="uint8",
+                           photometric="RGB") as dst:
+            dst.write(data)
+            dst.gcps = (gcps, rasterio.crs.CRS.from_epsg(4326))
+    return path
+
+
+@pytest.fixture(scope="session")
+def crs_identity_transform_tif(fixture_dir: Path) -> Path:
+    return _rgb_geotiff(fixture_dir / "crs_identity.tif", 64, crs="EPSG:4326")
+
+
+@pytest.fixture(scope="session")
+def antimeridian_tif(fixture_dir: Path) -> Path:
+    """EPSG:4326 from lon 179.5 to 180.5."""
+    return _rgb_geotiff(fixture_dir / "antimeridian.tif", 100, crs="EPSG:4326",
+                        transform=from_origin(179.5, 1.0, 0.01, 0.01))
+
+
+@pytest.fixture(scope="session")
+def polar_tif(fixture_dir: Path) -> Path:
+    """EPSG:4326, lat 86 to 89: entirely beyond the Web Mercator limit."""
+    return _rgb_geotiff(fixture_dir / "polar.tif", 100, crs="EPSG:4326",
+                        transform=from_origin(10.0, 89.0, 0.01, 0.03))
+
+
+@pytest.fixture(scope="session")
+def global_4326_tif(fixture_dir: Path) -> Path:
+    """EPSG:4326 covering lon -180..180 and lat -90..90."""
+    data = np.full((3, 90, 180), 120, dtype=np.uint8)
+    return _write(fixture_dir / "global_4326.tif", data, photometric="RGB", crs="EPSG:4326",
+                  transform=from_origin(-180, 90, 2, 2))

@@ -13,6 +13,7 @@ class Settings:
     tile_output_sizes: list[int]
     max_upload_bytes: int
     max_raster_dimension: int
+    map_max_zoom: int
     frontend_dist_dir: Path | None
 
 
@@ -38,5 +39,6 @@ def get_settings() -> Settings:
         tile_output_sizes=_int_list_env("TILE_OUTPUT_SIZES", [128, 512]),
         max_upload_bytes=_int_env("MAX_UPLOAD_BYTES", 5 * 1024 * 1024 * 1024),
         max_raster_dimension=_int_env("MAX_RASTER_DIMENSION", 0),  # 0 = no limit
+        map_max_zoom=_int_env("MAP_MAX_ZOOM", 22),
         frontend_dist_dir=Path(frontend_dist) if frontend_dist else None,
     )

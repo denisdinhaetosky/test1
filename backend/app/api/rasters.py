@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFi
 from app.api.responses import png_file_response
 from app.config import Settings, get_settings
 from app.errors import AppError
+from app.services.geo import ensure_map_metadata
 from app.services.storage import Storage
 from app.services.tile import get_tile_path
 from app.services.upload import process_upload
@@ -33,16 +34,20 @@ def upload_raster(
 
 
 @router.get("")
-def list_rasters(storage: Storage = Depends(get_storage)) -> dict[str, Any]:
-    return {"items": storage.list_metadata()}
+def list_rasters(
+    storage: Storage = Depends(get_storage), settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    return {"items": [ensure_map_metadata(storage, item, settings) for item in storage.list_metadata()]}
 
 
 @router.get("/{raster_id}")
-def get_raster(raster_id: str, storage: Storage = Depends(get_storage)) -> dict[str, Any]:
+def get_raster(
+    raster_id: str, storage: Storage = Depends(get_storage), settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
     metadata = storage.load_metadata(raster_id)
     if metadata is None:
         raise _not_found(raster_id)
-    return metadata
+    return ensure_map_metadata(storage, metadata, settings)
 
 
 @router.get("/{raster_id}/thumbnail.png")
