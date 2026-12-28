@@ -85,7 +85,7 @@ Tổng: ~570 phút ≈ 9,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 | 2 | File gốc giữ nguyên; metadata + thumbnail còn sau restart | BE-01, BE-03, INT-01 | TC-BE03-03, TC-INT01-04 |
 | 3 | Gallery đúng thumbnail, đúng tỷ lệ; không tải tile trước | FE-02 | TC-FE02-02, TC-FE02-03 |
 | 4 | Hover đúng tile; không request lại khi cùng tile | FE-01, FE-03 | TC-FE01-01..05, TC-FE03-02, TC-FE03-03 |
-| 5 | Tooltip 128 px, click được View | FE-03 | TC-FE03-01, TC-FE03-05 |
+| 5 | Tooltip 128 px, click được View (button nổi bật); click tile trên thumbnail hoặc ảnh preview cũng mở (CR-02) | FE-03, FE-06 | TC-FE03-01, TC-FE03-05, TC-FE06-03..09 |
 | 6 | View mở tab mới, cùng vùng, tối đa 512 px mỗi tile; căn giữa tile đã chọn, tải tile lân cận theo khung nhìn, tải tiếp khi cuộn/kéo (CR-01) | FE-04, FE-05, BE-04 | TC-FE04-01, TC-BE04-01, TC-FE05-01..10 |
 | 7 | Tile biên đúng với raster không chia hết | BE-04, FE-01 | TC-BE04-02, TC-BE04-03, TC-FE01-04 |
 | 8 | 1 band / 16-bit / NoData render đúng hoặc lỗi rõ ràng | BE-02 | TC-BE02-03..08 |

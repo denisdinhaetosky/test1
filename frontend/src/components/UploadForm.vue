@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { ApiError, uploadRaster, type RasterMetadata } from '../lib/api'
 import {
+  FILE_OVER_LIMIT_MESSAGE,
   hasTiffExtension,
   isWithinUploadLimit,
   UPLOAD_FAILED_MESSAGE,
@@ -27,7 +28,7 @@ async function onChange(event: Event) {
   }
   if (!isWithinUploadLimit(file.size)) {
     // Refused here, before any data is sent: a too-big file would otherwise upload for minutes first.
-    error.value = uploadErrorMessage('FILE_TOO_LARGE')
+    error.value = FILE_OVER_LIMIT_MESSAGE
     input.value = ''
     return
   }

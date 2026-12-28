@@ -39,12 +39,12 @@ Bối cảnh: đo ngày 2026-12-28, file 902 MB (20 000 × 20 000, không overvi
 
 **Thông báo:**
 - Ghi chú dưới ô chọn file (luôn hiện): "Hỗ trợ file .tif/.tiff, tối đa 750 MB. File lớn có thể mất khoảng 30 giây để xử lý." Gắn với ô chọn file bằng `aria-describedby`.
-- Lỗi khi file quá lớn (cả kiểm tra ở trình duyệt và 413 từ backend): "File vượt quá giới hạn 750 MB."
+- Lỗi khi file quá lớn: kiểm tra ở trình duyệt báo "File vượt quá giới hạn 750 MB."; 413 từ backend báo "File vượt quá giới hạn dung lượng." (giới hạn backend có thể đổi qua env nên không ghi con số).
 - Chuỗi hiển thị con số lấy từ hằng số (không viết tay "750" ở nhiều nơi).
 
 **Nút View (`TilePreviewPopover.vue`):**
 - Giữ thẻ `<a href target="_blank" rel="noopener">` (mở tab mới, chuột giữa vẫn dùng được) nhưng style như button: nền xanh, chữ trắng, đậm, rộng hết popover, bo góc, có trạng thái hover và focus ring.
-- Nhãn "View ↗" (mũi tên báo mở tab mới); `aria-label` "Xem chi tiết tile (x, y) ở tab mới".
+- Nhãn "View ↗" (mũi tên báo mở tab mới); `aria-label` "View tile (x, y), mở tab mới" (phải chứa chữ "View" đang hiện trên nút, theo WCAG 2.5.3).
 
 **Click tile:**
 - `RasterCard.vue`: click (nút trái) lên thumbnail → tính tile tại vị trí click (dùng lại `pointerToPixel` + `pixelToTile`, không dựa vào trạng thái hover) → mở `router.resolve({ name: 'tile-detail', ... }).href` bằng `window.open(href, '_blank', 'noopener')`, sau đó đóng popover.
@@ -113,3 +113,11 @@ Ghi chú:
 - Mũi tên "↗" của nút View được thêm `U+FE0E` để trình duyệt vẽ dạng chữ; nếu không nó hiện thành ô icon màu.
 - Click tile mở bằng `window.open(..., '_blank', 'noopener')` trong handler click nên không bị chặn popup. Gallery lúc kiểm tra có thêm 1 raster `rgb_1000x700.tif` (2 MB) do bước kiểm tra upload.
 
+
+## Sửa sau nghiệm thu (2026-12-28)
+
+| # | Lỗi | Sửa |
+|---|---|---|
+| 1 | `aria-label` của nút View không chứa chữ "View" đang hiện (WCAG 2.5.3) | Đổi thành "View tile (x, y), mở tab mới" |
+| 2 | Truy vết §10 mục 5 chưa nhắc CR-02/FE-06 | Cập nhật `tasks/README.md` §5 và `tasks/integration/PROGRESS.md` |
+| 3 | Lỗi 413 từ backend luôn báo "750 MB" kể cả khi env `MAX_UPLOAD_BYTES` khác | 413 báo "File vượt quá giới hạn dung lượng."; câu có con số chỉ dùng khi chặn ở trình duyệt |

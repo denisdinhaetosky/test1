@@ -71,7 +71,7 @@ const viewHref = computed(
         :href="viewHref"
         target="_blank"
         rel="noopener"
-        :aria-label="`Xem chi tiết tile (${tile.x}, ${tile.y}) ở tab mới`"
+        :aria-label="`View tile (${tile.x}, ${tile.y}), mở tab mới`"
         class="mt-2 block rounded bg-blue-600 px-3 py-1.5 text-center text-sm font-semibold text-white shadow hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
       >
         View ↗&#xFE0E;

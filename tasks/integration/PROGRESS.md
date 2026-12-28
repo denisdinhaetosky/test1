@@ -18,7 +18,7 @@ Chạy trên bản demo Docker trong INT-01 (TC-INT01-09). Đánh dấu khi đ�
 - [x] 2. File gốc giữ nguyên; metadata + thumbnail còn sau restart.
 - [x] 3. Gallery đúng thumbnail và tỷ lệ; không tải tile trước.
 - [x] 4. Hover đúng tile; không request lại khi cùng tile.
-- [x] 5. Tooltip 128 px, click được View.
+- [x] 5. Tooltip 128 px, click được View (button nổi bật); click tile trên thumbnail hoặc ảnh preview cũng mở (CR-02, FE-06).
 - [x] 6. View mở tab mới, cùng vùng, tối đa 512 px mỗi tile; căn giữa tile đã chọn, tải tile lân cận theo khung nhìn, tải tiếp khi cuộn/kéo (CR-01).
 - [x] 7. Tile biên đúng với raster không chia hết cho tile size.
 - [x] 8. 1 band / 16-bit / NoData render đúng quy tắc hoặc báo lỗi rõ ràng.

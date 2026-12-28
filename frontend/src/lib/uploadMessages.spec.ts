@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_UPLOAD_BYTES } from './config'
 import {
+  FILE_OVER_LIMIT_MESSAGE,
   hasTiffExtension,
   isWithinUploadLimit,
   UPLOAD_FAILED_MESSAGE,
@@ -12,7 +13,7 @@ describe('uploadErrorMessage', () => {
   it('maps every documented upload code', () => {
     expect(uploadErrorMessage('INVALID_FILE_TYPE')).toBe('Chỉ hỗ trợ file .tif hoặc .tiff.')
     expect(uploadErrorMessage('INVALID_RASTER')).toBe('File không phải TIFF/GeoTIFF hợp lệ.')
-    expect(uploadErrorMessage('FILE_TOO_LARGE')).toBe('File vượt quá giới hạn 750 MB.')
+    expect(uploadErrorMessage('FILE_TOO_LARGE')).toBe('File vượt quá giới hạn dung lượng.')
     expect(uploadErrorMessage('RASTER_TOO_LARGE')).toBe('Kích thước ảnh vượt quá giới hạn cho phép.')
     expect(uploadErrorMessage('UNSUPPORTED_RASTER')).toBe('Định dạng dữ liệu raster chưa được hỗ trợ.')
   })
@@ -51,5 +52,11 @@ describe('UPLOAD_NOTE', () => {
   it('tells the format and the limit', () => {
     expect(UPLOAD_NOTE).toContain('.tif/.tiff')
     expect(UPLOAD_NOTE).toContain('750 MB')
+  })
+})
+
+describe('FILE_OVER_LIMIT_MESSAGE', () => {
+  it('names the limit, for the check in the browser', () => {
+    expect(FILE_OVER_LIMIT_MESSAGE).toBe('File vượt quá giới hạn 750 MB.')
   })
 })
