@@ -1,7 +1,9 @@
 import hashlib
 import io
+import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -195,3 +197,21 @@ def test_path_traversal_attempt_never_matches_a_raster(client: TestClient) -> No
     # Encoded slashes become real path separators, so no raster route matches at all.
     assert_error(client.get("/api/rasters/..%2F..%2Fetc"), 404, "NOT_FOUND")
     assert_error(client.get("/api/rasters/..%2F..%2Fetc/thumbnail.png"), 404, "NOT_FOUND")
+
+
+def test_float_raster_with_nan_nodata(client: TestClient, settings: Settings, float_nan_nodata_tif: Path) -> None:
+    def reject_constant(name: str):
+        raise AssertionError(f"metadata.json contains the non-JSON constant {name}")
+
+    response = upload(client, float_nan_nodata_tif)
+    assert response.status_code == 201
+    meta = response.json()
+    assert meta["nodata"] == "nan"
+    assert meta["render"]["mode"] == "gray" and meta["render"]["stretch"] is not None
+
+    text = (settings.storage_dir / meta["id"] / "metadata.json").read_text(encoding="utf-8")
+    assert json.loads(text, parse_constant=reject_constant)["nodata"] == "nan"  # strict parse
+
+    tile = client.get(f"/api/rasters/{meta['id']}/tiles/0/0.png?size=512")
+    alpha = np.array(Image.open(io.BytesIO(tile.content)))[..., 1]
+    assert (alpha[20:40, 20:40] == 0).all() and alpha[50, 50] == 255  # NaN pixels are transparent

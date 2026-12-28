@@ -126,3 +126,10 @@ def test_fixture_details(geotiff_rgb_tif: Path, gray_uint16_nodata_tif: Path, rg
     with open_raster(palette_tif) as src:
         colormap = src.colormap(1)
         assert all(colormap[k] == v for k, v in PALETTE.items())
+
+
+def test_save_metadata_refuses_non_json_numbers(storage: Storage) -> None:
+    raster_id = new_id()
+    with pytest.raises(ValueError):
+        storage.save_metadata(raster_id, {"id": raster_id, "nodata": float("nan")})
+    assert not storage.metadata_path(raster_id).exists()

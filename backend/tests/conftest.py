@@ -107,6 +107,13 @@ def gray_uint16_nodata_tif(fixture_dir: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
+def float_nan_nodata_tif(fixture_dir: Path) -> Path:
+    data = np.tile(np.linspace(0, 1, 200, dtype=np.float32), (100, 1))
+    data[20:40, 20:40] = np.nan
+    return _write(fixture_dir / "float_nan_nodata.tif", data[np.newaxis], nodata=float("nan"))
+
+
+@pytest.fixture(scope="session")
 def multiband_undefined_tif(fixture_dir: Path) -> Path:
     # GDAL always reports band 1 of a MINISBLACK GTiff as gray; bands 2-4 stay undefined.
     # The point of this fixture is "multi-band without R/G/B", which still holds.

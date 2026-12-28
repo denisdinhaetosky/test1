@@ -2,12 +2,8 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { PreviewStatus } from '../composables/useTileHover'
-import { placePopover, type ScreenRect } from '../lib/popoverPlacement'
+import { placePopover, POPOVER_SIZE, type ScreenRect } from '../lib/popoverPlacement'
 import { tileWindow, type Point } from '../lib/tileMath'
-
-// Matches the `w-44` class below; the height is an upper estimate used only to keep it on screen.
-const POPOVER_WIDTH = 176
-const POPOVER_HEIGHT = 250
 
 const props = defineProps<{
   rasterId: string
@@ -27,7 +23,7 @@ const router = useRouter()
 const position = computed(() =>
   placePopover(
     props.anchor,
-    { width: POPOVER_WIDTH, height: POPOVER_HEIGHT },
+    POPOVER_SIZE,
     { width: window.innerWidth, height: window.innerHeight },
   ),
 )

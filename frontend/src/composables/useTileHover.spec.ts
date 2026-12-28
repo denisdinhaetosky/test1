@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { placePopover, POPOVER_SIZE } from '../lib/popoverPlacement'
 import { createTileHover, type HoverRaster } from './useTileHover'
 
 const raster: HoverRaster = { id: 'r1', width: 4096, height: 4096, tileSize: 512 }
@@ -181,5 +182,46 @@ describe('createTileHover', () => {
     // anchor is the same rectangle in viewport coordinates
     expect(hover.anchor.value!.left).toBeCloseTo(50 + h.left, 5)
     expect(hover.anchor.value!.bottom).toBeCloseTo(20 + 358, 5)
+  })
+
+  // TC-FE03-05: the pointer must be able to travel from the tile into the popover
+  // without the preview switching to a tile that is crossed on the way.
+  it.each([
+    { name: 'popover on the right', boxLeft: 100, direction: 1 },
+    { name: 'popover flipped to the left', boxLeft: 700, direction: -1 },
+  ])('keeps the same tile while the pointer moves into the popover ($name)', async ({ boxLeft, direction }) => {
+    const r: HoverRaster = { id: 'r3', width: 1000, height: 700, tileSize: 512 }
+    const box = { getBoundingClientRect: () => ({ left: boxLeft, top: 50, width: 512, height: 358 }) }
+    const viewport = { width: 1366, height: 768 }
+    const hover = setup(vi.fn<FetchTile>().mockResolvedValue(blob()), r, box)
+
+    // Start in the middle of tile (0,0) for a right popover, of tile (1,0) for a flipped one.
+    const startX = direction === 1 ? boxLeft + 100 : boxLeft + 400
+    const expected = direction === 1 ? { x: 0, y: 0 } : { x: 1, y: 0 }
+    const y = 50 + 100
+    hover.onMove({ clientX: startX, clientY: y })
+    await tick(250)
+    expect(hover.tile.value).toEqual(expected)
+
+    const pos = placePopover(hover.anchor.value!, POPOVER_SIZE, viewport)
+    const inside = (x: number) => x >= pos.left && x < pos.left + POPOVER_SIZE.width
+    const target = pos.left + (direction === 1 ? 20 : POPOVER_SIZE.width - 20)
+    let region: 'image' | 'popover' | 'gap' = 'image'
+    for (let x = startX; direction === 1 ? x <= target : x >= target; x += direction) {
+      const next = inside(x) ? 'popover' : x >= boxLeft && x < boxLeft + 512 ? 'image' : 'gap'
+      if (next !== region) {
+        if (region === 'image') hover.onLeaveImage()
+        if (region === 'popover') hover.onLeavePopover()
+        if (next === 'popover') hover.onEnterPopover()
+        region = next
+      }
+      if (region === 'image') hover.onMove({ clientX: x, clientY: y })
+      await tick(5)
+      expect(hover.tile.value, `tile changed at x=${x}`).toEqual(expected)
+    }
+    expect(region).toBe('popover')
+    await tick(1000)
+    expect(hover.popoverVisible.value).toBe(true)
+    expect(hover.tile.value).toEqual(expected)
   })
 })

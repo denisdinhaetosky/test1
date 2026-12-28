@@ -77,7 +77,8 @@ class Storage:
         )
 
     def save_metadata(self, raster_id: str, metadata: dict[str, Any]) -> None:
-        data = json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8")
+        # allow_nan=False: NaN/Infinity are not valid JSON, so fail loudly instead of writing a broken file.
+        data = json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8")
         write_bytes_atomic(self.metadata_path(raster_id), data)
 
     def load_metadata(self, raster_id: str) -> dict[str, Any] | None:

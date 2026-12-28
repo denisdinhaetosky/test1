@@ -10,18 +10,25 @@ export interface Size {
   height: number
 }
 
+/** Popover box used for placement. Width matches the `w-44` class; height is an upper estimate. */
+export const POPOVER_SIZE: Size = { width: 176, height: 250 }
+
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 
 /**
  * Position (viewport coordinates) of a popover next to `anchor`: right of it by default,
- * left when there is no room, never outside the viewport. The anchor is the hovered tile,
- * which contains the cursor, so a popover beside it does not cover the cursor.
+ * left when there is no room, never outside the viewport.
+ *
+ * The anchor is the hovered tile, which contains the cursor, so a popover beside it does
+ * not cover the cursor. The default gap is 0 on purpose: any gap would be image area
+ * belonging to a neighbouring tile, and crossing it would switch the preview to that tile
+ * before the pointer reaches the popover.
  */
 export function placePopover(
   anchor: ScreenRect,
   popover: Size,
   viewport: Size,
-  gap = 8,
+  gap = 0,
   margin = 8,
 ): { left: number; top: number } {
   let left = anchor.right + gap

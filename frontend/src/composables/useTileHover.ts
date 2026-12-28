@@ -150,10 +150,15 @@ export function createTileHover({ getRaster, getImage, fetchTile }: TileHoverOpt
 
 export function useTileHover(getRaster: () => HoverRaster, image: Ref<HTMLImageElement | null>) {
   const hover = createTileHover({ getRaster, getImage: () => image.value, fetchTile: getTileBlob })
-  // The popover is positioned in viewport coordinates, so close it when the page scrolls.
-  onMounted(() => window.addEventListener('scroll', hover.closeNow, { passive: true, capture: true }))
+  // The highlight and popover use viewport coordinates measured at hover time, so they go
+  // stale when the page scrolls or the window is resized: close instead of showing them misplaced.
+  onMounted(() => {
+    window.addEventListener('scroll', hover.closeNow, { passive: true, capture: true })
+    window.addEventListener('resize', hover.closeNow, { passive: true })
+  })
   onBeforeUnmount(() => {
     window.removeEventListener('scroll', hover.closeNow, { capture: true })
+    window.removeEventListener('resize', hover.closeNow)
     hover.closeNow()
   })
   return hover

@@ -1,5 +1,6 @@
 """Open and validate rasters, extract metadata and choose how to render them."""
 
+import math
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +47,13 @@ def open_raster(path: Path, settings: Settings) -> rasterio.DatasetReader:
     return src
 
 
+def _json_nodata(value: float | None) -> float | str | None:
+    """NaN/inf are not valid JSON numbers, so non-finite NoData is stored as "nan"/"inf"/"-inf"."""
+    if value is None or math.isfinite(value):
+        return value
+    return "nan" if math.isnan(value) else ("inf" if value > 0 else "-inf")
+
+
 def extract_metadata(src: rasterio.DatasetReader) -> dict[str, Any]:
     georeferenced = src.crs is not None or not src.transform.is_identity
     return {
@@ -55,7 +63,7 @@ def extract_metadata(src: rasterio.DatasetReader) -> dict[str, Any]:
         "dtypes": list(src.dtypes),
         "crs": src.crs.to_string() if src.crs else None,
         "transform": list(src.transform)[:6] if georeferenced else None,
-        "nodata": src.nodata,
+        "nodata": _json_nodata(src.nodata),
         "colorInterp": [ci.name.lower() for ci in src.colorinterp],
         "blockShapes": [list(shape) for shape in src.block_shapes],
         "overviews": src.overviews(1),

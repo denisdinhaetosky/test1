@@ -13,7 +13,7 @@ export interface RasterMetadata {
   dtypes: string[]
   crs: string | null
   transform: number[] | null
-  nodata: number | null
+  nodata: number | 'nan' | 'inf' | '-inf' | null
   colorInterp: string[]
   blockShapes: number[][]
   overviews: number[]

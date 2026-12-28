@@ -51,6 +51,7 @@ Base prefix `/api`. JSON dùng camelCase.
 
 - `createdAt`: UTC, ISO 8601, độ chính xác mili giây (để sắp xếp mới nhất trước ổn định khi upload liên tiếp).
 - `crs`, `transform`, `nodata` có thể là `null` (TIFF thường).
+- `nodata`: số, hoặc chuỗi `"nan"` / `"inf"` / `"-inf"` khi giá trị NoData không hữu hạn (JSON không có NaN/Infinity).
 - `render.mode` ∈ `rgb | rgba | gray | fallback-gray | palette`.
 - `render.stretch` là `null` khi không stretch (uint8 hoặc palette).
 

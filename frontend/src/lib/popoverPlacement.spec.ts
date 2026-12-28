@@ -5,16 +5,21 @@ const popover = { width: 176, height: 240 }
 const viewport = { width: 1366, height: 768 }
 
 describe('placePopover', () => {
-  it('goes to the right of the anchor when there is room', () => {
+  it('goes to the right of the anchor, touching it, when there is room', () => {
     const anchor = { left: 100, top: 100, right: 150, bottom: 140 }
-    expect(placePopover(anchor, popover, viewport)).toEqual({ left: 158, top: 100 })
+    expect(placePopover(anchor, popover, viewport)).toEqual({ left: 150, top: 100 })
+  })
+
+  it('keeps an explicit gap when asked', () => {
+    const anchor = { left: 100, top: 100, right: 150, bottom: 140 }
+    expect(placePopover(anchor, popover, viewport, 8)).toEqual({ left: 158, top: 100 })
   })
 
   // TC-FE03-09: near the right edge of a 1366 px wide screen
   it('flips to the left near the right edge and stays inside the viewport', () => {
     const anchor = { left: 1250, top: 100, right: 1300, bottom: 140 }
     const placed = placePopover(anchor, popover, viewport)
-    expect(placed.left).toBe(1250 - 8 - 176)
+    expect(placed.left).toBe(1250 - 176)
     expect(placed.left + popover.width).toBeLessThanOrEqual(anchor.left)
     expect(placed.left + popover.width).toBeLessThanOrEqual(viewport.width)
   })

@@ -66,3 +66,10 @@ def test_raster_too_large(rgb_nocrs_tif: Path, settings: Settings, monkeypatch: 
     with pytest.raises(AppError) as exc:
         open_raster(rgb_nocrs_tif, get_settings())
     assert (exc.value.code, exc.value.http_status) == ("RASTER_TOO_LARGE", 413)
+
+
+def test_nan_nodata_is_reported_as_a_string(float_nan_nodata_tif: Path, settings: Settings) -> None:
+    with open_raster(float_nan_nodata_tif, settings) as src:
+        meta = extract_metadata(src)
+    assert meta["nodata"] == "nan"
+    assert meta["dtypes"] == ["float32"]
