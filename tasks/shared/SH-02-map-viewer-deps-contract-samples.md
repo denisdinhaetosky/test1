@@ -122,11 +122,11 @@ Header ảnh map tile: `Content-Type: image/png`, `ETag`. `v` trùng version hi�
 
 ## Acceptance Criteria
 
-- [ ] AC1: `rio-tiler` được pin trong `requirements.txt`; image backend build được; `import rio_tiler` chạy được trong container; pytest hiện có vẫn pass.
-- [ ] AC2: `maplibre-gl` 6.x có trong `package.json` và `package-lock.json`; `npm run build` và `npm run test` pass.
-- [ ] AC3: `docs/api-contract.md` có đủ endpoint, field, mã lỗi và quy tắc header ở trên; phần legacy không đổi.
-- [ ] AC4: `make_samples.py` sinh thêm 1 raster EPSG:3857 và 7 file GeoJSON đúng như bảng.
-- [ ] AC5: Bounds WGS84 của mẫu 3857 được tính bằng rasterio và ghi lại.
+- [x] AC1: `rio-tiler` được pin trong `requirements.txt`; image backend build được; `import rio_tiler` chạy được trong container; pytest hiện có vẫn pass.
+- [x] AC2: `maplibre-gl` 6.x có trong `package.json` và `package-lock.json`; `npm run build` và `npm run test` pass.
+- [x] AC3: `docs/api-contract.md` có đủ endpoint, field, mã lỗi và quy tắc header ở trên; phần legacy không đổi.
+- [x] AC4: `make_samples.py` sinh thêm 1 raster EPSG:3857 và 7 file GeoJSON đúng như bảng.
+- [x] AC5: Bounds WGS84 của mẫu 3857 được tính bằng rasterio và ghi lại.
 
 ## Test cases
 
@@ -146,4 +146,25 @@ Header ảnh map tile: `Content-Type: image/png`, `ETag`. `v` trùng version hi�
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-28. Tất cả đạt.
+
+| TC | Kết quả |
+|---|---|
+| TC-SH02-01 | Pass. `docker compose build backend` xong; `import rio_tiler` in `9.6.1`. Image backend: 542 MB → 604 MB (+62 MB) |
+| TC-SH02-02 | Pass. `docker compose run --rm backend pytest -q`: 112 passed |
+| TC-SH02-03 | Pass. `npm run test`: 71 passed; `npm run build` thành công. `maplibre-gl` ^6.23.1 trong `package.json` và `package-lock.json` (npm, không pnpm). Đã build thử `docker compose build frontend`: `node_modules/maplibre-gl` có trong image |
+| TC-SH02-04 | Pass. `make_samples.py` sinh thêm `geotiff_rgb_3857_1024.tif` và 7 file `vector_*.geojson`. Đọc lại bằng rasterio/json: 2 file hợp lệ có 8 và 1 feature, `vector_invalid_json` gây `JSONDecodeError`, `vector_empty` có 0 feature, `vector_epsg3857_crs` có `crs` EPSG:3857 |
+| TC-SH02-05 | Pass. `docs/api-contract.md` có mục "Map Viewer (CR-04)": 5 endpoint, field mới của `RasterMetadata`, `VectorMetadata`, giới hạn GeoJSON, 9 mã lỗi, quy tắc header map tile. Phần legacy không đổi |
+
+**Bounds WGS84 của raster mẫu (AC5, tính bằng `rasterio.warp.transform_bounds`, `densify_pts=21`)** — INT-02 dùng để kiểm tra vị trí:
+
+| File | CRS | Bounds WGS84 [west, south, east, north] |
+|---|---|---|
+| `geotiff_rgb_3857_1024.tif` | EPSG:3857 | [105.6419, 21.0641, 105.8259, 21.2357] (Hà Nội) |
+| `geotiff_rgb_2048_overviews.tif` | EPSG:4326 | [103.6, 1.2652, 103.8048, 1.47] (Singapore) |
+| `geotiff_uint16_nodata_2048x1536.tif` | EPSG:32648 | [105.0, 13.4295, 105.1893, 13.5685] (Campuchia) |
+
+Ghi chú:
+- Cần `docker compose build frontend` (hoặc `up --build`) để container dev có `maplibre-gl`; mình đã build sẵn image `test-frontend`.
+- Host không có Python trong PATH nên mọi lệnh Python chạy qua `docker compose run --rm backend`.
+- File mẫu sinh vào `storage/samples` (không commit).
