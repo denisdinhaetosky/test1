@@ -23,8 +23,14 @@ WGS84_NAMES = {
 }
 
 
+def _at(path: str, message: str) -> str:
+    """Prefix `message` with its location; paths of a root-level geometry start with "." and may be empty."""
+    location = path.lstrip(".")
+    return f"{location}: {message}" if location else message
+
+
 def _invalid(path: str, message: str) -> AppError:
-    return AppError("INVALID_GEOJSON", 400, f"{path}: {message}" if path else message)
+    return AppError("INVALID_GEOJSON", 400, _at(path, message))
 
 
 def _is_number(value: Any) -> bool:
@@ -51,8 +57,11 @@ class _Scan:
         if not (-180 <= lon <= 180 and -90 <= lat <= 90):
             raise AppError(
                 "UNSUPPORTED_GEOJSON", 422,
-                f"{path}: coordinates [{lon}, {lat}] are outside the lon/lat range. "
-                "The file may use projected coordinates (for example UTM) or have longitude and latitude swapped.",
+                _at(
+                    path,
+                    f"coordinates [{lon}, {lat}] are outside the lon/lat range. "
+                    "The file may use projected coordinates (for example UTM) or have longitude and latitude swapped.",
+                ),
             )
         self.positions += 1
         if self.positions > self.max_positions:
@@ -85,7 +94,7 @@ class _Scan:
             raise _invalid(path, "geometry must be an object or null")
         kind = value.get("type")
         if kind == "GeometryCollection":
-            raise AppError("UNSUPPORTED_GEOJSON", 422, f"{path}: GeometryCollection is not supported.")
+            raise AppError("UNSUPPORTED_GEOJSON", 422, _at(path, "GeometryCollection is not supported."))
         if kind not in GEOMETRY_TYPES:
             raise _invalid(path, f"unknown geometry type {kind!r}")
         coords = value.get("coordinates")

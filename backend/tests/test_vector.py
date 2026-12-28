@@ -252,3 +252,26 @@ def test_bom_is_accepted(client: TestClient) -> None:
 
 def test_missing_file_field(client: TestClient) -> None:
     assert_error(client.post("/api/vectors"), 422, "INVALID_REQUEST")
+
+
+# Error locations of a root-level geometry or feature have no stray ":" or "." prefix.
+@pytest.mark.parametrize(
+    ("document", "status", "code", "expected"),
+    [
+        ({"type": "GeometryCollection", "geometries": []}, 422, "UNSUPPORTED_GEOJSON", "GeometryCollection is not supported."),
+        ({"type": "Point", "coordinates": [1]}, 400, "INVALID_GEOJSON", "coordinates: a position must be an array of 2 or 3 numbers"),
+        ({"type": "LineString", "coordinates": [[0, 0]]}, 400, "INVALID_GEOJSON", "coordinates: must be an array of at least 2 positions"),
+        (feature({"type": "LineString", "coordinates": [[0, 0]]}), 400, "INVALID_GEOJSON", "geometry.coordinates: must be an array of at least 2 positions"),
+    ],
+)
+def test_root_level_error_has_clean_location(client: TestClient, document: dict, status: int, code: str, expected: str) -> None:
+    response = post(client, document)
+    assert_error(response, status, code)
+    assert response.json()["detail"] == expected
+
+
+def test_root_level_out_of_range_location(client: TestClient) -> None:
+    detail = post(client, {"type": "Point", "coordinates": [500000, 1500000]}).json()["detail"]
+    assert detail.startswith("coordinates: coordinates [500000, 1500000] are outside")
+    detail = post(client, {"type": "Point", "coordinates": [10, 95]}).json()["detail"]
+    assert not detail.startswith((".", ":"))
