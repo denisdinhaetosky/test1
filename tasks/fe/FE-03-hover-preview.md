@@ -84,4 +84,41 @@ Dữ liệu: TIFF RGB 1000×700 (lưới 2×2) và một raster lớn hơn, ví 
 
 ## Kết quả test
 
-_Điền khi hoàn thành._
+Ngày 2026-12-28. **Trạng thái: code xong, chờ người chạy checklist UI. Chưa tick `[x]` trong `PROGRESS.md`.**
+
+Đã chạy (không cần trình duyệt):
+- `npm run test` → 5 file, 36 test pass.
+- `npm run build` (gồm `vue-tsc` kiểm tra kiểu cả template) → pass, không warning. Mọi class Tailwind dùng cho popover và highlight đều có trong CSS build.
+- Logic hover được test bằng Vitest với fake timers và `fetchTile` giả (`composables/useTileHover.spec.ts`):
+
+| Hành vi | AC liên quan | Test |
+|---|---|---|
+| Không request trước 250 ms; sau đó request đúng tile (4, 2), size 128 | AC1 | `requests the preview of the tile under the pointer only after the delay` |
+| Di chuột 3 giây trong cùng tile → đúng 1 request | AC2 | `does not request again while the pointer stays in the same tile` |
+| Quét qua 8 tile rồi dừng → chỉ request tile cuối | AC3 | `sweeping across many tiles only loads the last one` |
+| Đổi tile khi request đang chạy → `abort()`, kết quả đến muộn bị bỏ qua | AC3 | `aborts the request in flight and ignores its late result` |
+| Highlight tile biên (1, 1) của 1000×700 khớp ~250×96 px trên thumbnail 512×358; ở sát mép phải/dưới vẫn ra tile (1, 1) | AC4 | `highlights the cropped corner tile of a 1000x700 raster` |
+| Rời thumbnail → đóng sau 200 ms; vào popover thì giữ mở; rời popover → đóng sau 200 ms; quay lại thumbnail huỷ việc đóng | AC5, AC6 | `closes 200 ms after leaving...`, `coming back to the thumbnail cancels the pending close` |
+| Request lỗi → trạng thái `error`, không ném lỗi | AC7 | `shows an error state and does not throw...` |
+| Rời trước khi hết delay → không có request nào; đóng giữa chừng → huỷ request | AC3 | `leaving before the delay...`, `closing while a request is in flight...` |
+| Popover đặt bên phải khung tile, lật sang trái gần mép phải màn hình 1366 px, không ra ngoài viewport | TC-FE03-09 (logic) | `popoverPlacement.spec.ts` |
+
+| ID | Kết quả |
+|---|---|
+| TC-FE03-01 | Chưa chạy (cần trình duyệt); logic đã test ở trên |
+| TC-FE03-02 | Chưa chạy (cần Network tab); logic đã test |
+| TC-FE03-03 | Chưa chạy (cần Network tab); logic đã test |
+| TC-FE03-04 | Chưa chạy (cần nhìn vị trí khung); số liệu đã test |
+| TC-FE03-05 | Chưa chạy (cần chuột thật, tab mới) |
+| TC-FE03-06 | Chưa chạy; logic đã test |
+| TC-FE03-07 | Chưa chạy (cần dừng backend); logic đã test |
+| TC-FE03-08 | Chưa chạy; logic đã test |
+| TC-FE03-09 | Chưa chạy (cần màn hình 1366×768); công thức đã test |
+
+Ghi chú triển khai:
+- Logic hover nằm trong `createTileHover` (không phụ thuộc lifecycle của component, để test được); `useTileHover` bọc thêm việc dọn dẹp khi unmount.
+- `api.ts` có thêm `getTileBlob(id, x, y, size, signal)`, dùng chung phần xử lý lỗi với các hàm JSON.
+- Popover render qua `Teleport` vào `body`, định vị `fixed` theo toạ độ viewport. Vì vậy popover **đóng khi trang cuộn** (nếu không, nó lệch khỏi tile). Chiều cao popover dùng giá trị ước lượng 250 px chỉ để giữ nó trong màn hình, không đo thực tế.
+- Khi popover đang mở mà đổi tile, popover chuyển ngay sang toạ độ tile mới ở trạng thái "Đang tải…" (ảnh cũ bị thu hồi), request mới gửi sau 250 ms. Khi popover chưa mở, popover chỉ xuất hiện sau khi hết delay.
+- Link View dùng `router.resolve({ name: 'tile-detail' })`, `target="_blank"`, `rel="noopener"`.
+- Chưa hỗ trợ bàn phím và cảm ứng (đã chốt); sẽ ghi vào README ở INT-01.

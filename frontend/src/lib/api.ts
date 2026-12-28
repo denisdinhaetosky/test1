@@ -46,7 +46,8 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+/** fetch + error mapping shared by JSON and image requests. */
+async function send(url: string, init?: RequestInit): Promise<Response> {
   let response: Response
   try {
     response = await fetch(url, init)
@@ -67,7 +68,11 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(response.status, code, detail)
   }
-  return (await response.json()) as T
+  return response
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  return (await (await send(url, init)).json()) as T
 }
 
 export async function listRasters(signal?: AbortSignal): Promise<RasterMetadata[]> {
@@ -87,4 +92,15 @@ export function uploadRaster(file: File, signal?: AbortSignal): Promise<RasterMe
 
 export function tileUrl(id: string, x: number, y: number, size: number): string {
   return `/api/rasters/${encodeURIComponent(id)}/tiles/${x}/${y}.png?size=${size}`
+}
+
+/** Fetch a tile PNG as a Blob (used by the hover preview so it can be cancelled). */
+export async function getTileBlob(
+  id: string,
+  x: number,
+  y: number,
+  size: number,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  return (await send(tileUrl(id, x, y, size), { signal })).blob()
 }
