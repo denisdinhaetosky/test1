@@ -103,4 +103,28 @@ As a user viewing rasters, I want thumbnails and tiles rendered with one consist
 
 ## Kết quả test
 
-_Điền khi hoàn thành._
+Ngày 2026-12-28. `docker compose run --rm backend pytest -q` → 47 passed, không warning.
+
+| ID | Kết quả | Test |
+|---|---|---|
+| TC-BE02-01 | Pass | `test_raster.py::test_metadata_plain_tiff` |
+| TC-BE02-02 | Pass | `test_raster.py::test_metadata_geotiff` |
+| TC-BE02-03 | Pass | `test_raster.py::test_choose_render`, `test_render.py::test_uint16_stretch_excludes_nodata` |
+| TC-BE02-04 | Pass | `test_render.py::test_nodata_is_transparent_in_png` |
+| TC-BE02-05 | Pass | `test_raster.py::test_choose_render[multiband_undefined_tif]` |
+| TC-BE02-06 | Pass | `test_choose_render[palette_tif]`, `test_palette_colors_match_colormap` |
+| TC-BE02-07 | Pass | `test_choose_render[rgba_tif]`, `test_alpha_band_makes_left_half_transparent` |
+| TC-BE02-08 | Pass | `test_raster.py::test_complex_is_unsupported` |
+| TC-BE02-09 | Pass | `test_raster.py::test_invalid_files` |
+| TC-BE02-10 | Pass | `test_raster.py::test_raster_too_large` |
+| TC-BE02-11 | Pass | `test_render.py::test_same_source_value_gives_same_color_in_different_windows` |
+| TC-BE02-12 | Pass | `test_render.py::test_uint8_rgb_keeps_pixel_values` |
+| TC-BE02-13 | Pass | `test_render.py::test_fit_size` |
+
+Chữ ký hàm thực tế (BE-03, BE-04 dùng):
+- `open_raster(path, settings)`, `extract_metadata(src)`, `choose_render(src) -> RenderSpec(mode, bands)` trong `app/services/raster.py`.
+- `read_data(src, spec, out_size, window=None) -> (data, valid)`: `out_size = (width, height)` (cùng thứ tự với `fit_size`), `valid` là mảng bool đã gộp NoData/alpha/mask/NaN.
+- `compute_stretch(data, valid, mode)`, `to_png(data, valid, mode, stretch, colormap=None)`, `fit_size`, `RENDER_VERSION` trong `app/services/render.py`.
+- Với mode `palette`, truyền `src.colormap(1)` vào `to_png`.
+
+Giới hạn: nhánh NaN của dữ liệu float chỉ được test bằng mảng tổng hợp (`test_stretch_edge_cases`), chưa có fixture TIFF float.
