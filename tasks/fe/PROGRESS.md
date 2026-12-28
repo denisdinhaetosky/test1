@@ -4,7 +4,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 
 | Thứ tự tổng | Xong | ID | Task | Ước lượng | Phụ thuộc |
 |---|---|---|---|---|---|
-| 6 | [ ] | [FE-01](FE-01-skeleton-api-tilemath.md) | Khung Vue, API client, `tileMath` + Vitest | 30m | SH-01 |
+| 6 | [x] | [FE-01](FE-01-skeleton-api-tilemath.md) | Khung Vue, API client, `tileMath` + Vitest | 30m | SH-01 |
 | 7 | [ ] | [FE-02](FE-02-gallery-upload.md) | Gallery + upload | 40m | FE-01, BE-03 |
 | 8 | [ ] | [FE-03](FE-03-hover-preview.md) | Hover tile preview popover | 50m | FE-02, BE-04 |
 | 9 | [ ] | [FE-04](FE-04-tile-detail-page.md) | Tile detail page | 20m | FE-01, BE-04 |
@@ -13,7 +13,7 @@ Tổng nhóm: ~140 phút.
 
 ## Checklist
 
-- [ ] **FE-01** — Khung Vue, API client, `tileMath` + Vitest
+- [x] **FE-01** — Khung Vue, API client, `tileMath` + Vitest
 - [ ] **FE-02** — Gallery + upload
 - [ ] **FE-03** — Hover tile preview popover
 - [ ] **FE-04** — Tile detail page

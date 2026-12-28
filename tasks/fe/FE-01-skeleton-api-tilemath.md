@@ -75,4 +75,26 @@ As a frontend developer, I want routing, a typed API client and tested tile-mapp
 
 ## Kết quả test
 
-_Điền khi hoàn thành._
+Ngày 2026-12-28. `npm run test` → 2 file, 18 test pass. `npm run build` (gồm `vue-tsc`) pass, không lỗi kiểu.
+
+| ID | Kết quả | Ghi chú |
+|---|---|---|
+| TC-FE01-01 | Pass | `tileMath.spec.ts` |
+| TC-FE01-02 | Pass | `tileMath.spec.ts` |
+| TC-FE01-03 | Pass | `tileMath.spec.ts` |
+| TC-FE01-04 | Pass | `tileMath.spec.ts` |
+| TC-FE01-05 | Pass | `tileMath.spec.ts` (gồm tile cuối bị phóng lên tối thiểu 2 px nhưng vẫn nằm trong ảnh) |
+| TC-FE01-06 | Pass | `tileMath.spec.ts` |
+| TC-FE01-07 | Pass | `api.spec.ts` (mock `fetch`, 404 `RASTER_NOT_FOUND`) |
+| TC-FE01-08 | Pass một phần | Qua dòng lệnh: `curl localhost:5173/rasters/abc/tiles/0/0` → 200 `text/html`, có `<div id="app">` (SPA fallback của Vite). **Chưa nhìn thấy trang trên trình duyệt** |
+| TC-FE01-09 | Pass một phần | Thêm tạm `text-red-600`: class có trong CSS do dev server sinh ra (`/src/style.css`) và trong CSS của `npm run build`; đã hoàn tác. **Chưa nhìn thấy chữ đỏ trên trình duyệt** |
+
+Hai mục "chưa nhìn thấy" nằm trong checklist UI gộp sau FE-04 (môi trường session này không có trình duyệt).
+
+Test bổ sung trong `api.spec.ts`: body lỗi không phải JSON → `INTERNAL_ERROR`; lỗi mạng → `NETWORK_ERROR`; request bị `abort` được ném lại nguyên dạng (không bọc thành `ApiError`, để FE-03 phân biệt huỷ chủ động với lỗi); `uploadRaster` gửi `FormData` field `file`; `tileUrl`.
+
+Ghi chú triển khai:
+- Route đặt tên `gallery` và `tile-detail` (FE-03 dùng `router.resolve({ name: 'tile-detail' })`).
+- `tsconfig` bật `erasableSyntaxOnly`, nên `ApiError` khai báo field tường minh thay vì parameter properties.
+- Đã xoá file mẫu của scaffold (`HelloWorld.vue`, `src/assets/*`, `public/icons.svg`) và đổi `<title>` thành "Raster Viewer".
+- `vite.config.ts` có thêm cấu hình `test.include` cho Vitest và plugin Tailwind.

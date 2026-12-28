@@ -1,0 +1,90 @@
+/** Typed client for the backend API (docs/api-contract.md). */
+
+export type RenderMode = 'rgb' | 'rgba' | 'gray' | 'fallback-gray' | 'palette'
+
+export interface RasterMetadata {
+  id: string
+  filename: string
+  sizeBytes: number
+  createdAt: string
+  width: number
+  height: number
+  bandCount: number
+  dtypes: string[]
+  crs: string | null
+  transform: number[] | null
+  nodata: number | null
+  colorInterp: string[]
+  blockShapes: number[][]
+  overviews: number[]
+  tileSize: number
+  tileColumns: number
+  tileRows: number
+  outputSizes: number[]
+  render: {
+    version: number
+    mode: RenderMode
+    bands: number[]
+    stretch: { min: number; max: number }[] | null
+  }
+  thumbnailUrl: string
+  thumbnailWidth: number
+  thumbnailHeight: number
+}
+
+export class ApiError extends Error {
+  status: number
+  code: string
+  detail: string
+
+  constructor(status: number, code: string, detail: string) {
+    super(detail)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.detail = detail
+  }
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(url, init)
+  } catch (error) {
+    // Aborted requests are intentional (hover cancel); let callers tell them apart.
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server.')
+  }
+  if (!response.ok) {
+    let code = 'INTERNAL_ERROR'
+    let detail = `Request failed with status ${response.status}.`
+    try {
+      const body = await response.json()
+      if (typeof body?.code === 'string') code = body.code
+      if (typeof body?.detail === 'string') detail = body.detail
+    } catch {
+      // Body is not JSON (e.g. proxy error page): keep the defaults.
+    }
+    throw new ApiError(response.status, code, detail)
+  }
+  return (await response.json()) as T
+}
+
+export async function listRasters(signal?: AbortSignal): Promise<RasterMetadata[]> {
+  const body = await request<{ items: RasterMetadata[] }>('/api/rasters', { signal })
+  return body.items
+}
+
+export function getRaster(id: string, signal?: AbortSignal): Promise<RasterMetadata> {
+  return request<RasterMetadata>(`/api/rasters/${encodeURIComponent(id)}`, { signal })
+}
+
+export function uploadRaster(file: File, signal?: AbortSignal): Promise<RasterMetadata> {
+  const form = new FormData()
+  form.append('file', file)
+  return request<RasterMetadata>('/api/rasters', { method: 'POST', body: form, signal })
+}
+
+export function tileUrl(id: string, x: number, y: number, size: number): string {
+  return `/api/rasters/${encodeURIComponent(id)}/tiles/${x}/${y}.png?size=${size}`
+}
