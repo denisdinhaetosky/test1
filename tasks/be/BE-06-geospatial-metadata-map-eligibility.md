@@ -145,7 +145,7 @@ Ngày 2026-12-28. Tất cả đạt.
 - **Phát hiện qua kinh tuyến 180°:** với EPSG:4326, `transform_bounds` trả `west < east` kể cả khi lon từ 179,5 đến 180,5, nên điều kiện `west > east` ở bảng quy tắc không đủ. Đã bổ sung: `west < -180` hoặc `east > 180` (sai số 1e-6) cũng là `CROSSES_ANTIMERIDIAN`. Raster toàn cầu đúng -180..180 vẫn hợp lệ.
 - `sourceBounds` là `null` khi raster không có CRS hoặc transform (thay vì `src.bounds` kiểu identity, vô nghĩa). Đã ghi vào contract.
 - **TC-BE06-13 (Manual)** trên 10 raster có sẵn trong `storage/` (backend dev, code mount từ host), `GET /api/rasters`:
-  - 7 raster có CRS → `mapDisplayable: true`: EPSG:32610 (z20, ~0,3 m), EPSG:32633 (z13), EPSG:26911 × 2 (z17, 1 m), EPSG:4326 DEM (z12), EPSG:26912 (z17), EPSG:32648 mẫu (z14, 10 m). Bounds nằm đúng khu vực (California, Áo, Idaho, Colorado, Campuchia).
+  - 7 raster có CRS → `mapDisplayable: true`: EPSG:32610 (z20, 0,135 m/px), EPSG:32633 (z13, 10 m/px nhưng ở 48°N nên ground res trên lưới Mercator thô hơn), EPSG:26911 × 2 (z17, 1 m), EPSG:4326 DEM (z12), EPSG:26912 (z17), EPSG:32648 mẫu (z14, 10 m). Bounds nằm đúng khu vực (California, Áo, Idaho, Colorado, Campuchia).
   - 3 raster không CRS (`rgb_1000x700` × 2, `rgb_4096x4096`) → `mapDisplayable: false`, `NO_CRS`.
   - Sau `docker compose restart backend`, `GET /api/rasters` giống hệt từng byte (so bằng `cmp`). `metadata.json` của cả 10 raster đã được ghi thêm field mới (đã được người dùng đồng ý); file `.tif` gốc không đổi.
 - `maxZoom` của fixture: 3857 20 m → 13 (mẫu SH-02); UTM 10 m → 14; EPSG:4326 ~10 m vs ~1 m chênh 3–4 mức (TC-BE06-06).
