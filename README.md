@@ -34,7 +34,7 @@ Mỗi raster nằm trong `storage/{id}/`: `original.tif`, `metadata.json`, `thum
 ## Yêu cầu
 
 - Docker Desktop (đang chạy).
-- Node.js LTS (chỉ cần khi chạy frontend ở chế độ development hoặc chạy test frontend).
+- Node.js LTS (chỉ cần khi chạy frontend trên máy host hoặc chạy test frontend).
 
 ## Chạy demo (một lệnh)
 
@@ -52,7 +52,23 @@ Bản demo và backend development cùng dùng cổng 8000: dừng cái này tr�
 
 ## Chạy development
 
-Backend chạy trong Docker và tự reload khi sửa code; frontend chạy trên máy host.
+### Cách 1: tất cả trong Docker (khuyến nghị)
+
+Backend và frontend đều chạy trong Docker và tự reload khi sửa code. Không cần cài Node.js trên máy.
+
+```bash
+docker compose up --build backend frontend
+```
+
+- Frontend: http://localhost:5173 (Vite proxy `/api` sang container `backend`).
+- Backend: http://localhost:8000.
+- `node_modules` của frontend nằm trong container, không dùng chung với `frontend/node_modules` trên máy host.
+- Sau khi đổi `package.json` hoặc `package-lock.json`, build lại và tạo mới `node_modules` trong container: `docker compose up --build --renew-anon-volumes frontend`.
+- Dừng: `docker compose down`.
+
+### Cách 2: frontend chạy trên máy host
+
+Backend chạy trong Docker; frontend chạy bằng Node.js trên máy host.
 
 ```bash
 # Backend → http://localhost:8000
@@ -63,6 +79,10 @@ cd frontend
 npm install
 npm run dev
 ```
+
+Chỉ cài và chạy `npm` trong một môi trường (PowerShell **hoặc** WSL). `node_modules` có thư viện native riêng cho từng hệ điều hành, cài ở Windows rồi chạy trong WSL (hoặc ngược lại) sẽ lỗi `Cannot find native binding`.
+
+Hai cách cùng dùng cổng 5173: dừng cái này trước khi chạy cái kia (`docker compose stop frontend`).
 
 ### Chạy backend không cần Docker
 

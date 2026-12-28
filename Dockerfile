@@ -16,11 +16,17 @@ RUN pip install -r requirements-dev.txt
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
-# Demo, stage 1: build the frontend.
-FROM node:26-alpine AS frontend-build
+# Development image for the frontend (Vite dev server). Source code is bind-mounted by compose.yaml;
+# node_modules stays in the image so it never mixes with a Windows or WSL install on the host.
+FROM node:26-alpine AS frontend-dev
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
+EXPOSE 5173
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+
+# Demo, stage 1: build the frontend.
+FROM frontend-dev AS frontend-build
 COPY frontend/ ./
 RUN npm run build
 
