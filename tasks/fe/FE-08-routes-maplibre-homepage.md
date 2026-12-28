@@ -80,15 +80,15 @@ map.addControl(new maplibregl.ScaleControl(), 'bottom-right')
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mở `/` → bản đồ Positron hiện ngay, chưa cần dataset; zoom (nút, cuộn chuột, double click) và pan (kéo) hoạt động; không xoay, không nghiêng.
-- [ ] AC2: Attribution của OpenFreeMap/OSM hiển thị trên bản đồ.
-- [ ] AC3: Mất mạng hoặc style URL sai → hiện banner lỗi basemap; trang không trắng, không có lỗi JS chưa bắt.
-- [ ] AC4: `/raster-viewer` hiện gallery cũ; hover preview và mở detail hoạt động như trước; detail mở ở `/raster-viewer/rasters/{id}/tiles/{x}/{y}`.
-- [ ] AC5: URL cũ `/rasters/{id}/tiles/{x}/{y}` chuyển sang URL mới, đúng tile.
-- [ ] AC6: Link qua lại giữa Map Viewer và Raster Viewer hoạt động.
-- [ ] AC7: Rời trang map (sang `/raster-viewer`) rồi quay lại: map tạo lại bình thường, không có lỗi console, không bị nhân đôi canvas.
-- [ ] AC8: Style URL đổi được qua `VITE_BASEMAP_STYLE_URL`.
-- [ ] AC9: `npm run test` và `npm run build` pass; Vitest có test cho bảng route (redirect và tên route).
+- [x] AC1: Mở `/` → bản đồ Positron hiện ngay, chưa cần dataset; zoom (nút, cuộn chuột, double click) và pan (kéo) hoạt động; không xoay, không nghiêng.
+- [x] AC2: Attribution của OpenFreeMap/OSM hiển thị trên bản đồ.
+- [x] AC3: Mất mạng hoặc style URL sai → hiện banner lỗi basemap; trang không trắng, không có lỗi JS chưa bắt.
+- [x] AC4: `/raster-viewer` hiện gallery cũ; hover preview và mở detail hoạt động như trước; detail mở ở `/raster-viewer/rasters/{id}/tiles/{x}/{y}`.
+- [x] AC5: URL cũ `/rasters/{id}/tiles/{x}/{y}` chuyển sang URL mới, đúng tile.
+- [x] AC6: Link qua lại giữa Map Viewer và Raster Viewer hoạt động.
+- [x] AC7: Rời trang map (sang `/raster-viewer`) rồi quay lại: map tạo lại bình thường, không có lỗi console, không bị nhân đôi canvas.
+- [x] AC8: Style URL đổi được qua `VITE_BASEMAP_STYLE_URL`.
+- [x] AC9: `npm run test` và `npm run build` pass; Vitest có test cho bảng route (redirect và tên route).
 
 ## Test cases
 
@@ -113,4 +113,24 @@ Kiểm tra Manual bằng script `playwright-core` + Chrome trên máy, cài tron
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-28. Tất cả đạt.
+
+- `npm run test`: **74 passed** (trước FE-08: 71; thêm `src/router/routes.spec.ts` 3 test: tên route/path, redirect URL cũ với cùng tham số, `/rasters` không khớp route nào). `npm run build` pass, không có warning (xem ghi chú về `chunkSizeWarningLimit`).
+- **Style URL đã kiểm tra:** `https://tiles.openfreemap.org/styles/positron` trả HTTP 200 và có trên trang `openfreemap.org/quick_start` (cùng `bright`, `liberty`) vào ngày 2026-12-28.
+- **Kiểm tra bằng Chrome thật** (script `playwright-core` cài trong thư mục tạm ngoài repo, đã xóa; Chrome hệ thống, cờ `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist` chạy WebGL headless được), dev server trên host với backend Docker: **29/29 mục đạt**:
+  - TC-FE08-03/07, hai viewport 1366 × 768 và 1920 × 1080: 1 canvas; attribution có OpenFreeMap + OpenStreetMap; không có thanh cuộn trang; map phủ phần còn lại (1046 × 768 và 1600 × 1080); không có banner; không có lỗi console/page.
+  - Tương tác: nút zoom, cuộn chuột, double click đều đổi tỉ lệ (2000 km → 500 km → 300 km → …); kéo chuột phải và Ctrl+kéo không gây lỗi, không có nút la bàn; phím `=` zoom được; nút zoom có `aria-label`. Chụp màn hình: Positron hiển thị nhãn, thước tỉ lệ và attribution đúng.
+  - TC-FE08-04 (chặn `tiles.openfreemap.org`): banner "Không tải được bản đồ nền…" hiện ngay (lỗi tải style), panel vẫn dùng được, chỉ có log mạng của trình duyệt, không có lỗi JS chưa bắt. Banner do hẹn giờ 15 s chưa được kiểm riêng (đã hiện trước đó bởi sự kiện `error`).
+  - TC-FE08-05: `/raster-viewer` hiện gallery; `/rasters/{id}/tiles/0/0` chuyển sang `/raster-viewer/rasters/{id}/tiles/0/0`; trang detail hiện tile; link "← Gallery" về `/raster-viewer`; nút View trong popover mở đúng URL mới ở tab mới.
+  - TC-FE08-06: 3 vòng `/` → Raster Viewer (cũ) → ← Map Viewer: luôn đúng 1 canvas, không có lỗi console.
+  - AC8: dev server phụ với `VITE_BASEMAP_STYLE_URL=…/styles/liberty` request đúng URL `liberty`.
+- **Hai lỗi thật tìm được khi chạy trình duyệt và đã sửa:**
+  1. Canvas cao 300 px thay vì phủ khung: `maplibre-gl.css` đặt `position: relative` cho `.maplibregl-map` và đè lớp `absolute` của Tailwind (CSS không nằm trong layer), nên container cao 0. Sửa bằng div bọc ngoài `absolute inset-0` và div map `h-full w-full`.
+  2. "Worker failed to load": maplibre-gl 6 để worker ở file ES module riêng. Sửa bằng `setWorkerUrl()` với `import … 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'` (Vite đóng gói worker cùng các import của nó, thành `assets/maplibre-gl-worker-*.js`).
+- Mã nguồn: `router/routes.ts` (bảng route, tách để test không cần `window`) + `router/index.ts`; `MapView` được lazy-load nên `maplibre-gl` (~1 MB, 264 kB gzip) nằm ngoài bundle trang legacy; `useMapLibre.ts`; `BASEMAP_STYLE_URL` và `BASEMAP_LOAD_TIMEOUT_MS` trong `lib/config.ts`; link "← Map Viewer" trong gallery. Lỗi basemap chỉ tính khi `sourceId` là `openmaptiles` (source của Positron) hoặc không có `sourceId`, để lỗi source overlay ở task sau không bật banner.
+- `frontend/vite.config.ts`: thêm `build.chunkSizeWarningLimit: 1100` (có chú thích), vì chunk lazy của map vượt 500 kB và cảnh báo mới trái DoD.
+
+Ghi chú cho INT-02:
+- `VITE_BASEMAP_STYLE_URL` là biến build-time: bản demo phải build lại image để đổi.
+- Chưa kiểm tra bản build qua FastAPI (`mount_frontend`): worker `assets/maplibre-gl-worker-*.js` và deep link `/raster-viewer/...` cần kiểm ở INT-02.
+- Legacy: trang detail mở ở URL mới; link "← Gallery" tới `/raster-viewer`.

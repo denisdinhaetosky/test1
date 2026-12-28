@@ -6,6 +6,8 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
+  // maplibre-gl alone is about 1 MB; it is lazy-loaded with the map route, so the warning is expected.
+  build: { chunkSizeWarningLimit: 1100 },
   server: {
     port: 5173,
     // Docker Desktop bind mounts from Windows do not deliver file events; compose.yaml turns polling on.

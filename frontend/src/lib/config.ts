@@ -15,3 +15,12 @@ export const TILE_LOAD_DELAY_MS = 100
  * change this too; otherwise the backend still refuses a bigger file, but only after the upload.
  */
 export const MAX_UPLOAD_BYTES = 750 * 1024 * 1024
+
+/**
+ * Basemap style of the map viewer (CR-04). Build-time variable: changing it needs a new build.
+ * Default: OpenFreeMap Positron, loaded directly by the browser (checked 2026-12-28 on openfreemap.org/quick_start).
+ */
+export const BASEMAP_STYLE_URL: string =
+  import.meta.env.VITE_BASEMAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/positron'
+/** How long the basemap may take to load before the error banner appears. */
+export const BASEMAP_LOAD_TIMEOUT_MS = 15000
