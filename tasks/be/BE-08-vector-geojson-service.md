@@ -94,16 +94,16 @@ Bối cảnh: MVP chỉ hỗ trợ GeoJSON theo RFC 7946 (WGS84, thứ tự lon/
 
 ## Acceptance Criteria
 
-- [ ] AC1: GeoJSON hợp lệ có đủ 6 kiểu geometry và feature `null` → 201; metadata đúng `geometryTypes`, `featureCount`, `bounds`.
-- [ ] AC2: Feature đơn lẻ và Geometry đơn lẻ được chuẩn hóa thành FeatureCollection trong `data.geojson`.
-- [ ] AC3: Quy tắc CRS đúng: không `crs`, `crs: null`, CRS84/EPSG:4326 → chấp nhận; EPSG:3857, `link`, tên lạ → 422.
-- [ ] AC4: JSON hỏng, không phải UTF-8, `NaN`, sai cấu trúc, ring không khép, LineString 1 điểm → 400 `INVALID_GEOJSON` kèm vị trí lỗi.
-- [ ] AC5: Tọa độ ngoài phạm vi lon/lat (ví dụ UTM) → 422 `UNSUPPORTED_GEOJSON`; `GeometryCollection` → 422.
-- [ ] AC6: Rỗng → 422 `EMPTY_GEOJSON`; quá dung lượng → 413 `FILE_TOO_LARGE`; quá số feature hoặc position → 413 `GEOJSON_TOO_COMPLEX`.
-- [ ] AC7: Upload lỗi không để lại thư mục trong `storage/vectors/`.
-- [ ] AC8: List, get, data đúng contract; ID không tồn tại hoặc sai định dạng → 404 `VECTOR_NOT_FOUND`; data có `application/geo+json`, ETag, 304.
-- [ ] AC9: File gốc giữ nguyên byte; dữ liệu còn sau restart.
-- [ ] AC10: `GET /api/rasters` không liệt kê vector; test legacy pass.
+- [x] AC1: GeoJSON hợp lệ có đủ 6 kiểu geometry và feature `null` → 201; metadata đúng `geometryTypes`, `featureCount`, `bounds`.
+- [x] AC2: Feature đơn lẻ và Geometry đơn lẻ được chuẩn hóa thành FeatureCollection trong `data.geojson`.
+- [x] AC3: Quy tắc CRS đúng: không `crs`, `crs: null`, CRS84/EPSG:4326 → chấp nhận; EPSG:3857, `link`, tên lạ → 422.
+- [x] AC4: JSON hỏng, không phải UTF-8, `NaN`, sai cấu trúc, ring không khép, LineString 1 điểm → 400 `INVALID_GEOJSON` kèm vị trí lỗi.
+- [x] AC5: Tọa độ ngoài phạm vi lon/lat (ví dụ UTM) → 422 `UNSUPPORTED_GEOJSON`; `GeometryCollection` → 422.
+- [x] AC6: Rỗng → 422 `EMPTY_GEOJSON`; quá dung lượng → 413 `FILE_TOO_LARGE`; quá số feature hoặc position → 413 `GEOJSON_TOO_COMPLEX`.
+- [x] AC7: Upload lỗi không để lại thư mục trong `storage/vectors/`.
+- [x] AC8: List, get, data đúng contract; ID không tồn tại hoặc sai định dạng → 404 `VECTOR_NOT_FOUND`; data có `application/geo+json`, ETag, 304.
+- [x] AC9: File gốc giữ nguyên byte; dữ liệu còn sau restart.
+- [x] AC10: `GET /api/rasters` không liệt kê vector; test legacy pass.
 
 ## Test cases
 
@@ -136,4 +136,26 @@ GeoJSON test viết trực tiếp trong test (dict → bytes), không cần file
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-28. Tất cả đạt.
+
+- `docker compose run --rm backend pytest -q`: **204 passed** (trước BE-08: 158; thêm `tests/test_vector.py` 46 test). TC-BE08-01..15 pass.
+- Code: `services/vector.py` (kiểm tra, chuẩn hóa, giới hạn), `VectorStorage` trong `services/storage.py` (`storage/vectors/{uuid}/`), `api/vectors.py`, config `MAX_VECTOR_BYTES` / `MAX_VECTOR_FEATURES` / `MAX_VECTOR_POSITIONS`, router đăng ký trước `mount_frontend`. `api/responses.py` có thêm `file_response(path, request, media_type, cache_control)`; `png_file_response` gọi lại hàm này, header PNG legacy không đổi (test cũ pass).
+- Quyết định nhỏ khi làm:
+  - `GeoJSON root` chỉ giữ `type` và `features` sau chuẩn hóa (bỏ `crs`, `bbox`, `name` và member lạ). Mỗi feature giữ `type`, `properties`, `geometry`, `id` (nếu có).
+  - `geometryTypes` chỉ gồm kiểu của geometry có ít nhất 1 position (`MultiPoint` rỗng không được tính). `featureCount` đếm cả feature `geometry: null`.
+  - Số vô hạn như `1e999` bị từ chối ở bước kiểm tra position (400 `INVALID_GEOJSON`).
+  - Nội dung lồng quá sâu (`RecursionError`) trả 400 `INVALID_GEOJSON`, có test.
+- **TC-BE08-16 (Manual)**, `curl -F file=@storage/samples/...` tới backend dev:
+
+  | File mẫu | Kết quả |
+  |---|---|
+  | `vector_mixed.geojson` | 201, bounds `[103.6, 1.36, 105.8, 21.3]` |
+  | `vector_polygon_legacy_crs84.geojson` | 201, bounds `[103.55, 1.3, 103.85, 1.5]` |
+  | `vector_invalid_json.geojson` | 400 `INVALID_GEOJSON` |
+  | `vector_epsg3857_crs.geojson` | 422 `UNSUPPORTED_GEOJSON` (detail nêu CRS khai báo) |
+  | `vector_utm_no_crs.geojson` | 422 `UNSUPPORTED_GEOJSON` (gợi ý tọa độ projected/đảo lon-lat) |
+  | `vector_geometry_collection.geojson` | 422 `UNSUPPORTED_GEOJSON` |
+  | `vector_empty.geojson` | 422 `EMPTY_GEOJSON` |
+
+- **Đo file lớn** (script tạm gọi thẳng `process_vector_upload`, 90 000 LineString × 9 position, 810 000 position): file 44,6 MB; đọc + kiểm tra + lưu 3 file = **2,1 s**; RSS đỉnh của tiến trình tăng từ 290 MB lên 425 MB (**~135 MB thêm**, chưa tính bản sao `raw` đã có trong RAM trước đó). Chấp nhận cho demo. Chưa đo trường hợp sát giới hạn 1 000 000 position hoặc 50 MB đầy.
+- Đã xóa dữ liệu test (`storage/vectors/`) sau khi kiểm tra.

@@ -12,7 +12,8 @@ from tests.conftest import PALETTE, open_raster
 # TC-BE01-01
 def test_settings_defaults_and_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ["STORAGE_DIR", "TILE_SIZE", "THUMBNAIL_MAX_SIZE", "TILE_OUTPUT_SIZES",
-                 "MAX_UPLOAD_BYTES", "MAX_RASTER_DIMENSION", "MAP_MAX_ZOOM", "FRONTEND_DIST_DIR"]:
+                 "MAX_UPLOAD_BYTES", "MAX_RASTER_DIMENSION", "MAP_MAX_ZOOM", "MAX_VECTOR_BYTES",
+                 "MAX_VECTOR_FEATURES", "MAX_VECTOR_POSITIONS", "FRONTEND_DIST_DIR"]:
         monkeypatch.delenv(name, raising=False)
     s = get_settings()
     assert s.storage_dir == Path("./storage")
@@ -22,6 +23,7 @@ def test_settings_defaults_and_env_override(monkeypatch: pytest.MonkeyPatch) -> 
     assert s.max_upload_bytes == 5368709120  # 5 GB (CR-04)
     assert s.max_raster_dimension == 0  # 0 = no limit (CR-04)
     assert s.map_max_zoom == 22
+    assert (s.max_vector_bytes, s.max_vector_features, s.max_vector_positions) == (52428800, 100_000, 1_000_000)
     assert s.frontend_dist_dir is None
 
     monkeypatch.setenv("TILE_OUTPUT_SIZES", "64,256")

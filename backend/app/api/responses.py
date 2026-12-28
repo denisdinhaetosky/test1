@@ -1,4 +1,4 @@
-"""Shared response helpers for PNG files (thumbnail and tiles)."""
+"""Shared response helpers for static files (PNG thumbnails and tiles, GeoJSON)."""
 
 from pathlib import Path
 
@@ -13,14 +13,18 @@ def _not_modified(etag: str, request: Request) -> bool:
     return etag in candidates or "*" in candidates
 
 
-def png_file_response(path: Path, request: Request, cache_control: str = CACHE_CONTROL) -> Response:
-    """Serve a PNG with Cache-Control and ETag; answer 304 when If-None-Match matches."""
+def file_response(path: Path, request: Request, media_type: str, cache_control: str = CACHE_CONTROL) -> Response:
+    """Serve a file with Cache-Control and ETag; answer 304 when If-None-Match matches."""
     stat = path.stat()
     etag = f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
     headers = {"Cache-Control": cache_control, "ETag": etag}
     if _not_modified(etag, request):
         return Response(status_code=304, headers=headers)
-    return FileResponse(path, media_type="image/png", headers=headers)
+    return FileResponse(path, media_type=media_type, headers=headers)
+
+
+def png_file_response(path: Path, request: Request, cache_control: str = CACHE_CONTROL) -> Response:
+    return file_response(path, request, "image/png", cache_control)
 
 
 def png_bytes_response(data: bytes, etag: str, request: Request, cache_control: str = CACHE_CONTROL) -> Response:

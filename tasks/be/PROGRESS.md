@@ -11,7 +11,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 15 | [x] | [BE-05](BE-05-upload-limits-external-overviews.md) | Giới hạn upload 5 GB, bỏ giới hạn pixel, overview ngoài (CR-04) | 75m | SH-02 |
 | 16 | [x] | [BE-06](BE-06-geospatial-metadata-map-eligibility.md) | Metadata địa lý, điều kiện hiển thị trên map, zoom range, tính bù (CR-04) | 90m | SH-02, BE-05 |
 | 17 | [x] | [BE-07](BE-07-web-map-tile-service.md) | Web Map Tile Service: XYZ, rio-tiler, PNG alpha, cache (CR-04) | 150m | BE-06 |
-| 18 | [ ] | [BE-08](BE-08-vector-geojson-service.md) | Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04) | 120m | SH-02 |
+| 18 | [x] | [BE-08](BE-08-vector-geojson-service.md) | Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04) | 120m | SH-02 |
 
 Tổng nhóm: ~630 phút (MVP 195 + CR-04 435).
 
@@ -24,7 +24,7 @@ Tổng nhóm: ~630 phút (MVP 195 + CR-04 435).
 - [x] **BE-05** — Giới hạn upload 5 GB, bỏ giới hạn pixel, overview ngoài (CR-04)
 - [x] **BE-06** — Metadata địa lý, điều kiện hiển thị trên map, zoom range, tính bù (CR-04)
 - [x] **BE-07** — Web Map Tile Service: XYZ, rio-tiler, PNG alpha, cache (CR-04)
-- [ ] **BE-08** — Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04)
+- [x] **BE-08** — Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04)
 
 Lệnh test chung: `docker compose run --rm backend pytest -q`
 
