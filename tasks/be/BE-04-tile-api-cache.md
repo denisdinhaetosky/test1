@@ -81,4 +81,24 @@ Dùng fixture `rgb_nocrs_tif` (1000×700, mỗi tile 512 một màu theo (x, y))
 
 ## Kết quả test
 
-_Điền khi hoàn thành._
+Ngày 2026-12-28. `docker compose run --rm backend pytest -q` → 90 passed, không warning. Test nằm trong `tests/test_tiles.py`.
+
+| ID | Kết quả | Test |
+|---|---|---|
+| TC-BE04-01 | Pass | `test_full_tile_at_both_sizes` |
+| TC-BE04-02 | Pass | `test_edge_tiles_keep_real_size` (488×512, 512×188, 488×188; màu đúng theo tile) |
+| TC-BE04-03 | Pass | `test_edge_tile_downscaled_keeps_ratio` (128×49) |
+| TC-BE04-04 | Pass | `test_tile_of_raster_with_overviews` |
+| TC-BE04-05 | Pass | `test_second_request_uses_cache` (spy: render gọi 1 lần; file tại `cache/tiles/v1/0_0/128.png`) |
+| TC-BE04-06 | Pass | `test_out_of_range_tile` (gồm giá trị âm) |
+| TC-BE04-07 | Pass | `test_unsupported_and_missing_size` |
+| TC-BE04-08 | Pass | `test_tile_of_unknown_raster` |
+| TC-BE04-09 | Pass | `test_tile_headers_and_304` |
+| TC-BE04-10 | Pass | `test_small_raster_has_a_single_tile` |
+
+Test bổ sung: `tile_window` ở biên và ví dụ spec (tile (4, 2) của 4096×4096 → 2048, 1024); cache hit vẫn trả được khi file gốc bị xoá (chứng minh không render lại); size khác nhau là cache key khác nhau; `x`/`y`/`size` không phải số → `INVALID_REQUEST`; tile raster uint16 dùng stretch và mask lưu trong metadata; tile palette dùng đúng colormap.
+
+Ghi chú triển khai:
+- Tile dùng `tileSize`, `width`, `height` và `render` đọc từ metadata của raster, không đọc lại env, nên đổi `TILE_SIZE` sau này không làm hỏng raster đã upload.
+- Thứ tự kiểm tra: FastAPI kiểm tra kiểu tham số (`x`, `y`, thiếu `size`) trước khi chạy handler, nên các lỗi `INVALID_REQUEST` này được trả trước cả `RASTER_NOT_FOUND`. Với tham số hợp lệ, thứ tự đúng như task: raster → size → tọa độ.
+- `png_file_response` (BE-03) xử lý `If-None-Match` → 304 cho cả thumbnail và tile.

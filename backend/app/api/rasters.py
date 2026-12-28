@@ -1,13 +1,14 @@
-"""Raster endpoints: upload, list, get metadata, thumbnail."""
+"""Raster endpoints: upload, list, get metadata, thumbnail, tiles."""
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 
 from app.api.responses import png_file_response
 from app.config import Settings, get_settings
 from app.errors import AppError
 from app.services.storage import Storage
+from app.services.tile import get_tile_path
 from app.services.upload import process_upload
 
 router = APIRouter(prefix="/api/rasters")
@@ -52,3 +53,18 @@ def get_thumbnail(raster_id: str, request: Request, storage: Storage = Depends(g
     if not path.is_file():
         raise _not_found(raster_id)
     return png_file_response(path, request)
+
+
+@router.get("/{raster_id}/tiles/{x}/{y}.png")
+def get_tile(
+    raster_id: str,
+    x: int,
+    y: int,
+    request: Request,
+    size: int = Query(...),
+    storage: Storage = Depends(get_storage),
+) -> Response:
+    metadata = storage.load_metadata(raster_id)
+    if metadata is None:
+        raise _not_found(raster_id)
+    return png_file_response(get_tile_path(storage, metadata, x, y, size), request)
