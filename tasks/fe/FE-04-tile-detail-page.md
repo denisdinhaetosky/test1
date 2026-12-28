@@ -8,6 +8,8 @@
 | Phụ thuộc | FE-01, BE-04 |
 | Spec | §3.3 |
 
+> **CR-01 (2026-12-28):** phần hiển thị 1 ảnh tile được thay bởi khung nhìn trên toàn raster trong [FE-05](FE-05-detail-viewer-neighbor-tiles.md). Route, kiểm tra tham số, trạng thái lỗi và tiêu đề tab của task này vẫn giữ nguyên.
+
 ## Mô tả
 
 As a user, I want the View link to open a page showing the selected tile at original resolution, so that I can inspect that area in detail.

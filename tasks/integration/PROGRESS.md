@@ -4,7 +4,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 
 | Thứ tự tổng | Xong | ID | Task | Ước lượng | Phụ thuộc |
 |---|---|---|---|---|---|
-| 10 | [ ] | [INT-01](INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | 45m | SH-01, BE-01..04, FE-01..04 |
+| 11 | [ ] | [INT-01](INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | 45m | SH-01, BE-01..04, FE-01..05 |
 
 ## Checklist
 
@@ -19,7 +19,7 @@ Chạy trên bản demo Docker trong INT-01 (TC-INT01-09). Đánh dấu khi đ�
 - [ ] 3. Gallery đúng thumbnail và tỷ lệ; không tải tile trước.
 - [ ] 4. Hover đúng tile; không request lại khi cùng tile.
 - [ ] 5. Tooltip 128 px, click được View.
-- [ ] 6. View mở tab mới, cùng vùng, tối đa 512 px.
+- [ ] 6. View mở tab mới, cùng vùng, tối đa 512 px mỗi tile; căn giữa tile đã chọn, tải tile lân cận theo khung nhìn, tải tiếp khi cuộn/kéo (CR-01).
 - [ ] 7. Tile biên đúng với raster không chia hết cho tile size.
 - [ ] 8. 1 band / 16-bit / NoData render đúng quy tắc hoặc báo lỗi rõ ràng.
 - [ ] 9. Request trùng dùng lại cache.

@@ -30,9 +30,10 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 7 | [FE-02](fe/FE-02-gallery-upload.md) | Gallery + upload | fe | 40m | FE-01, BE-03 |
 | 8 | [FE-03](fe/FE-03-hover-preview.md) | Hover tile preview popover | fe | 50m | FE-02, BE-04 |
 | 9 | [FE-04](fe/FE-04-tile-detail-page.md) | Tile detail page | fe | 20m | FE-01, BE-04 |
-| 10 | [INT-01](integration/INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | integration | 45m | tất cả |
+| 10 | [FE-05](fe/FE-05-detail-viewer-neighbor-tiles.md) | Detail viewer: tile lân cận, cuộn và kéo (CR-01) | fe | 100m | FE-04, BE-04 |
+| 11 | [INT-01](integration/INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | integration | 45m | tất cả |
 
-Tổng: ~410 phút ≈ 7 giờ. Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng: ~510 phút ≈ 8,5 giờ (kế hoạch ban đầu ~410 phút + CR-01 100 phút). Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -42,7 +43,8 @@ Tổng: ~410 phút ≈ 7 giờ. Backend làm trước để frontend dùng API t
 | Chọn band | Có R/G/B (+alpha) theo color interpretation → `rgb`/`rgba`. 1 band có colormap → `palette`. 1 band → `gray`. Còn lại → band 1, `fallback-gray` |
 | Render lỗi khi upload | Xoá thư mục raster, trả lỗi `UNSUPPORTED_RASTER`. Gallery không có item hỏng |
 | Giới hạn upload | `MAX_UPLOAD_BYTES` = 1 GB, `MAX_RASTER_DIMENSION` = 50 000 px mỗi chiều. Cấu hình qua env |
-| Tương tác | Chỉ hover bằng chuột. Bàn phím để sau, cảm ứng ngoài phạm vi |
+| Tương tác | Chỉ hover bằng chuột. Bàn phím để sau, cảm ứng ngoài phạm vi. Trang detail (CR-01) cuộn được bằng bàn phím khi khung nhìn có focus |
+| Detail viewer (CR-01) | Khung cuộn native + `<img>` ảo hoá, không thêm dependency. Một mức zoom, tỷ lệ 1:1. Căn giữa và viền tile đã chọn. Tải tile trong khung nhìn + 1 vòng. Cuộn và kéo chuột để pan. URL giữ nguyên. Không đổi Backend/API. Chi tiết ở mục 7 |
 | Môi trường | Docker phương án A: backend trong container (`python:3.13-slim`), frontend chạy `npm run dev` trên host. Demo dùng Dockerfile multi-stage |
 | Frontend | Tailwind CSS (v4, plugin `@tailwindcss/vite`). Không dùng Pinia, không dùng thư viện UI component. FE giữ tối giản; MVP tập trung vào xử lý ở BE |
 | Cache path | `storage/{id}/cache/tiles/v{renderVersion}/{x}_{y}/{size}.png`. Spec §6.1 dùng `cache/tiles/{x}_{y}/{size}.png`; thêm thư mục `v{renderVersion}` như §6.1 yêu cầu khi có cấu hình render. Chi tiết ở mục 3.1 |
@@ -83,7 +85,7 @@ Tổng: ~410 phút ≈ 7 giờ. Backend làm trước để frontend dùng API t
 | 3 | Gallery đúng thumbnail, đúng tỷ lệ; không tải tile trước | FE-02 | TC-FE02-02, TC-FE02-03 |
 | 4 | Hover đúng tile; không request lại khi cùng tile | FE-01, FE-03 | TC-FE01-01..05, TC-FE03-02, TC-FE03-03 |
 | 5 | Tooltip 128 px, click được View | FE-03 | TC-FE03-01, TC-FE03-05 |
-| 6 | View mở tab mới, cùng vùng, tối đa 512 px | FE-04, BE-04 | TC-FE04-01, TC-BE04-01 |
+| 6 | View mở tab mới, cùng vùng, tối đa 512 px mỗi tile; căn giữa tile đã chọn, tải tile lân cận theo khung nhìn, tải tiếp khi cuộn/kéo (CR-01) | FE-04, FE-05, BE-04 | TC-FE04-01, TC-BE04-01, TC-FE05-01..10 |
 | 7 | Tile biên đúng với raster không chia hết | BE-04, FE-01 | TC-BE04-02, TC-BE04-03, TC-FE01-04 |
 | 8 | 1 band / 16-bit / NoData render đúng hoặc lỗi rõ ràng | BE-02 | TC-BE02-03..08 |
 | 9 | Request trùng dùng lại cache | BE-04 | TC-BE04-05 |
@@ -97,3 +99,30 @@ Tổng: ~410 phút ≈ 7 giờ. Backend làm trước để frontend dùng API t
 - **Backend:** pytest + `fastapi.testclient`. Dùng TIFF tổng hợp sinh bằng rasterio trong `conftest.py` (BE-01), không commit file TIFF nhị phân.
 - **Frontend:** Vitest cho logic thuần (`tileMath`). UI kiểm tra thủ công trên trình duyệt theo checklist trong từng task.
 - **Nghiệm thu cuối:** INT-01 chạy lại toàn bộ §10 trên bản build demo trong Docker.
+
+## 7. Change requests
+
+| CR | Ngày | Nội dung | Task | Trạng thái |
+|---|---|---|---|---|
+| CR-01 | 2026-12-28 | Trang detail thành khung nhìn trên toàn raster: căn giữa tile đã chọn, chỉ tải tile trong khung nhìn + 1 vòng, tải tiếp khi cuộn/kéo | FE-05; cập nhật INT-01 | Đã chốt, chưa làm |
+
+### 7.1. CR-01 — Detail viewer với tile lân cận
+
+**Yêu cầu:** Bấm View vẫn mở tab mới `/rasters/{id}/tiles/{x}/{y}`, nhưng trang hiện tile đó trong toàn bộ raster ở độ phân giải gốc. Không tải toàn bộ ảnh: chỉ tải tile cần để lấp khung nhìn, và tải tiếp khi người dùng cuộn sang hướng khác.
+
+**Quyết định đã chốt (2026-12-28):**
+1. Một mức zoom, tỷ lệ 1:1 với pixel gốc. Không phóng to/thu nhỏ.
+2. Di chuyển bằng cuộn (chuột, trackpad, thanh cuộn, bàn phím) và kéo chuột để pan.
+3. Giữ viền quanh tile đã chọn trong lúc cuộn.
+4. URL giữ nguyên tile ban đầu, không cập nhật theo vị trí cuộn.
+5. Mặc định: khung nhìn chiếm phần chiều cao còn lại của cửa sổ; tải sẵn 1 vòng tile quanh khung nhìn.
+
+**Phương án:** khung cuộn native + `<img>` ảo hoá (không thêm thư viện bản đồ). Đã cân nhắc Leaflet/OpenLayers/OpenSeadragon: chỉ đáng dùng khi cần zoom nhiều cấp, việc này cần backend có tile pyramid và vẫn nằm ngoài phạm vi.
+
+**Ảnh hưởng:**
+- Spec: §1, §3.3, §4.2, §9, §10 mục 6; lịch sử ở §12.
+- Backend, API contract, cache: không đổi. API tile `size=512` đã trả tile 1:1, tile biên đúng kích thước thật; quay lại vùng cũ dùng HTTP cache của trình duyệt.
+- FE-04: giữ làm lịch sử; phần hiển thị được thay bởi FE-05.
+- INT-01: thêm phụ thuộc FE-05, cập nhật tiêu chí 6, TC-INT01-02 và giới hạn đã biết trong README.
+
+**Ảnh lớn hơn 512 px:** 512 là kích thước một tile tính bằng pixel gốc, không phải độ phân giải của cả ảnh. Với mặc định (`TILE_SIZE` = 512, `size` = 512), mọi raster đều hiện đủ chi tiết gốc; ảnh càng lớn thì càng nhiều tile và vùng cuộn càng rộng. Chỉ không đạt 1:1 khi cấu hình `TILE_SIZE` lớn hơn output size lớn nhất.

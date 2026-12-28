@@ -10,7 +10,7 @@ Xây dựng ứng dụng web cho phép người dùng:
 1. Upload file TIFF hoặc GeoTIFF.
 2. Xem danh sách các file đã upload dưới dạng thumbnail.
 3. Di chuột lên thumbnail để xem ảnh preview của tile tại vị trí con trỏ.
-4. Chọn **View** trong tooltip/popover để mở một trang hoặc tab mới hiển thị chi tiết tile đó ở độ phân giải gốc.
+4. Chọn **View** trong tooltip/popover để mở một trang hoặc tab mới hiển thị tile đó ở độ phân giải gốc, đặt trong toàn bộ raster; người dùng cuộn hoặc kéo để xem vùng lân cận (CR-01).
 5. Xem được cả TIFF thông thường không có CRS và GeoTIFF có thông tin địa không gian.
 
 Ứng dụng tập trung vào raster processing, window reading, dynamic tiling và caching; không phải một hệ thống bản đồ GIS hoàn chỉnh.
@@ -105,8 +105,10 @@ Các service có thể là Python modules/classes trong cùng một process, kh�
 
 - Click View mở trang/tab mới, ví dụ: `/rasters/{id}/tiles/{x}/{y}`.
 - Dùng cùng raster ID và tile coordinates đã preview.
-- Gọi chung Tile API với output size 512 px để hiển thị vùng đã chọn ở độ phân giải gốc (tile biên có thể nhỏ hơn).
-- Không mở rộng sang các vùng lân cận, không tải toàn bộ raster gốc và không cần zoom/pan nhiều cấp độ trong MVP.
+- Gọi chung Tile API với output size 512 px để hiển thị ở độ phân giải gốc (tile biên có thể nhỏ hơn).
+- Trang là một khung nhìn (viewport) trên toàn bộ raster ở một mức zoom cố định, tỷ lệ 1:1 với pixel gốc. Các tile được ghép đúng vị trí; khung nhìn ban đầu căn giữa vào tile đã chọn và tile đó được đánh dấu bằng viền (CR-01).
+- Chỉ tải các tile giao với khung nhìn, cộng 1 vòng tile xung quanh để tải sẵn. Khi người dùng cuộn (chuột, trackpad, thanh cuộn, bàn phím) hoặc kéo chuột để pan, tải tiếp các tile vừa lọt vào khung nhìn. Không tải toàn bộ raster gốc, không sinh trước toàn bộ tile.
+- URL giữ nguyên tile ban đầu khi cuộn. Không zoom nhiều cấp độ.
 - Có thể hiển thị tên raster, tọa độ tile, pixel window và thông báo lỗi tải ảnh.
 
 ## 4. Raster processing và Tile strategy
@@ -135,7 +137,7 @@ Không giả định TIFF nào cũng có thumbnail hoặc overview. Nếu có ov
 | Output format | PNG |
 | Zoom level | Một level cố định; không cần đưa z vào API |
 
-Các giá trị được phép cấu hình thay vì hard-code ở nhiều nơi. Tooltip và Detail **cùng mức z, cùng vùng raster, khác output size**. Không triển khai nhiều zoom level ở MVP.
+Các giá trị được phép cấu hình thay vì hard-code ở nhiều nơi. Tooltip và Detail **cùng mức z, cùng vùng raster, khác output size**; Detail ghép thêm các tile lân cận cùng mức z (CR-01). Không triển khai nhiều zoom level ở MVP.
 
 ### 4.3. Mapping thumbnail → original pixel → tile
 
@@ -323,7 +325,7 @@ Không triển khai các thành phần sau trừ khi có yêu cầu bổ sung:
 - Authentication/Authorization.
 - OpenLayers, Leaflet, Web Map Tile Matrix Set hoặc bản đồ nền.
 - TiTiler, rio-tiler.
-- Multi-level Tile Pyramid, zoom/pan trên toàn raster.
+- Multi-level Tile Pyramid, zoom nhiều cấp độ. (Pan ở một mức zoom cố định trong trang Detail được thêm bởi CR-01.)
 - Reprojection, geospatial overlay, vector processing.
 - Bắt buộc chuyển TIFF/GeoTIFF sang Cloud Optimized GeoTIFF (COG).
 - Cloud object storage.
@@ -337,7 +339,7 @@ Không triển khai các thành phần sau trừ khi có yêu cầu bổ sung:
 - [ ] Gallery hiển thị đúng thumbnail và tỷ lệ ảnh; không tải tile detail trước khi người dùng yêu cầu.
 - [ ] Hover đúng vị trí thumbnail truy xuất tile tương ứng; không request thêm khi vẫn ở cùng tile.
 - [ ] Tooltip hiển thị đúng ảnh preview (mặc định 128 px) và có thể click View.
-- [ ] View mở trang/tab mới, hiển thị cùng vùng raster ở độ phân giải gốc (tối đa 512 px).
+- [ ] View mở trang/tab mới, hiển thị cùng vùng raster ở độ phân giải gốc (tối đa 512 px mỗi tile), căn giữa vào tile đã chọn; chỉ tải tile trong khung nhìn (+1 vòng) và tải tiếp khi cuộn/kéo (CR-01).
 - [ ] Tile biên được xử lý đúng với raster có width/height không chia hết cho tile size.
 - [ ] File một band, dữ liệu 16-bit hoặc có NoData được render theo quy tắc đã chọn hoặc trả lỗi hỗ trợ rõ ràng; không crash.
 - [ ] Hai request cùng raster ID, x, y và size tái sử dụng được file cache, không tạo lại tile không cần thiết.
@@ -351,3 +353,9 @@ Không triển khai các thành phần sau trừ khi có yêu cầu bổ sung:
 Kiến trúc, stack, phạm vi chính, chiến lược cache, tile level và output size ở trên là các quyết định đã thống nhất. Các chi tiết như band/render fallback, HTTP status cụ thể, giới hạn upload, cấu hình proxy, cơ chế atomic write và test là đề xuất kỹ thuật để người triển khai hoàn thiện MVP an toàn và nhất quán; không yêu cầu mở rộng phạm vi sang một GIS tile server hoàn chỉnh.
 
 Ưu tiên giải pháp đơn giản, dễ đọc và dễ chạy local. Không cần tối ưu hoặc bổ sung hạ tầng vượt ra ngoài nhu cầu demo.
+
+## 12. Lịch sử thay đổi
+
+| CR | Ngày | Nội dung | Mục bị ảnh hưởng |
+| --- | --- | --- | --- |
+| CR-01 | 2026-12-28 | Trang Detail thành khung nhìn trên toàn raster ở tỷ lệ 1:1: căn giữa và đánh dấu tile đã chọn, chỉ tải tile trong khung nhìn + 1 vòng, tải tiếp khi cuộn/kéo chuột, URL giữ nguyên. Một mức zoom; không đổi Backend/API. | §1, §3.3, §4.2, §9, §10 |

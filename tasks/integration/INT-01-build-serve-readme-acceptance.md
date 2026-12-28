@@ -5,7 +5,7 @@
 | Type | Task |
 | Epic | Integration |
 | Ước lượng | 45m |
-| Phụ thuộc | SH-01, BE-01..BE-04, FE-01..FE-04 |
+| Phụ thuộc | SH-01, BE-01..BE-04, FE-01..FE-05 |
 | Spec | §8, §10 |
 
 ## Mô tả
@@ -47,7 +47,7 @@ As a demo presenter, I want a single Docker image that serves both the API and t
 - Chạy demo: `docker compose --profile demo up --build demo` → `http://localhost:8000`.
 - Bảng biến môi trường (BE-01).
 - Chạy backend không cần Docker: venv + `pip install -r backend/requirements-dev.txt` (cần Python có wheel rasterio, khuyến nghị 3.13).
-- **Giới hạn đã biết:** chỉ hover bằng chuột (chưa hỗ trợ bàn phím/cảm ứng); không có API xoá raster; upload và tạo thumbnail chạy đồng bộ (file lớn không có overview sẽ chậm); TIFF dạng strip lớn đọc tile chậm; không có auth; cache không có TTL; stretch P2–98 là xấp xỉ trên thumbnail.
+- **Giới hạn đã biết:** chỉ hover bằng chuột (chưa hỗ trợ bàn phím/cảm ứng); trang detail chỉ có một mức zoom 1:1 (không xem toàn cảnh ảnh lớn trong viewer; màn hình HiDPI trông hơi mềm; chỉ đạt 1:1 khi `TILE_SIZE` có trong `TILE_OUTPUT_SIZES`); upload vượt giới hạn được nhận hết rồi mới trả 413; không có API xoá raster; upload và tạo thumbnail chạy đồng bộ (file lớn không có overview sẽ chậm); TIFF dạng strip lớn đọc tile chậm; không có auth; cache không có TTL; stretch P2–98 là xấp xỉ trên thumbnail.
 - Rollback demo: dừng container (`docker compose --profile demo down`); dữ liệu nằm trong `./storage`, xoá thư mục này để reset.
 
 ## Acceptance Criteria
@@ -65,8 +65,8 @@ As a demo presenter, I want a single Docker image that serves both the API and t
 | ID | Loại | AC | Điều kiện ban đầu | Bước | Kết quả mong đợi |
 |---|---|---|---|---|---|
 | TC-INT01-01 | Manual | AC1 | Docker Desktop chạy | `docker compose --profile demo up --build demo`; mở `localhost:8000` | Gallery hiện; healthcheck `healthy` |
-| TC-INT01-02 | Manual | AC2 | Đã có raster | Mở trực tiếp URL detail ở tab mới | Trang detail hiển thị tile |
-| TC-INT01-03 | Manual | AC1 | Bản demo | Upload TIFF RGB không CRS và một GeoTIFF qua UI, hover, View | Cả hai hoạt động end-to-end |
+| TC-INT01-02 | Manual | AC2 | Đã có raster | Mở trực tiếp URL detail ở tab mới | Trang detail hiển thị khung nhìn, tile đã chọn ở giữa và có viền; cuộn/kéo tải tiếp tile (CR-01) |
+| TC-INT01-03 | Manual | AC1 | Bản demo | Upload TIFF RGB không CRS và một GeoTIFF qua UI, hover, View, cuộn trong trang detail | Cả hai hoạt động end-to-end |
 | TC-INT01-04 | Manual | AC4 | Đã upload | `docker compose --profile demo restart demo`; reload trang | Gallery và thumbnail còn nguyên |
 | TC-INT01-05 | Manual | AC5 | Clone repo vào thư mục mới | Làm theo README (dev + demo) | Chạy được, không cần bước ngoài README |
 | TC-INT01-06 | Auto | AC2, AC3 | Thư mục dist tạm có `index.html` | pytest: `GET /rasters/x/tiles/0/0`, `GET /api/khong-ton-tai`, `GET /../../etc/passwd` | `index.html`; 404 `NOT_FOUND`; không lộ file ngoài dist |
