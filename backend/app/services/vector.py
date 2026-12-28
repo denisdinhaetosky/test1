@@ -37,6 +37,16 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _is_finite_number(value: Any) -> bool:
+    """True for a finite int/float (not bool). Integers too big for a float count as not finite."""
+    if not _is_number(value):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 class _Scan:
     """Walks the document once: validates it, counts against the limits and collects bounds and types."""
 
@@ -51,7 +61,7 @@ class _Scan:
     def position(self, value: Any, path: str) -> None:
         if not isinstance(value, list) or len(value) not in (2, 3):
             raise _invalid(path, "a position must be an array of 2 or 3 numbers")
-        if not all(_is_number(v) and math.isfinite(v) for v in value):
+        if not all(_is_finite_number(v) for v in value):
             raise _invalid(path, "a position must contain only finite numbers")
         lon, lat = value[0], value[1]
         if not (-180 <= lon <= 180 and -90 <= lat <= 90):
@@ -149,7 +159,7 @@ def _check_crs(document: dict[str, Any]) -> None:
     if isinstance(crs, dict) and crs.get("type") == "name" and isinstance(crs.get("properties"), dict):
         name = crs["properties"].get("name")
     if not (isinstance(name, str) and name.strip().lower() in WGS84_NAMES):
-        declared = json.dumps(crs, ensure_ascii=False)[:200]
+        declared = json.dumps(crs)[:200]  # ASCII-escaped: the text goes into a JSON error response
         raise AppError(
             "UNSUPPORTED_GEOJSON", 422,
             f"Unsupported CRS {declared}. Only WGS84 (EPSG:4326 / CRS84) longitude/latitude is supported.",
@@ -222,15 +232,17 @@ def process_vector_upload(
         raise AppError("INVALID_FILE_TYPE", 400, "Only .geojson or .json files are supported.")
     raw = _read_limited(source, settings.max_vector_bytes)
     collection, info = parse_geojson(raw, settings)
+    try:
+        data = json.dumps(collection, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    except UnicodeEncodeError:
+        # JSON allows a lone surrogate escape such as "\ud800", but it cannot be stored as UTF-8.
+        raise _invalid("", "The file contains a text escape that is not valid Unicode (a lone surrogate).") from None
 
     vector_id = new_id()
     try:
         extension = name.rsplit(".", 1)[1].lower()
         write_bytes_atomic(storage.original_path(vector_id, extension), raw)
-        write_bytes_atomic(
-            storage.data_path(vector_id),
-            json.dumps(collection, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-        )
+        write_bytes_atomic(storage.data_path(vector_id), data)
         metadata: dict[str, Any] = {
             "id": vector_id,
             "filename": name,

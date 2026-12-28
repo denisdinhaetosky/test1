@@ -86,6 +86,13 @@ Bối cảnh: các task trước kiểm tra từng phần. Task này chạy toà
 - Không dừng các container dev người dùng đang chạy; bản demo dùng cổng 8000, nên nếu `test-backend-1` đang giữ cổng 8000 thì chạy demo ở cổng khác (ví dụ override `ports`) thay vì dừng container của người dùng.
 - Kiểm tra trên Windows host như trước; HiDPI chưa kiểm tra (giới hạn đã biết của MVP).
 
+### Việc chuyển từ review CR-04 (2026-12-28)
+
+- **README:** ghi rằng cache tile bản đồ (`cache/map-tiles/`) không có giới hạn dung lượng và nhận z tới 22, nên request tự động trong vùng raster có thể làm đầy đĩa; cách dọn: xóa thư mục đó.
+- **Quyết định còn mở (BE-06):** tính bù hiện lưu vĩnh viễn `REPROJECTION_FAILED` kể cả khi lỗi chỉ là tạm thời (file bị khóa, hết file handle). Có thể chỉ lưu khi file thiếu hoặc hỏng, còn lỗi khác thì không ghi và thử lại lần sau.
+- **Chưa có test:** (a) dọn thư mục khi upload vector lỗi sau khi đã tạo thư mục (đã thêm `test_failed_save_leaves_no_dataset`); (b) render tile ở zoom thấp qua `.ovr` do backend tạo (palette, NoData); (c) render tile cho raster toàn cầu bị cắt bounds; (d) test lỗi tạo overview kiểm tra thêm sha256 file gốc không đổi.
+- **Ghi chú nhỏ:** raster dùng kinh độ 0–360 (ví dụ 190–200°) nhận mã `CROSSES_ANTIMERIDIAN` dù không cắt kinh tuyến 180°; chỉ mã lý do gây hiểu nhầm.
+
 ## Kết quả test
 
 _Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._

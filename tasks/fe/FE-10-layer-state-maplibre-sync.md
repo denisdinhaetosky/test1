@@ -142,6 +142,11 @@ Kiểm tra Manual bằng script `playwright-core` + Chrome trên máy (cài ngo�
 - Raster opacity 1 che nhãn basemap (spec §16 #15). Đây là hành vi đã chọn.
 - Nhiều raster lớn cùng lúc làm tăng số request cache miss; xem rủi ro hiệu năng ở BE-07.
 
+### Việc chuyển từ review CR-04 (2026-12-28)
+
+- **maxZoom lệch cấu hình:** `map.maxZoom` được lưu lúc upload hoặc tính bù (BE-06), nên đổi `MAP_MAX_ZOOM` sau đó không có tác dụng. Khi dùng `map.maxZoom` làm `source.maxzoom`, cân nhắc kẹp theo cấu hình ở backend khi trả metadata (`ensure_map_metadata`), hoặc ghi giới hạn này vào README.
+- **Banner basemap (`useMapLibre.ts`):** (a) id source `openmaptiles` đang ghi cứng, nhưng style URL đổi được qua `VITE_BASEMAP_STYLE_URL`; nên lấy danh sách source của style sau `load` (`map.getStyle().sources`) và coi lỗi là lỗi basemap khi `sourceId` thuộc danh sách đó hoặc không có. (b) Banner không tự tắt nếu style tải xong sau hẹn giờ 15 s, hoặc sau một lỗi tile thoáng qua; xóa banner khi `load` chạy hoặc khi tile basemap tải được lại.
+
 ## Kết quả test
 
 _Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._

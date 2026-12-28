@@ -133,7 +133,7 @@ Field legacy giữ nguyên. Các field dưới đây được thêm vào cùng o
 - `maskFlags`: tên flag của từng band theo GDAL, ví dụ `all_valid`, `nodata`, `per_dataset`, `alpha`.
 - `map.renderVersion` có dạng `r{render.version}-m{MAP_RENDER_VERSION}` và là giá trị của query `v`.
 - `mapDisplayable = false` → `map = null` và `mapReason = {"code": "...", "detail": "..."}`.
-- `mapReason.code` (đã chốt ở BE-06, kiểm tra theo thứ tự này): `NO_CRS`, `NO_GEOTRANSFORM`, `GCPS_NOT_SUPPORTED`, `REPROJECTION_FAILED`, `CROSSES_ANTIMERIDIAN`, `OUTSIDE_WEB_MERCATOR`.
+- `mapReason.code` (đã chốt ở BE-06). Kiểm tra theo thứ tự này, gặp lỗi đầu tiên thì dừng: `GCPS_NOT_SUPPORTED` (không CRS nhưng có GCP), `NO_CRS`, `NO_GEOTRANSFORM`, `REPROJECTION_FAILED`, `CROSSES_ANTIMERIDIAN`, `OUTSIDE_WEB_MERCATOR`.
 - `overviewsExternal = true` khi overview nằm trong file `original.tif.ovr` do backend tạo khi upload (file gốc không đổi). Khi đó `overviews` liệt kê các mức trong file `.ovr`.
 - Raster được upload trước CR-04 được tính bù các field trên khi đọc metadata.
 

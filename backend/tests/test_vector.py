@@ -275,3 +275,40 @@ def test_root_level_out_of_range_location(client: TestClient) -> None:
     assert detail.startswith("coordinates: coordinates [500000, 1500000] are outside")
     detail = post(client, {"type": "Point", "coordinates": [10, 95]}).json()["detail"]
     assert not detail.startswith((".", ":"))
+
+
+# Inputs that parse as JSON but must produce a clean 4xx, never a 500.
+def test_huge_integer_coordinate_is_invalid(client: TestClient, settings: Settings) -> None:
+    raw = ('{"type":"Point","coordinates":[1' + "0" * 400 + ", 0]}").encode()
+    assert_error(post(client, raw), 400, "INVALID_GEOJSON")
+    assert vector_folders(settings) == []
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b'{"type":"Feature","properties":{"name":"\\ud800"},"geometry":{"type":"Point","coordinates":[1,2]}}',
+        b'{"type":"Feature","id":"\\udc00","properties":null,"geometry":{"type":"Point","coordinates":[1,2]}}',
+    ],
+)
+def test_lone_surrogate_is_invalid(client: TestClient, settings: Settings, raw: bytes) -> None:
+    assert_error(post(client, raw), 400, "INVALID_GEOJSON")
+    assert vector_folders(settings) == []
+
+
+def test_lone_surrogate_in_crs_gives_a_clean_422(client: TestClient) -> None:
+    raw = b'{"type":"FeatureCollection","crs":{"type":"name","properties":{"name":"\\ud800"}},"features":[]}'
+    assert_error(post(client, raw), 422, "UNSUPPORTED_GEOJSON")
+
+
+def test_failed_save_leaves_no_dataset(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.main import app
+
+    client = TestClient(app, raise_server_exceptions=False)
+    def boom(self, *args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("app.services.vector.VectorStorage.save_metadata", boom)
+    point = collection(feature({"type": "Point", "coordinates": [1, 2]}))
+    assert post(client, point).status_code == 500
+    assert vector_folders(settings) == []
