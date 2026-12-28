@@ -86,8 +86,8 @@ Ngày 2026-12-28. `npm run test` → 2 file, 18 test pass. `npm run build` (gồ
 | TC-FE01-05 | Pass | `tileMath.spec.ts` (gồm tile cuối bị phóng lên tối thiểu 2 px nhưng vẫn nằm trong ảnh) |
 | TC-FE01-06 | Pass | `tileMath.spec.ts` |
 | TC-FE01-07 | Pass | `api.spec.ts` (mock `fetch`, 404 `RASTER_NOT_FOUND`) |
-| TC-FE01-08 | Pass một phần | Qua dòng lệnh: `curl localhost:5173/rasters/abc/tiles/0/0` → 200 `text/html`, có `<div id="app">` (SPA fallback của Vite). **Chưa nhìn thấy trang trên trình duyệt** |
-| TC-FE01-09 | Pass một phần | Thêm tạm `text-red-600`: class có trong CSS do dev server sinh ra (`/src/style.css`) và trong CSS của `npm run build`; đã hoàn tác. **Chưa nhìn thấy chữ đỏ trên trình duyệt** |
+| TC-FE01-08 | Pass | Trình duyệt thật: mở trực tiếp `/rasters/abc/tiles/0/0` hiện trang (không 404), có link "← Gallery" và "Không tìm thấy raster." (view đã làm ở FE-04) |
+| TC-FE01-09 | Pass | Trình duyệt thật: link màu xanh `oklch(0.546 0.245 262.881)` có gạch chân (class Tailwind có hiệu lực); đã kiểm tra thêm CSS của `npm run build` |
 
 Hai mục "chưa nhìn thấy" nằm trong checklist UI gộp sau FE-04 (môi trường session này không có trình duyệt).
 

@@ -77,7 +77,7 @@ As a user, I want to upload TIFF files and see all uploaded rasters as thumbnail
 
 ## Kết quả test
 
-Ngày 2026-12-28. **Trạng thái: code xong, chờ người chạy checklist UI. Chưa tick `[x]` trong `PROGRESS.md`.**
+Ngày 2026-12-28. **Trạng thái: đạt.** Chạy ngày 2026-12-28 bằng script điều khiển Chrome thật (headless, viewport 1366×768, chuột mô phỏng bằng tọa độ), backend thật trong Docker. Đây là kiểm tra bằng script, chưa phải người dùng thao tác trực tiếp.
 
 Đã chạy (không cần trình duyệt):
 - `npm run test` → 3 file, 22 test pass (`uploadMessages.spec.ts` kiểm tra bảng thông báo lỗi và kiểm tra đuôi file).
@@ -87,14 +87,14 @@ Ngày 2026-12-28. **Trạng thái: code xong, chờ người chạy checklist UI
 
 | ID | Kết quả |
 |---|---|
-| TC-FE02-01 | Chưa chạy (cần trình duyệt) |
-| TC-FE02-02 | Chưa chạy (cần trình duyệt); phần API đã kiểm tra ở trên |
-| TC-FE02-03 | Chưa chạy (cần DevTools Network); code không gọi tile API |
-| TC-FE02-04 | Chưa chạy (cần trình duyệt); phần API đã kiểm tra ở trên |
-| TC-FE02-05 | Chưa chạy |
-| TC-FE02-06 | Chưa chạy |
-| TC-FE02-07 | Chưa chạy; phần dữ liệu còn sau restart đã kiểm tra ở API |
-| TC-FE02-08 | Chưa chạy |
+| TC-FE02-01 | Pass | "Đang tải…" hiện trước (làm chậm API 1,2 s), sau đó là dòng "Chưa có raster nào…" |
+| TC-FE02-02 | Pass | Item mới ở đầu; thumbnail 512×358 hiển thị 274×191,6 (đúng tỷ lệ); "1000 × 700", "3 bands" |
+| TC-FE02-03 | Pass | Reload: 4 item, 0 request tới `/tiles/` |
+| TC-FE02-04 | Pass | `corrupt.tif` → "File không phải TIFF/GeoTIFF hợp lệ."; `.png` → "Chỉ hỗ trợ file .tif hoặc .tiff." (chặn phía client, không gửi upload); nút chọn file dùng lại được |
+| TC-FE02-05 | Pass | File 108 MB: input bị khóa và hiện "Đang upload và xử lý…", sau khi xong trạng thái mất, không có lỗi |
+| TC-FE02-06 | Pass | Tắt backend, reload → "Không tải được danh sách raster." + nút "Thử lại"; bật lại và bấm → danh sách hiện đủ 5 item |
+| TC-FE02-07 | Pass | Danh sách giữ nguyên sau reload (cùng lần chạy TC-FE02-03) |
+| TC-FE02-08 | Pass | 1366×768 và 1920×1080: không tràn ngang, ảnh không vượt khung thẻ, 4 cột |
 
 Ghi chú triển khai:
 - Thông báo lỗi nằm ở `src/lib/uploadMessages.ts` (tách riêng để test được bằng Vitest). Mọi lỗi không có trong bảng (kể cả `NETWORK_ERROR`) hiện "Upload thất bại. Vui lòng thử lại."

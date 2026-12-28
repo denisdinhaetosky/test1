@@ -84,7 +84,7 @@ Dữ liệu: TIFF RGB 1000×700 (lưới 2×2) và một raster lớn hơn, ví 
 
 ## Kết quả test
 
-Ngày 2026-12-28. **Trạng thái: code xong, chờ người chạy checklist UI. Chưa tick `[x]` trong `PROGRESS.md`.**
+Ngày 2026-12-28. **Trạng thái: đạt (sau khi sửa lỗi nghiệm thu bên dưới).** Chạy ngày 2026-12-28 bằng script điều khiển Chrome thật (headless, viewport 1366×768, chuột mô phỏng bằng tọa độ), backend thật trong Docker. Đây là kiểm tra bằng script, chưa phải người dùng thao tác trực tiếp.
 
 Đã chạy (không cần trình duyệt):
 - `npm run test` → 5 file, 36 test pass.
@@ -105,15 +105,17 @@ Ngày 2026-12-28. **Trạng thái: code xong, chờ người chạy checklist UI
 
 | ID | Kết quả |
 |---|---|
-| TC-FE03-01 | Chưa chạy (cần trình duyệt); logic đã test ở trên |
-| TC-FE03-02 | Chưa chạy (cần Network tab); logic đã test |
-| TC-FE03-03 | Chưa chạy (cần Network tab); logic đã test |
-| TC-FE03-04 | Chưa chạy (cần nhìn vị trí khung); số liệu đã test |
-| TC-FE03-05 | Chưa chạy (cần chuột thật, tab mới) |
-| TC-FE03-06 | Chưa chạy; logic đã test |
-| TC-FE03-07 | Chưa chạy (cần dừng backend); logic đã test |
-| TC-FE03-08 | Chưa chạy; logic đã test |
-| TC-FE03-09 | Chưa chạy (cần màn hình 1366×768); công thức đã test |
+| TC-FE03-01 | Pass | Popover "Tile (4, 2)", ảnh 128×128, "Pixels: 2048, 1024 – 512 × 512"; khung highlight khớp vị trí tile (sai số ≤ 1,5 px). Thấy ảnh sau ~330 ms kể từ lúc chuột dừng (gồm 250 ms delay + thời gian tải) |
+| TC-FE03-02 | Pass | Di chuột trong tile 3 giây → đúng 1 request (`4/2.png?size=128`) |
+| TC-FE03-03 | Pass | Quét qua 8 tile rồi dừng → chỉ 1 request (`7/5.png`), popover hiện "Tile (7, 5)" |
+| TC-FE03-04 | Pass | Tile (1, 1) của 1000×700: khung 133,7×51,4 px trên thumbnail 274 px, bằng đúng 488/1000 và 188/700; sát mép phải và mép dưới |
+| TC-FE03-05 | Pass | Chuột đi từ tile vào popover (60 bước): popover luôn là "Tile (4, 2)", không đóng sau 600 ms; click View mở tab mới `/rasters/{id}/tiles/4/2` |
+| TC-FE03-06 | Pass | Đóng sau ~317 ms đo từ lúc chuột rời (gồm timer 200 ms, vẽ lại và chu kỳ kiểm tra của script); highlight biến mất |
+| TC-FE03-07 | Pass | Tắt backend, hover tile chưa có trong cache → "Không tải được preview."; link View vẫn dùng được; 0 lỗi uncaught |
+| TC-FE03-08 | Pass | Chuột sát mép phải/dưới → Tile (1, 1); 0 response 4xx |
+| TC-FE03-09 | Pass | Tile ở cột phải nhất: popover lật sang trái, nằm trọn trong 1366×768, không che con trỏ |
+
+**Lỗi tìm thấy khi nghiệm thu và đã sửa (commit "Fix acceptance review findings"):** ban đầu popover đặt cách khung tile 8 px. Khoảng 8 px đó là ảnh của tile bên cạnh, nên khi chuột đi từ tile sang popover thì preview đổi sang tile bị đi qua và popover dịch ra xa; không click được View (trừ tile ở cột cuối). Test cũ gọi thẳng `onEnterPopover()` nên không phát hiện được (kết quả AC5 ở bản ghi trước là ghi nhận quá mức). Đã sửa: popover dính sát tile (khoảng cách 0), thêm test mô phỏng đường đi của chuột (popover bên phải và popover lật trái; test fail trước khi sửa), và popover đóng khi đổi cỡ cửa sổ.
 
 Ghi chú triển khai:
 - Logic hover nằm trong `createTileHover` (không phụ thuộc lifecycle của component, để test được); `useTileHover` bọc thêm việc dọn dẹp khi unmount.

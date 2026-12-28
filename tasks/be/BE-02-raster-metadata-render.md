@@ -127,4 +127,4 @@ Chữ ký hàm thực tế (BE-03, BE-04 dùng):
 - `compute_stretch(data, valid, mode)`, `to_png(data, valid, mode, stretch, colormap=None)`, `fit_size`, `RENDER_VERSION` trong `app/services/render.py`.
 - Với mode `palette`, truyền `src.colormap(1)` vào `to_png`.
 
-Giới hạn: nhánh NaN của dữ liệu float chỉ được test bằng mảng tổng hợp (`test_stretch_edge_cases`), chưa có fixture TIFF float.
+Cập nhật sau nghiệm thu (2026-12-28): NoData không hữu hạn (NaN/inf) được lưu dưới dạng chuỗi `"nan"`/`"inf"`/`"-inf"` vì JSON không có các giá trị này (trước đó `metadata.json` chứa `NaN`, không hợp lệ). `save_metadata` dùng `allow_nan=False`. Đã có fixture TIFF float32 `nodata=nan` (`float_nan_nodata_tif`) và test qua API: upload 201, `nodata == "nan"`, `metadata.json` parse được ở chế độ nghiêm ngặt, pixel NaN trong suốt ở tile.

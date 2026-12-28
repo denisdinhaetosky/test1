@@ -62,7 +62,7 @@ As a user, I want the View link to open a page showing the selected tile at orig
 
 ## Kết quả test
 
-Ngày 2026-12-28. **Trạng thái: code xong, chờ người chạy checklist UI. Chưa tick `[x]` trong `PROGRESS.md`.**
+Ngày 2026-12-28. **Trạng thái: đạt.** Chạy ngày 2026-12-28 bằng script điều khiển Chrome thật (headless, viewport 1366×768, chuột mô phỏng bằng tọa độ), backend thật trong Docker. Đây là kiểm tra bằng script, chưa phải người dùng thao tác trực tiếp.
 
 Đã chạy (không cần trình duyệt):
 - `npm run test` → 5 file, 38 test pass (`parseTileCoordinate` được test với `a`, rỗng, `-1`, `1.5`, `1e2`, số quá lớn, mảng, `undefined`).
@@ -71,12 +71,12 @@ Ngày 2026-12-28. **Trạng thái: code xong, chờ người chạy checklist UI
 
 | ID | Kết quả |
 |---|---|
-| TC-FE04-01 | Chưa chạy (cần trình duyệt, hover + click View) |
-| TC-FE04-02 | Chưa chạy (cần DevTools); kích thước ảnh từ API đã khớp (488×188) |
-| TC-FE04-03 | Chưa chạy; SPA fallback đã kiểm tra bằng curl |
-| TC-FE04-04 | Chưa chạy; API trả đúng `RASTER_NOT_FOUND` |
-| TC-FE04-05 | Chưa chạy (cần Network tab); tham số sai bị chặn trước khi gọi bất kỳ API nào |
-| TC-FE04-06 | Chưa chạy |
+| TC-FE04-01 | Pass | Từ popover bấm View → tab mới; ảnh 512×512 hiển thị đúng 512×512, "Pixels: 2048, 1024 – 512 × 512", tiêu đề tab "rgb_4096x4096.tif — Tile (4, 2)"; ảnh chụp cho thấy cùng nội dung với preview |
+| TC-FE04-02 | Pass | Tile (1, 1) của 1000×700: ảnh 488×188, hiển thị 488×188; cửa sổ hẹp 400 px vẫn 488×188 và cuộn ngang được |
+| TC-FE04-03 | Pass | Reload và mở URL ở tab mới đều hiển thị đúng |
+| TC-FE04-04 | Pass | "Không tìm thấy raster." |
+| TC-FE04-05 | Pass | `/tiles/5/5`: "Tile không hợp lệ cho raster này.", 0 request ảnh; `/tiles/a/0`: cùng thông báo, 0 request nào (kể cả API) |
+| TC-FE04-06 | Pass | Chặn request ảnh → "Không tải được ảnh tile." |
 
 Ghi chú triển khai:
 - Ảnh dùng `max-w-none`: preflight của Tailwind đặt `img { max-width: 100% }`, sẽ thu nhỏ ảnh bằng CSS trên màn hình hẹp (vi phạm AC4). Màn hình hẹp cuộn ngang trong khung `overflow-x-auto`.
