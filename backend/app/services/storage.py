@@ -6,6 +6,7 @@ path, so IDs such as ``../etc`` can never reach outside the storage directory.
 
 import json
 import os
+import re
 import shutil
 import tempfile
 import uuid
@@ -74,6 +75,19 @@ class Storage:
             / f"v{int(render_version)}"
             / f"{int(x)}_{int(y)}"
             / f"{int(size)}.png"
+        )
+
+    def map_tile_path(self, raster_id: str, map_render_version: str, z: int, x: int, y: int) -> Path:
+        if not re.fullmatch(r"r\d+-m\d+", map_render_version):
+            raise ValueError("Invalid map render version.")
+        return (
+            self.raster_dir(raster_id)
+            / "cache"
+            / "map-tiles"
+            / map_render_version
+            / str(int(z))
+            / str(int(x))
+            / f"{int(y)}.png"
         )
 
     def save_metadata(self, raster_id: str, metadata: dict[str, Any]) -> None:

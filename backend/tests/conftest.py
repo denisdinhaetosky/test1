@@ -288,3 +288,54 @@ def global_4326_tif(fixture_dir: Path) -> Path:
     data = np.full((3, 90, 180), 120, dtype=np.uint8)
     return _write(fixture_dir / "global_4326.tif", data, photometric="RGB", crs="EPSG:4326",
                   transform=from_origin(-180, 90, 2, 2))
+
+
+# --- Georeferenced fixtures for map tiles (CR-04, BE-07): EPSG:4326, 256 x 256 px, 0.0001 deg pixels ---
+
+GEO_ORIGIN = (103.6, 1.47)
+GEO_RES = 0.0001
+
+
+def _geo_profile(**extra) -> dict:
+    return {"crs": "EPSG:4326", "transform": from_origin(*GEO_ORIGIN, GEO_RES, GEO_RES), **extra}
+
+
+@pytest.fixture(scope="session")
+def geo_uint16_nodata_tif(fixture_dir: Path) -> Path:
+    """1 band uint16, NoData = 0 in rows/cols 64..127; elsewhere values 1000..5000 (gray)."""
+    data = np.tile(np.linspace(1000, 5000, 256).astype(np.uint16), (256, 1))
+    data[64:128, 64:128] = 0
+    return _write(fixture_dir / "geo_uint16_nodata.tif", data[np.newaxis], nodata=0, **_geo_profile())
+
+
+@pytest.fixture(scope="session")
+def geo_float_nan_tif(fixture_dir: Path) -> Path:
+    data = np.tile(np.linspace(0, 1, 256, dtype=np.float32), (256, 1))
+    data[64:128, 64:128] = np.nan
+    return _write(fixture_dir / "geo_float_nan.tif", data[np.newaxis], nodata=float("nan"), **_geo_profile())
+
+
+@pytest.fixture(scope="session")
+def geo_rgba_tif(fixture_dir: Path) -> Path:
+    """Alpha 0 on the left half (cols 0..127), 255 on the right half."""
+    data = np.full((4, 256, 256), 180, dtype=np.uint8)
+    data[3, :, :128] = 0
+    data[3, :, 128:] = 255
+    return _write(
+        fixture_dir / "geo_rgba.tif", data, photometric="RGB", alpha="YES",
+        colorinterp=[ColorInterp.red, ColorInterp.green, ColorInterp.blue, ColorInterp.alpha], **_geo_profile(),
+    )
+
+
+@pytest.fixture(scope="session")
+def geo_palette_tif(fixture_dir: Path) -> Path:
+    data = (((np.arange(256)[None, :] // 32) + (np.arange(256)[:, None] // 32)) % 4).astype(np.uint8)
+    return _write(fixture_dir / "geo_palette.tif", data[np.newaxis], photometric="PALETTE", colormap=PALETTE,
+                  **_geo_profile())
+
+
+@pytest.fixture(scope="session")
+def geo_gradient_uint16_tif(fixture_dir: Path) -> Path:
+    """1024 x 256 uint16, value rises left to right from 1000 to 5000; used to compare neighbouring tiles."""
+    data = np.tile(np.linspace(1000, 5000, 1024).astype(np.uint16), (256, 1))
+    return _write(fixture_dir / "geo_gradient.tif", data[np.newaxis], **_geo_profile())

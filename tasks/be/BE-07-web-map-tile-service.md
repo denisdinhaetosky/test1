@@ -99,17 +99,17 @@ valid = img.mask > 0   # 255 = có dữ liệu
 
 ## Acceptance Criteria
 
-- [ ] AC1: Tile hợp lệ → 200, `image/png`, đúng 256 × 256, cả tile ở biên raster.
-- [ ] AC2: Tile đúng vị trí địa lý: với fixture có màu theo vùng và bounds đã biết, pixel có dữ liệu nằm đúng phần tile giao raster, phần còn lại trong suốt. Kiểm tra với EPSG:4326, EPSG:3857 và UTM.
-- [ ] AC3: Ngoài footprint, NoData, NaN, mask, alpha → alpha = 0.
-- [ ] AC4: Tile không giao raster → PNG trong suốt 256 × 256, 200, không mở file raster, không tạo file cache.
-- [ ] AC5: Màu nhất quán: raster uint16 dùng stretch trong metadata; hai tile cạnh nhau cùng giá trị nguồn cho cùng màu; palette dùng đúng colormap; ảnh 1 band ra LA; `fallback-gray` dùng band 1.
-- [ ] AC6: Cache hit không mở raster (chứng minh bằng spy hoặc xóa file gốc sau lần đầu); file cache nằm trong `cache/map-tiles/r1-m1/...`, tách khỏi `cache/tiles/`.
-- [ ] AC7: Lỗi đúng contract: ID không tồn tại 404 `RASTER_NOT_FOUND`; raster không CRS 422 `RASTER_NOT_MAP_DISPLAYABLE`; z/x/y ngoài lưới hoặc z > `MAP_MAX_ZOOM` 404 `TILE_OUT_OF_RANGE`; tham số không phải số 422 `INVALID_REQUEST`.
-- [ ] AC8: Header: `?v=` đúng → `immutable`; thiếu/lệch → `no-cache`; ETag + 304 hoạt động.
-- [ ] AC9: Nhiều request đồng thời cùng tile không tạo file hỏng (PNG đọc được, đúng nội dung).
-- [ ] AC10: Có số đo thời gian cache miss/hit.
-- [ ] AC11: Test legacy (tile, thumbnail) vẫn pass.
+- [x] AC1: Tile hợp lệ → 200, `image/png`, đúng 256 × 256, cả tile ở biên raster.
+- [x] AC2: Tile đúng vị trí địa lý: với fixture có màu theo vùng và bounds đã biết, pixel có dữ liệu nằm đúng phần tile giao raster, phần còn lại trong suốt. Kiểm tra với EPSG:4326, EPSG:3857 và UTM.
+- [x] AC3: Ngoài footprint, NoData, NaN, mask, alpha → alpha = 0.
+- [x] AC4: Tile không giao raster → PNG trong suốt 256 × 256, 200, không mở file raster, không tạo file cache.
+- [x] AC5: Màu nhất quán: raster uint16 dùng stretch trong metadata; hai tile cạnh nhau cùng giá trị nguồn cho cùng màu; palette dùng đúng colormap; ảnh 1 band ra LA; `fallback-gray` dùng band 1.
+- [x] AC6: Cache hit không mở raster (chứng minh bằng spy hoặc xóa file gốc sau lần đầu); file cache nằm trong `cache/map-tiles/r1-m1/...`, tách khỏi `cache/tiles/`.
+- [x] AC7: Lỗi đúng contract: ID không tồn tại 404 `RASTER_NOT_FOUND`; raster không CRS 422 `RASTER_NOT_MAP_DISPLAYABLE`; z/x/y ngoài lưới hoặc z > `MAP_MAX_ZOOM` 404 `TILE_OUT_OF_RANGE`; tham số không phải số 422 `INVALID_REQUEST`.
+- [x] AC8: Header: `?v=` đúng → `immutable`; thiếu/lệch → `no-cache`; ETag + 304 hoạt động.
+- [x] AC9: Nhiều request đồng thời cùng tile không tạo file hỏng (PNG đọc được, đúng nội dung).
+- [x] AC10: Có số đo thời gian cache miss/hit.
+- [x] AC11: Test legacy (tile, thumbnail) vẫn pass.
 
 ## Test cases
 
@@ -142,4 +142,20 @@ Fixture: dùng các fixture CRS của BE-06. Tính tile cần test bằng `morec
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-28. Tất cả đạt.
+
+- `docker compose run --rm backend pytest -q`: **158 passed** (trước BE-07: 140; thêm `tests/test_map_tile.py` 18 test và 5 fixture `geo_*` EPSG:4326 trong `conftest.py`). TC-BE07-01..13 và TC-BE07-15 pass.
+- **API rio-tiler 9.6.1:** `Reader.tile(x, y, z, tilesize=256, indexes=(...), resampling_method=..., reproject_method=...)` đúng tên tham số như task. `img.data` giữ nguyên dtype (uint16/float32), `img.mask` là mảng 2D (> 0 = hợp lệ). Mask đã phản ánh alpha band khi `indexes` chỉ gồm R, G, B (test `test_alpha_band_is_transparent` pass), nên không cần đọc thêm band alpha. NaN của float được loại thêm bằng `~isnan` như `read_data`.
+- **Phân biệt tile rỗng:** so bounds tile (`tms.bounds`, lon/lat) với `map.bounds` bằng `morecantile` trước khi mở raster. `TileOutsideBounds` của rio-tiler cũng trả tile rỗng (PNG 256 × 256 trong suốt, ETag `"empty-256"`, không ghi cache).
+- Thay đổi chung: `png_file_response` nhận thêm tham số `cache_control` (mặc định giữ giá trị legacy); thêm `png_bytes_response` cho tile rỗng. Test xác nhận header legacy vẫn `public, max-age=86400`.
+- **TC-BE07-14 (hiệu năng, Manual)** — raster 6000 × 6000 RGB uint8 EPSG:3857 (10 m/px, quanh Hà Nội), striped, không nén, `maxZoom = 14`; gọi thẳng `render_map_tile_png` (cache miss, không qua HTTP), tile chứa tâm raster:
+
+  | Tile | Không có overview | Có `original.tif.ovr` (BE-05, tạo 0,2 s) |
+  |---|---|---|
+  | z = 5 (tile phủ cả raster) | **39 620 ms** | **7 ms** |
+  | z = 9 | 425 ms | 9 ms |
+  | z = 14 (`maxZoom`) | 8 ms | 6 ms |
+
+  Kết luận: không có overview thì tile z thấp phải đọc gần hết file (gần 40 s), có `.ovr` thì chỉ vài ms. Đúng lý do BE-05 tạo overview ngoài khi upload.
+- **Kiểm tra qua HTTP trên backend dev**, raster `sentinel2_small.tif` có sẵn (EPSG:32633, 10 m/px): tile 10/550/354 miss 353 ms, hit 12 ms; tile 13/4401/2839 miss 86 ms, hit 16 ms; tile ngoài raster 5 ms (200, 334 byte, không tạo file cache). File cache nằm tại `cache/map-tiles/r1-m1/{z}/{x}/{y}.png`. Mở ảnh tile 13: đúng nội dung (ruộng, đường), 256 × 256, nền ngoài ảnh trong suốt.
+- Chưa đo: nhiều tile cache miss đồng thời trên raster lớn (threadpool) và ảnh hưởng tới API legacy (người dùng đã chấp nhận, spec §16 #4).
