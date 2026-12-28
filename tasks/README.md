@@ -1,7 +1,8 @@
-# Raster Viewer MVP — Task Breakdown
+# Raster Viewer MVP + Map Viewer — Task Breakdown
 
-Nguồn yêu cầu: [`../specs/raster-viewer-spec.md`](../specs/raster-viewer-spec.md).
-Ngân sách: **~7 giờ** (nửa đến 1 ngày công), bao gồm cả thời gian test.
+Nguồn yêu cầu:
+- MVP (SH-01..INT-01, CR-01..CR-03): [`../specs/raster-viewer-spec.md`](../specs/raster-viewer-spec.md). Ngân sách ban đầu **~7 giờ**.
+- Map Viewer (CR-04, SH-02..INT-02): [`../specs/map-viewer-upgrade-spec.md`](../specs/map-viewer-upgrade-spec.md), quyết định đã chốt ở §16 của spec. Ước lượng **~17 giờ** (xem §7.3).
 
 ## 1. Cấu trúc
 
@@ -9,9 +10,9 @@ Ngân sách: **~7 giờ** (nửa đến 1 ngày công), bao gồm cả thời gi
 tasks/
 ├── README.md          # File này: thứ tự tổng, quyết định đã chốt, DoD, truy vết nghiệm thu
 ├── _template.md       # Mẫu cho task mới
-├── shared/            # Setup chung + API contract
-├── be/                # Backend (FastAPI + Rasterio)
-├── fe/                # Frontend (Vue 3 + Vite)
+├── shared/            # Setup chung + API contract + dependency
+├── be/                # Backend (FastAPI + Rasterio, rio-tiler từ CR-04)
+├── fe/                # Frontend (Vue 3 + Vite, MapLibre từ CR-04)
 └── integration/       # Serve bản build, Docker demo, README, nghiệm thu cuối
 ```
 
@@ -34,8 +35,18 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 11 | [INT-01](integration/INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | integration | 45m | tất cả |
 | 12 | [FE-06](fe/FE-06-upload-limit-view-button-tile-click.md) | Giới hạn upload 750 MB, nút View nổi bật, click tile để mở (CR-02) | fe | 60m | FE-02, FE-03, BE-01 |
 | 13 | [FE-07](fe/FE-07-fallback-gray-notice.md) | Nhãn cảnh báo khi raster chỉ hiển thị band 1 (CR-03) | fe | 20m | FE-02, FE-05, BE-02 |
+| 14 | [SH-02](shared/SH-02-map-viewer-deps-contract-samples.md) | Dependency, API contract, dữ liệu mẫu cho Map Viewer (CR-04) | shared | 45m | — |
+| 15 | [BE-05](be/BE-05-upload-limits-external-overviews.md) | Giới hạn upload 5 GB, bỏ giới hạn pixel, overview ngoài (CR-04) | be | 75m | SH-02 |
+| 16 | [BE-06](be/BE-06-geospatial-metadata-map-eligibility.md) | Metadata địa lý, điều kiện hiển thị trên map, zoom range, tính bù (CR-04) | be | 90m | SH-02, BE-05 |
+| 17 | [BE-07](be/BE-07-web-map-tile-service.md) | Web Map Tile Service: XYZ, rio-tiler, PNG alpha, cache (CR-04) | be | 150m | BE-06 |
+| 18 | [BE-08](be/BE-08-vector-geojson-service.md) | Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04) | be | 120m | SH-02 |
+| 19 | [FE-08](fe/FE-08-routes-maplibre-homepage.md) | Tách route legacy, trang chủ MapLibre + OpenFreeMap (CR-04) | fe | 75m | SH-02 |
+| 20 | [FE-09](fe/FE-09-upload-progress-raster-vector.md) | Upload raster + GeoJSON có thanh tiến độ và Hủy (CR-04) | fe | 90m | FE-08, BE-05, BE-08 |
+| 21 | [FE-10](fe/FE-10-layer-state-maplibre-sync.md) | Layer state + đồng bộ MapLibre cho raster và vector (CR-04) | fe | 150m | FE-08, BE-06, BE-07, BE-08 |
+| 22 | [FE-11](fe/FE-11-layer-panel-datasets.md) | Panel dataset đã lưu + Layer Manager (CR-04) | fe | 90m | FE-09, FE-10 |
+| 23 | [INT-02](integration/INT-02-map-viewer-regression-readme-acceptance.md) | Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04) | integration | 120m | tất cả task CR-04 |
 
-Tổng: ~590 phút ≈ 9,8 giờ (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút). Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng: ~1595 phút ≈ 26,6 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng). Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -44,13 +55,14 @@ Tổng: ~590 phút ≈ 9,8 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 | Stretch | Percentile P2–P98 cho từng band, tính trên mảng thumbnail, loại NoData. Lưu vào `metadata.json` cùng `render.version`. Dữ liệu `uint8` không stretch |
 | Chọn band | Có R/G/B (+alpha) theo color interpretation → `rgb`/`rgba`. 1 band có colormap → `palette`. 1 band → `gray`. Còn lại → band 1, `fallback-gray` |
 | Render lỗi khi upload | Xoá thư mục raster, trả lỗi `UNSUPPORTED_RASTER`. Gallery không có item hỏng |
-| Giới hạn upload | `MAX_UPLOAD_BYTES` = 750 MB (CR-02; ban đầu 1 GB), frontend kiểm tra trước khi gửi, `MAX_RASTER_DIMENSION` = 50 000 px mỗi chiều. Cấu hình qua env |
+| Giới hạn upload | `MAX_UPLOAD_BYTES` = 5 GB (CR-04; trước đó 750 MB ở CR-02, ban đầu 1 GB), frontend kiểm tra trước khi gửi. `MAX_RASTER_DIMENSION` = 0 = không giới hạn (CR-04; trước đó 50 000 px). GeoJSON tối đa 50 MB. Cấu hình qua env |
 | Tương tác | Chỉ hover bằng chuột. Bàn phím để sau, cảm ứng ngoài phạm vi. Trang detail (CR-01) cuộn được bằng bàn phím khi khung nhìn có focus |
 | Detail viewer (CR-01) | Khung cuộn native + `<img>` ảo hoá, không thêm dependency. Một mức zoom, tỷ lệ 1:1. Căn giữa và viền tile đã chọn. Tải tile trong khung nhìn + 1 vòng. Cuộn và kéo chuột để pan. URL giữ nguyên. Không đổi Backend/API. Chi tiết ở mục 7 |
 | Môi trường | Docker phương án A: backend trong container (`python:3.13-slim`), frontend chạy `npm run dev` trên host. Demo dùng Dockerfile multi-stage |
-| Frontend | Tailwind CSS (v4, plugin `@tailwindcss/vite`). Không dùng Pinia, không dùng thư viện UI component. FE giữ tối giản; MVP tập trung vào xử lý ở BE |
-| Cache path | `storage/{id}/cache/tiles/v{renderVersion}/{x}_{y}/{size}.png`. Spec §6.1 dùng `cache/tiles/{x}_{y}/{size}.png`; thêm thư mục `v{renderVersion}` như §6.1 yêu cầu khi có cấu hình render. Chi tiết ở mục 3.1 |
-| Test UI | Checklist thủ công. Không dùng Playwright/E2E tự động |
+| Frontend | Tailwind CSS (v4, plugin `@tailwindcss/vite`). Không dùng Pinia, không dùng thư viện UI component. FE giữ tối giản; MVP tập trung vào xử lý ở BE. CR-04 thêm `maplibre-gl` 6.x; state layer dùng composable |
+| Cache path | `storage/{id}/cache/tiles/v{renderVersion}/{x}_{y}/{size}.png`. Spec §6.1 dùng `cache/tiles/{x}_{y}/{size}.png`; thêm thư mục `v{renderVersion}` như §6.1 yêu cầu khi có cấu hình render. Chi tiết ở mục 3.1. Tile bản đồ (CR-04): `storage/{id}/cache/map-tiles/r{render.version}-m{MAP_RENDER_VERSION}/{z}/{x}/{y}.png`, tách khỏi cache legacy |
+| Test UI | Checklist thủ công. Không thêm Playwright/E2E vào repo. Được phép chạy script `playwright-core` + Chrome trên máy, cài trong thư mục tạm ngoài repo và xóa sau khi xong (đã duyệt 2026-12-28). CR-04: logic layer tách module thuần để test bằng Vitest |
+| Map Viewer (CR-04) | Toàn bộ quyết định ở [spec Map Viewer §16](../specs/map-viewer-upgrade-spec.md#16-quyết-định-đã-chốt-28122026); tóm tắt ở mục 7.3 |
 
 ### 3.1. Render version trong cache
 
@@ -61,6 +73,7 @@ Tổng: ~590 phút ≈ 9,8 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 - Lúc upload, giá trị này được ghi vào `metadata.render.version` cùng với `mode`, `bands`, `stretch`.
 - Cache key thành `(id, renderVersion, x, y, size)`. Đường dẫn ví dụ: `storage/3f2b…/cache/tiles/v1/4_2/128.png`.
 - ETag của file đổi theo đường dẫn mới, nên trình duyệt cũng không dùng lại ảnh cũ.
+  - Đính chính (2026-12-28, khi phân tích CR-04): câu trên chỉ đúng một phần. URL tile legacy không chứa version và header là `public, max-age=86400`, nên trong 1 ngày trình duyệt dùng ảnh đã cache mà không hỏi lại server; ETag chỉ có tác dụng sau thời gian đó. Legacy giữ nguyên (không làm thêm, spec Map Viewer §16 #4). Tile bản đồ của CR-04 tránh vấn đề này bằng cách đưa version vào URL (`?v=`).
 
 **Khi tăng version (sau MVP):**
 - Raster cũ có `stretch` trong metadata tính theo quy tắc cũ, cần tính lại thumbnail và metadata. Có thể dùng một script nhỏ hoặc xoá raster rồi upload lại.
@@ -96,11 +109,33 @@ Tổng: ~590 phút ≈ 9,8 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 | 12 | Có README | INT-01 | TC-INT01-05 |
 | 13 | Test cho tile window, tile biên, upload/metadata, render, cache hit | BE-01..BE-04, FE-01 | Các TC `Auto` |
 
+### 5.1. Truy vết tiêu chí nghiệm thu Map Viewer (§13 của spec CR-04)
+
+| # | Tiêu chí §13 | Task | Test case |
+|---|---|---|---|
+| 1 | Homepage MapLibre + OpenFreeMap, zoom/pan, attribution | FE-08, INT-02 | TC-FE08-03, TC-FE08-04, TC-INT02-03 |
+| 2 | Raster Viewer cũ ở route riêng, upload/thumbnail/hover 128/detail 512/cache vẫn hoạt động | FE-08, INT-02 | TC-FE08-01, TC-FE08-05, TC-INT02-04 |
+| 3 | TIFF không CRS xem được ở legacy, không lên map sai vị trí | BE-06, FE-11, INT-02 | TC-BE06-03, TC-FE11-04, TC-INT02-05 |
+| 4 | GeoTIFF EPSG:3857 và CRS khác nằm đúng vị trí | SH-02, BE-06, BE-07, FE-10, INT-02 | TC-SH02-04, TC-BE06-01, TC-BE06-02, TC-BE07-02, TC-BE07-03, TC-FE10-09, TC-INT02-06 |
+| 5 | MapLibre request XYZ; PNG 256 × 256 đúng phạm vi, không seam | BE-07, FE-10, INT-02 | TC-BE07-01, TC-BE07-06, TC-FE10-04, TC-INT02-07 |
+| 6 | Tile một phần ngoài raster, NoData, mask/alpha trong suốt; tile ngoài raster không lỗi | BE-07, INT-02 | TC-BE07-02, TC-BE07-04, TC-BE07-05, TC-INT02-08 |
+| 7 | Min/max zoom hợp lý; overzoom không sinh tile vô hạn | BE-06, BE-07, FE-10, INT-02 | TC-BE06-06, TC-BE06-07, TC-BE07-13, TC-FE10-10, TC-INT02-09 |
+| 8 | 1 band, RGB, nhiều bit render nhất quán hoặc báo rõ | BE-07, INT-02 | TC-BE07-06..08, TC-INT02-10 |
+| 9 | GeoJSON point/line/polygon/multi, nhiều kiểu; lỗi có feedback | BE-08, FE-09, FE-10, INT-02 | TC-BE08-01..08, TC-FE09-06, TC-FE10-11, TC-INT02-11 |
+| 10 | ≥ 2 raster + 1 vector, Move Up/Down giữa các loại, nhóm vector không tách, basemap dưới cùng | FE-10, FE-11, INT-02 | TC-FE10-02, TC-FE10-07, TC-FE11-06, TC-INT02-12 |
+| 11 | Visibility, opacity, zoom-to-layer, remove; không xóa dataset; không trùng | FE-10, FE-11, INT-02 | TC-FE10-01, TC-FE10-03, TC-FE10-08, TC-FE11-07, TC-INT02-13 |
+| 12 | Upload, metadata, cache, dữ liệu còn sau restart | BE-06, BE-08, FE-11, INT-02 | TC-BE06-13, TC-BE08-12, TC-FE11-10, TC-INT02-14 |
+| 13 | Cache hit map tile; cache legacy và XYZ tách biệt; ghi cache không hỏng khi đồng thời | BE-07, INT-02 | TC-BE07-09, TC-BE07-12, TC-INT02-15 |
+| 14 | Validate ID, z/x/y, file lỗi, quá giới hạn; không mở path tùy ý | BE-05, BE-07, BE-08, FE-09, INT-02 | TC-BE05-02, TC-BE07-10, TC-BE08-05..11, TC-FE09-07, TC-INT02-16 |
+| 15 | Dev/build, deep link và refresh trên demo, README | FE-08, INT-02 | TC-FE08-02, TC-INT02-17 |
+| 16 | Test tự động: metadata/CRS/bounds, tile matrix, reprojection, tile biên trong suốt, cache hit, vector, regression pixel tile | BE-05..BE-08, FE-08..FE-11, INT-02 | Các TC `Auto`, TC-INT02-18 |
+
 ## 6. Chiến lược test
 
 - **Backend:** pytest + `fastapi.testclient`. Dùng TIFF tổng hợp sinh bằng rasterio trong `conftest.py` (BE-01), không commit file TIFF nhị phân.
 - **Frontend:** Vitest cho logic thuần (`tileMath`). UI kiểm tra thủ công trên trình duyệt theo checklist trong từng task.
 - **Nghiệm thu cuối:** INT-01 chạy lại toàn bộ §10 trên bản build demo trong Docker.
+- **CR-04 (Map Viewer):** backend dùng fixture GeoTIFF có CRS sinh bằng rasterio (EPSG:4326, EPSG:3857, UTM và các ca lỗi), tính chỉ số tile bằng `morecantile` trong test. Frontend tách logic layer, style, tiến độ upload thành module thuần để test bằng Vitest; `layerSync` test với map giả. Phần MapLibre (vị trí overlay, thứ tự vẽ) kiểm bằng script `playwright-core` + Chrome trên máy, cần WebGL (cờ SwiftShader khi headless). INT-02 chạy lại toàn bộ §13 trên bản demo.
 
 ## 7. Change requests
 
@@ -109,6 +144,7 @@ Tổng: ~590 phút ≈ 9,8 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 | CR-01 | 2026-12-28 | Trang detail thành khung nhìn trên toàn raster: căn giữa tile đã chọn, chỉ tải tile trong khung nhìn + 1 vòng, tải tiếp khi cuộn/kéo | FE-05; cập nhật INT-01 | Xong (FE-05), đã nghiệm thu ở INT-01 |
 | CR-02 | 2026-12-28 | Giới hạn upload 750 MB (ghi chú trên UI, chặn ngay ở trình duyệt); nút View dạng button; click tile/ảnh preview để mở | FE-06 | Xong (FE-06) |
 | CR-03 | 2026-12-28 | Nhãn cảnh báo "Chỉ hiển thị band 1 / N band" cho raster `fallback-gray` | FE-07 | Xong (FE-07) |
+| CR-04 | 2026-12-28 | Map Viewer: trang chủ MapLibre + OpenFreeMap, tile XYZ bằng rio-tiler, GeoJSON, Layer Manager; legacy chuyển sang `/raster-viewer`; upload 5 GB có thanh tiến độ | SH-02, BE-05..BE-08, FE-08..FE-11, INT-02 | Đã chia task, chưa làm |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 
@@ -143,3 +179,28 @@ Tổng: ~590 phút ≈ 9,8 giờ (kế hoạch ban đầu ~410 phút + CR-01 100
 5. Click thẳng vào tile cũng mở trang detail như bấm View. Giả định: áp dụng cho tile trên thumbnail và ảnh preview trong popover.
 
 **Ảnh hưởng:** spec §3.2, §3.3, §6.2, §10 mục 5 (lịch sử ở §12); backend chỉ đổi giá trị mặc định; API contract không đổi; README cập nhật giới hạn.
+
+### 7.3. CR-04 — Map Viewer
+
+**Yêu cầu:** [`specs/map-viewer-upgrade-spec.md`](../specs/map-viewer-upgrade-spec.md). Trang chủ mới là bản đồ MapLibre với basemap OpenFreeMap Positron. Upload GeoTIFF có định vị và hiển thị đúng vị trí bằng tile XYZ 256 px do rio-tiler sinh theo yêu cầu. Upload và hiển thị GeoJSON. Quản lý layer: Lên/Xuống giữa raster và vector, ẩn/hiện, opacity, zoom tới, gỡ. Raster Viewer cũ chuyển sang `/raster-viewer`.
+
+**Quyết định đã chốt (2026-12-28):** đầy đủ ở spec §16. Tóm tắt:
+1. Basemap OpenFreeMap công khai, không tự host hay proxy; demo không dùng dữ liệu nhạy cảm.
+2. Upload raster tối đa 5 GB, không giới hạn pixel (bật lại được qua env). GeoJSON tối đa 50 MB, 100 000 feature, 1 000 000 tọa độ.
+3. Thanh tiến độ hai giai đoạn (% byte đã gửi bằng XHR, rồi "Đang xử lý…"), có nút Hủy; không có background job.
+4. Legacy chỉ giữ lại, không làm thêm; chấp nhận legacy chậm khi map đang tải tile. Vẫn chạy test có sẵn.
+5. `minZoom = 0`; tạo overview ngoài `original.tif.ovr` khi upload raster chưa có overview và cạnh dài hơn 1024 px.
+6. rio-tiler chỉ đọc và reproject; tô màu dùng lại `render.to_png` với `metadata.render`, nên màu khớp thumbnail và tile legacy.
+7. URL tile bản đồ có version (`?v=r{render.version}-m{MAP_RENDER_VERSION}`): đúng version → `immutable`, thiếu/lệch → `no-cache`.
+8. Raster lên map cần CRS + affine transform và reproject được; bounds cắt về ±85.051129; raster cũ được tính bù khi đọc.
+9. GeoJSON: không `crs` → WGS84; `crs` cũ WGS84/EPSG:4326/CRS84 được chấp nhận nếu tọa độ đúng lon/lat; CRS khác bị từ chối; từ chối `GeometryCollection`.
+10. Overlay nằm trên toàn bộ basemap, kể cả nhãn.
+11. Route legacy: `/raster-viewer`, `/raster-viewer/rasters/:id/tiles/:x/:y`; URL cũ redirect sang URL mới.
+
+**Ảnh hưởng:**
+- Backend: thêm `rio-tiler`; module mới `overview.py`, `geo.py`, `map_tile.py`, `vector.py`, router `vectors.py`; đổi mặc định giới hạn upload; metadata raster thêm field địa lý và object `map`. API legacy không đổi.
+- Frontend: thêm `maplibre-gl`; route mới; `MapView`, panel upload có tiến độ, danh sách dataset, Layer Manager. Legacy chỉ đổi path và hằng số giới hạn dùng chung.
+- Storage: thêm `storage/vectors/`, `cache/map-tiles/`, `original.tif.ovr`. Dữ liệu cũ không cần migration.
+- Tài liệu: `docs/api-contract.md` (SH-02), `README.md` (INT-02).
+
+**Thứ tự:** SH-02 → BE-05 → BE-06 → BE-07 → BE-08 → FE-08 → FE-09 → FE-10 → FE-11 → INT-02. Ước lượng ~1005 phút (≈ 16,8 giờ), dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng.

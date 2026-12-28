@@ -1,0 +1,147 @@
+# FE-10: Layer state và đồng bộ với MapLibre cho raster và vector (CR-04)
+
+| Trường | Giá trị |
+|---|---|
+| Type | Story |
+| Epic | Frontend |
+| Ước lượng | 150m |
+| Phụ thuộc | FE-08, BE-06, BE-07, BE-08 |
+| Spec | `map-viewer-upgrade-spec.md` §5.3, §7.3, §8, §13 mục 4, 5, 7, 9, 10, 11, 16, §16 #7, #9, #15, #17, #18 |
+
+## Mô tả
+
+As a map user, I want rasters and GeoJSON datasets to appear on the map as layers whose order, visibility and opacity follow one consistent state, so that what I see always matches the layer list and nothing is duplicated.
+
+Bối cảnh:
+- Spec §5.3: layer trong danh sách là **logical layer** (một dataset). Một GeoJSON cần nhiều style-layer MapLibre (fill, outline, line, circle); khi đổi thứ tự, ẩn hoặc gỡ, phải xử lý cả nhóm và giữ thứ tự bên trong nhóm.
+- Một nguồn state Vue duy nhất, đồng bộ sang MapLibre. Không dùng CSS z-index. Dự án không dùng Pinia: dùng composable.
+- Basemap luôn ở dưới; overlay nằm trên toàn bộ basemap, kể cả nhãn (spec §16 #15).
+- Task này làm phần logic và đồng bộ. Panel UI (danh sách dataset, nút điều khiển) và tự thêm sau upload thuộc FE-11.
+
+## Phạm vi
+
+**Làm:**
+1. Module thuần `frontend/src/lib/layerStack.ts` (không import MapLibre hay Vue): kiểu dữ liệu và các phép biến đổi state.
+2. Module `frontend/src/lib/layerStyles.ts` (thuần): dựng định nghĩa source và style-layer cho raster và vector từ metadata.
+3. Module `frontend/src/map/layerSync.ts`: áp state lên map MapLibre (thêm, sắp xếp, ẩn/hiện, opacity, gỡ).
+4. Composable `frontend/src/composables/useLayers.ts`: state reactive + các action (`addRaster`, `addVector`, `remove`, `moveUp`, `moveDown`, `setVisible`, `setOpacity`, `zoomTo`), gọi `layerSync` khi map `ready`. `MapView` tạo một instance và `provide` cho component con.
+5. API client: `listVectors`, `getVector` (nếu FE-09 chưa thêm), tiện ích dựng URL tuyệt đối cho tile.
+
+**Không làm:**
+- Panel UI, danh sách dataset, tự thêm sau upload (FE-11).
+- Lưu cấu hình layer lên backend hay khôi phục sau refresh (spec §5.3: state chỉ trong session).
+- Tự tính z/x/y ở frontend (MapLibre tự chọn tile, spec §7.3).
+- Style theo thuộc tính, popup, chọn feature, chỉnh màu.
+
+## Yêu cầu kỹ thuật
+
+**Kiểu dữ liệu (`layerStack.ts`):**
+
+```ts
+type LayerKind = 'raster' | 'vector'
+interface LogicalLayer {
+  id: string               // `layer-${kind}-${datasetId}`
+  datasetId: string
+  kind: LayerKind
+  name: string             // filename
+  sourceId: string         // `src-${kind}-${datasetId}`
+  styleLayerIds: string[]  // thứ tự dưới → trên bên trong nhóm
+  visible: boolean
+  opacity: number          // 0..1
+  bounds: [number, number, number, number]
+  maxZoom?: number         // raster: map.maxZoom
+  color?: string           // vector
+}
+// state.layers: thứ tự như panel, phần tử 0 là layer TRÊN CÙNG
+```
+
+Các hàm (trả state mới, không sửa tại chỗ, để dễ test):
+- `addLayer(layers, layer)`: dataset đã có → giữ nguyên (không tạo trùng), trả kèm cờ `existed`. Layer mới thêm vào **trên cùng**.
+- `removeLayer`, `moveUp` (lên trên một bậc), `moveDown`; ở biên thì không đổi.
+- `setVisible`, `setOpacity` (kẹp về [0, 1]).
+- `renderOrder(layers)`: danh sách style-layer ID từ **dưới lên trên** (đảo thứ tự panel, mỗi nhóm giữ thứ tự bên trong).
+- `nextVectorColor(layers)`: màu đầu tiên trong bảng 6 màu chưa được dùng; nếu đã dùng hết thì xoay vòng theo số vector.
+
+**Style (`layerStyles.ts`):**
+- Raster: source như spec §7.3:
+
+```ts
+{ type: 'raster', tiles: [absoluteTileUrl], scheme: 'xyz', tileSize: 256,
+  bounds: map.bounds, minzoom: map.minZoom, maxzoom: map.maxZoom }
+```
+
+  Style-layer `${id}-raster`, paint `raster-opacity`, `raster-fade-duration: 0`.
+- URL tile tuyệt đối: MapLibre tải tile trong web worker, nên URL tương đối có thể bị phân giải sai. Ghép `window.location.origin + tileUrlTemplate` khi template bắt đầu bằng `/`. **Không** dùng `new URL(...)` vì nó mã hóa `{z}` thành `%7Bz%7D`, làm MapLibre không thay được.
+- Vector: source `{ type: 'geojson', data: absoluteDataUrl }`. Bốn style-layer theo thứ tự dưới → trên, luôn tạo đủ bốn (bộ lọc không khớp thì layer trống, không sao):
+
+| Style-layer | Type | Filter | Paint |
+|---|---|---|---|
+| `${id}-fill` | `fill` | `['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true, false]` | `fill-color` = màu, `fill-opacity` = 0,25 × opacity |
+| `${id}-outline` | `line` | như fill | `line-color` = màu, `line-width` 1,5, `line-opacity` = opacity |
+| `${id}-line` | `line` | `['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false]` | `line-color`, `line-width` 2, `line-opacity` |
+| `${id}-circle` | `circle` | `['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false]` | `circle-color`, `circle-radius` 5, `circle-stroke-color` `#ffffff`, `circle-stroke-width` 1, `circle-opacity`, `circle-stroke-opacity` |
+
+- Bộ lọc dùng `match` với cả kiểu đơn và Multi để không phụ thuộc vào việc MapLibre trả `geometry-type` là kiểu đơn hay Multi.
+- Bảng 6 màu (tương phản với nền Positron sáng): `#d62728`, `#1f77b4`, `#2ca02c`, `#9467bd`, `#ff7f0e`, `#17becf`.
+- Hàm `opacityPaint(layer)` trả các cặp (style-layer, thuộc tính paint, giá trị) để `layerSync` áp khi đổi opacity.
+
+**Đồng bộ (`layerSync.ts`):**
+- Chỉ chạy khi map đã `load`.
+- Thêm: `addSource` rồi `addLayer` cho từng style-layer, **không** truyền `beforeId` (nằm trên toàn bộ basemap). Kiểm tra `map.getSource(sourceId)` trước để không thêm trùng.
+- Sắp xếp: duyệt `renderOrder` từ dưới lên, gọi `map.moveLayer(styleLayerId)` (chuyển lên trên cùng) cho từng ID. Kết quả: thứ tự overlay đúng như panel, mọi overlay nằm trên basemap. Chỉ thao tác layer của overlay, không đụng layer basemap.
+- Ẩn/hiện: `setLayoutProperty(id, 'visibility', 'visible' | 'none')` cho cả nhóm.
+- Opacity: `setPaintProperty` theo `opacityPaint`.
+- Gỡ: `removeLayer` cho mọi style-layer **trước**, rồi `removeSource`.
+- Lỗi tải tile hoặc dữ liệu của overlay (`map.on('error')` có `sourceId` của overlay): ghi lỗi vào state của layer đó (`error: string`) để FE-11 hiển thị. Không bật banner basemap (FE-08 đã lọc theo sourceId).
+
+**Zoom to layer (`zoomTo`):**
+- `map.fitBounds(bounds, { padding: 40, maxZoom })`, với `maxZoom` = `map.maxZoom` của raster, hoặc 16 cho vector.
+- Bounds suy biến (một điểm, `west == east` và `south == north`) → `map.flyTo({ center, zoom: 14 })`.
+
+**State Vue (`useLayers.ts`):**
+- `layers` là `ref<LogicalLayer[]>`; action gọi hàm thuần của `layerStack` rồi gọi `layerSync`. Không để MapLibre và Vue có hai nguồn state lệch nhau.
+- Thêm layer khi map chưa `ready` → xếp hàng, áp khi `load` xong.
+- `addRaster(metadata)` từ chối raster có `mapDisplayable = false` (ném lỗi rõ ràng; FE-11 không cho bấm).
+- Khi unmount `MapView`: không cần gỡ từng layer vì `map.remove()` (FE-08) gỡ hết; state bị bỏ cùng component.
+
+## Acceptance Criteria
+
+- [ ] AC1: Thêm raster có CRS → tile XYZ được request khi pan/zoom; overlay nằm đúng vị trí trên basemap; không request tile ngoài `bounds` hoặc trên `maxzoom` của source (zoom sâu hơn thì MapLibre phóng to tile ở `maxzoom`).
+- [ ] AC2: Thêm GeoJSON hỗn hợp → điểm, đường, polygon (có lỗ) và các kiểu Multi hiển thị đúng vị trí với đúng kiểu style.
+- [ ] AC3: Thêm lại cùng dataset không tạo thêm source hay style-layer.
+- [ ] AC4: Với 2 raster + 1 vector, `moveUp`/`moveDown` đổi đúng thứ tự vẽ giữa các loại; 4 style-layer của vector luôn liền nhau và đúng thứ tự bên trong; basemap luôn ở dưới.
+- [ ] AC5: `setVisible` và `setOpacity` áp cho cả nhóm style-layer; vector giữ tỷ lệ 0,25 cho fill.
+- [ ] AC6: `remove` gỡ mọi style-layer rồi mới gỡ source; không có lỗi console; dataset trên server không bị xóa.
+- [ ] AC7: `zoomTo` đưa map về đúng vùng dữ liệu; vector chỉ có một điểm không gây lỗi.
+- [ ] AC8: Overlay lỗi tải tile/dữ liệu được ghi vào state của layer, không bật banner basemap.
+- [ ] AC9: Vitest bao phủ `layerStack` và `layerStyles`; `layerSync` được test với map giả (ghi lại các lời gọi).
+
+## Test cases
+
+| ID | Loại | AC | Điều kiện ban đầu | Bước | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| TC-FE10-01 | Auto | AC3, AC9 | — | Vitest `addLayer` cùng dataset hai lần | Độ dài không đổi; `existed: true` |
+| TC-FE10-02 | Auto | AC4, AC9 | 3 layer [V, R2, R1] (V trên cùng) | `renderOrder`; `moveDown(V)`; `moveUp(R1)` ở trên cùng | Dưới → trên: `R1-raster, R2-raster, V-fill, V-outline, V-line, V-circle`; sau `moveDown`: V nằm giữa R1 và R2, nhóm V liền nhau; layer trên cùng `moveUp` không đổi |
+| TC-FE10-03 | Auto | AC5, AC9 | — | `setOpacity(1.5)`, `setOpacity(-1)`; `opacityPaint` của vector với 0,8 | Kẹp 1 và 0; `fill-opacity` 0,2, `line-opacity` 0,8, `circle-opacity` 0,8 |
+| TC-FE10-04 | Auto | AC1, AC9 | Metadata raster mẫu, `location.origin = http://localhost:5173` | `rasterSource(meta)` | `tiles[0]` = `http://localhost:5173/api/rasters/<id>/map-tiles/{z}/{x}/{y}.png?v=r1-m1` (giữ nguyên `{z}`); `bounds`, `minzoom`, `maxzoom`, `tileSize` 256 |
+| TC-FE10-05 | Auto | AC2, AC9 | Metadata vector | `vectorLayers(meta, color)` | 4 layer đúng ID, type, filter `match` có cả kiểu đơn và Multi |
+| TC-FE10-06 | Auto | AC9 | — | `nextVectorColor` với 0, 1, 6, 7 vector | Màu 1, màu 2, xoay vòng đúng |
+| TC-FE10-07 | Auto | AC3, AC4, AC6, AC9 | Map giả ghi lại lời gọi | `layerSync` thêm 2 raster + 1 vector, thêm lại 1 raster, đổi thứ tự, gỡ vector | Không `addSource` trùng; `moveLayer` theo đúng thứ tự; `removeLayer` ×4 trước `removeSource` |
+| TC-FE10-08 | Auto | AC7, AC9 | Map giả | `zoomTo` raster; vector một điểm | `fitBounds` với `maxZoom` của raster; `flyTo` zoom 14 |
+| TC-FE10-09 | Manual | AC1 | Đã upload mẫu EPSG:4326 (Singapore), EPSG:3857 (Hà Nội), UTM (Campuchia) | Thêm từng raster (gọi tạm `useLayers` qua devtools hoặc nút tạm trong lúc phát triển; FE-11 thay bằng UI) | Mỗi raster nằm đúng vị trí đã ghi ở SH-02 so với bờ biển/đường của basemap; tab Network có request `map-tiles/{z}/{x}/{y}.png?v=...` |
+| TC-FE10-10 | Manual | AC1 | Như trên | Zoom sâu hơn `maxZoom` 3 mức | Không có request với z > `maxZoom` |
+| TC-FE10-11 | Manual | AC2 | `vector_mixed.geojson` đã upload | Thêm lên map | Điểm (circle), đường, polygon có lỗ, Multi* đều hiện đúng |
+| TC-FE10-12 | Manual | AC4, AC5, AC6 | 2 raster chồng vùng + 1 vector | Đổi thứ tự, ẩn, đổi opacity, gỡ; dùng `map.getStyle().layers` để kiểm tra | Thứ tự trong style đúng panel; nhóm vector liền nhau; basemap ở dưới; không lỗi console |
+| TC-FE10-13 | Auto | AC9 | — | `npm run test && npm run build` | Pass |
+
+Kiểm tra Manual bằng script `playwright-core` + Chrome trên máy (cài ngoài repo, xóa sau khi xong). Dùng `map.getStyle().layers` và `map.project` qua `page.evaluate` để kiểm tra thứ tự và vị trí, kết hợp chụp màn hình.
+
+## Ghi chú / Rủi ro
+
+- Nếu MapLibre trong worker xử lý được URL tương đối thì vẫn dùng URL tuyệt đối cho chắc; ghi lại kết quả quan sát.
+- Raster opacity 1 che nhãn basemap (spec §16 #15). Đây là hành vi đã chọn.
+- Nhiều raster lớn cùng lúc làm tăng số request cache miss; xem rủi ro hiệu năng ở BE-07.
+
+## Kết quả test
+
+_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
