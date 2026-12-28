@@ -138,9 +138,15 @@ Console: trang gallery và trang detail không có lỗi hoặc warning. Hai th�
 Chưa kiểm tra: cuộn bằng con lăn chuột thật và kéo thanh cuộn (script dùng `scrollLeft`/`scrollTop` và kéo chuột, cùng cơ chế cuộn native), màn hình HiDPI, cử chỉ cảm ứng (ngoài phạm vi), raster lớn (6000×6000 trở lên).
 
 Ghi chú triển khai:
-- Thứ tự tải: tile gần **tâm khung nhìn** nhất đi trước (lúc mở trang, tâm khung nhìn chính là tile đã chọn). Cách này giữ yêu cầu "tile đã chọn được request đầu tiên" và cũng ưu tiên vùng người dùng đang nhìn khi cuộn.
+- Thứ tự tải: bắt đầu từ **tile đã chọn** khi nó còn trong vùng tải, sau đó lan ra ngoài; khi người dùng cuộn xa khỏi tile đó thì bắt đầu từ tile ở tâm khung nhìn (`loadOrderCenter`). Bản đầu tiên chỉ dùng tâm khung nhìn nên tile đã chọn ở biên/góc raster là request #2–#4 (xem "Sửa sau nghiệm thu").
 - Tile đã từng tải xong khi quay lại vùng thì gán `src` ngay (không chờ 100 ms) vì trình duyệt có sẵn trong cache; nhờ đó không bị nháy nền xám.
 - Tile lỗi được thử lại khi nó rời dải rồi vào lại.
 - Viền tile đã chọn là một phần tử riêng luôn nằm trên các tile, không phụ thuộc ảo hoá.
 - Ảnh mẫu `make_samples.py` vẽ viền tối 3 px ở cạnh trên/trái mỗi tile: các đường kẻ đen trong ảnh chụp là dữ liệu mẫu, không phải khe hở.
 - TC-FE04-06 ("Không tải được ảnh tile") được thay bằng trạng thái lỗi riêng cho từng tile.
+
+### Sửa sau nghiệm thu (2026-12-28)
+
+Review nghiệm thu phát hiện AC2 chỉ đạt khi tile đã chọn nằm giữa raster: ở biên/góc, khung nhìn bị kẹp nên tâm khung nhìn là tile bên cạnh, tile đã chọn là request #2–#4 (TC-FE05-04 chỉ thử tile giữa). Đã sửa bằng `loadOrderCenter` trong `tileMath.ts` (+3 test Vitest, tổng 61).
+
+Kiểm tra lại trên Chrome thật (script, bản demo Docker, cache trình duyệt trống mỗi lần): raster 4096² tile (0,0), (7,7), (4,2), (0,4) ở 1366×768 và raster 1000×700 tile (1,1), (0,0) ở 1920×1080 → tile đã chọn luôn là request #1, không request trùng, không lỗi console. Vitest 61 pass và build pass trên bản sao riêng cài bằng `npm ci` (`node_modules` trên máy đang được cài lại bằng pnpm ngoài phiên làm việc này nên không dùng).

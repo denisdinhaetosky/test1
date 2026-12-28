@@ -13,6 +13,7 @@ import { tileUrl, type RasterMetadata } from '../lib/api'
 import { DETAIL_SIZE, PRELOAD_RING, TILE_LOAD_DELAY_MS } from '../lib/config'
 import {
   centeredScroll,
+  loadOrderCenter,
   sortByDistance,
   tileDisplayRect,
   tilesInRange,
@@ -50,12 +51,14 @@ const tiles = computed(() => {
     tileDisplay.value, props.raster.tileColumns, props.raster.tileRows, PRELOAD_RING,
   )
   if (!range) return []
-  // Nearest to the middle of the view first, so the requests start where the user is looking.
+  // Selected tile first, then outwards; once it is out of the loading area, start from the middle
+  // of the view so the requests follow where the user is looking.
   const middle = {
     x: Math.min(range.colMax, Math.max(range.colMin, Math.floor((scrollLeft.value + viewW.value / 2) / tileDisplay.value))),
     y: Math.min(range.rowMax, Math.max(range.rowMin, Math.floor((scrollTop.value + viewH.value / 2) / tileDisplay.value))),
   }
-  return sortByDistance(tilesInRange(range), middle).map((t) => ({
+  const center = loadOrderCenter(range, props.selected, middle)
+  return sortByDistance(tilesInRange(range), center).map((t) => ({
     ...t,
     key: `${t.x}_${t.y}`,
     rect: rectOf(t.x, t.y),

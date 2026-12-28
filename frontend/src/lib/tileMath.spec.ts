@@ -3,6 +3,7 @@ import { MIN_HIGHLIGHT_PX } from './config'
 import {
   centeredScroll,
   isTileInRange,
+  loadOrderCenter,
   parseTileCoordinate,
   pixelToTile,
   pointerToPixel,
@@ -217,5 +218,24 @@ describe('sortByDistance', () => {
     const tiles = [{ x: 2, y: 0 }, { x: 0, y: 0 }]
     sortByDistance(tiles, { x: 0, y: 0 })
     expect(tiles).toEqual([{ x: 2, y: 0 }, { x: 0, y: 0 }])
+  })
+})
+
+describe('loadOrderCenter', () => {
+  const range = { colMin: 0, colMax: 3, rowMin: 0, rowMax: 2 }
+
+  // Review finding: at the raster edge the view middle is a neighbour, the selected tile must still be first
+  it('uses the selected tile while it is in the loading area', () => {
+    expect(loadOrderCenter(range, { x: 0, y: 0 }, { x: 1, y: 0 })).toEqual({ x: 0, y: 0 })
+    expect(loadOrderCenter(range, { x: 3, y: 2 }, { x: 2, y: 1 })).toEqual({ x: 3, y: 2 })
+  })
+
+  it('falls back to the middle of the view once the selected tile is out of range', () => {
+    expect(loadOrderCenter(range, { x: 7, y: 7 }, { x: 1, y: 1 })).toEqual({ x: 1, y: 1 })
+  })
+
+  it('puts a corner tile first in the load order', () => {
+    const tiles = tilesInRange(range)
+    expect(sortByDistance(tiles, loadOrderCenter(range, { x: 0, y: 0 }, { x: 1, y: 0 }))[0]).toEqual({ x: 0, y: 0 })
   })
 })

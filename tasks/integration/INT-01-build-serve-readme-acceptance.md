@@ -105,3 +105,13 @@ Ghi chú:
 - Khi chạy nghiệm thu, script ban đầu có 5 mục fail do chính script (điểm hover thứ hai nằm dưới popover đang mở; giả định sai là tile chưa có cache trong khi trang detail đã tải sẵn vòng tile xung quanh; lỗi console 400 cố ý khi upload file hỏng). Không có lỗi của ứng dụng. Script được sửa và chạy lại từ dữ liệu sạch: 14/14.
 - Log của container demo, Vite và backend dev không có traceback; backend có `NotGeoreferencedWarning` của rasterio khi upload TIFF không có CRS (có từ trước, không đổi trong task này).
 - `frontend/pnpm-lock.yaml` (của người dùng) không được đưa vào commit hay bản sao sạch.
+
+### Sửa sau nghiệm thu (2026-12-28)
+
+| Phát hiện | Sửa | Kiểm tra |
+|---|---|---|
+| `index.html` không có `Cache-Control`: sau khi build lại, trình duyệt có thể dùng bản cũ trỏ tới asset không còn tồn tại → trang trắng | `Cache-Control: no-cache` cho mọi phản hồi `index.html` | pytest; `curl` trên demo: `/` và route SPA trả `no-cache` |
+| Bản demo trả 405 cho `POST/DELETE /api/<không tồn tại>` (bản dev trả 404); `HEAD` route SPA trả 405 | Route SPA không khớp đường dẫn `api` và `api/...` (URL convertor `spa`), nhận `GET` và `HEAD`. Mọi request `/api` được xử lý như khi không có frontend | pytest: 404 cho 5 method, `/api/health` sai method vẫn 405 giống bản dev, `HEAD` 200, `/apiary` vẫn là route SPA; `curl` trên demo |
+| README không nói backend dev và demo dùng chung cổng 8000 | Thêm ghi chú trong mục "Chạy demo" | — |
+
+pytest **111 passed** (thêm 8 test trong `test_frontend.py`; fixture dùng exception handler của `app.main`).

@@ -48,6 +48,8 @@ Mở http://localhost:8000. Container có healthcheck gọi `GET /api/health`; k
 
 Dừng demo: `docker compose --profile demo down`. Dữ liệu nằm trong `./storage` nên vẫn còn khi dừng hoặc khởi động lại container.
 
+Bản demo và backend development cùng dùng cổng 8000: dừng cái này trước khi chạy cái kia (`docker compose stop backend` hoặc `docker compose --profile demo down`).
+
 ## Chạy development
 
 Backend chạy trong Docker và tự reload khi sửa code; frontend chạy trên máy host.

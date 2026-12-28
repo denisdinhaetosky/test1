@@ -175,3 +175,14 @@ export function sortByDistance(tiles: Point[], center: Point): Point[] {
   const distance = (t: Point) => (t.x - center.x) ** 2 + (t.y - center.y) ** 2
   return [...tiles].sort((a, b) => distance(a) - distance(b) || a.y - b.y || a.x - b.x)
 }
+
+/**
+ * Tile that loading order starts from: the selected tile while it is in the loading area
+ * (so it is always requested first, also at the raster edge where the view cannot centre it),
+ * otherwise the tile in the middle of the view.
+ */
+export function loadOrderCenter(range: TileRange, selected: Point, viewMiddle: Point): Point {
+  const inRange =
+    selected.x >= range.colMin && selected.x <= range.colMax && selected.y >= range.rowMin && selected.y <= range.rowMax
+  return inRange ? selected : viewMiddle
+}
