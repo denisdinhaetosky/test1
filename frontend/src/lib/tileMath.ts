@@ -93,3 +93,85 @@ export function parseTileCoordinate(raw: unknown): number | null {
   const value = Number(raw)
   return Number.isSafeInteger(value) ? value : null
 }
+
+/** Inclusive range of tile columns and rows. */
+export interface TileRange {
+  colMin: number
+  colMax: number
+  rowMin: number
+  rowMax: number
+}
+
+/**
+ * Rectangle of tile (x, y) inside the detail viewer content, where the raster is drawn at
+ * `scale` (output size / tile size). Edges are rounded, not sizes, so neighbours never leave a gap.
+ */
+export function tileDisplayRect(
+  x: number,
+  y: number,
+  tileSize: number,
+  rasterW: number,
+  rasterH: number,
+  scale: number,
+): DisplayRect {
+  const win = tileWindow(x, y, tileSize, rasterW, rasterH)
+  const left = Math.round(win.colOff * scale)
+  const top = Math.round(win.rowOff * scale)
+  return {
+    left,
+    top,
+    width: Math.round((win.colOff + win.width) * scale) - left,
+    height: Math.round((win.rowOff + win.height) * scale) - top,
+  }
+}
+
+/**
+ * Tiles to load for a scroll position: those touching the view plus `ring` extra tiles on every
+ * side, clamped to the grid. null while the view has no size yet.
+ */
+export function visibleTileRange(
+  scrollLeft: number,
+  scrollTop: number,
+  viewW: number,
+  viewH: number,
+  tileDisplay: number,
+  tileColumns: number,
+  tileRows: number,
+  ring: number,
+): TileRange | null {
+  if (viewW <= 0 || viewH <= 0 || tileColumns <= 0 || tileRows <= 0) return null
+  return {
+    colMin: clamp(Math.floor(scrollLeft / tileDisplay) - ring, 0, tileColumns - 1),
+    colMax: clamp(Math.ceil((scrollLeft + viewW) / tileDisplay) - 1 + ring, 0, tileColumns - 1),
+    rowMin: clamp(Math.floor(scrollTop / tileDisplay) - ring, 0, tileRows - 1),
+    rowMax: clamp(Math.ceil((scrollTop + viewH) / tileDisplay) - 1 + ring, 0, tileRows - 1),
+  }
+}
+
+export function tilesInRange(range: TileRange): Point[] {
+  const tiles: Point[] = []
+  for (let y = range.rowMin; y <= range.rowMax; y++) {
+    for (let x = range.colMin; x <= range.colMax; x++) tiles.push({ x, y })
+  }
+  return tiles
+}
+
+/** Scroll position that puts `rect` in the middle of the view, kept inside the content. */
+export function centeredScroll(
+  rect: DisplayRect,
+  viewW: number,
+  viewH: number,
+  contentW: number,
+  contentH: number,
+): { left: number; top: number } {
+  return {
+    left: clamp(Math.round(rect.left + rect.width / 2 - viewW / 2), 0, Math.max(0, contentW - viewW)),
+    top: clamp(Math.round(rect.top + rect.height / 2 - viewH / 2), 0, Math.max(0, contentH - viewH)),
+  }
+}
+
+/** Copy of `tiles` ordered by distance to `center` (nearest first; ties by row, then column). */
+export function sortByDistance(tiles: Point[], center: Point): Point[] {
+  const distance = (t: Point) => (t.x - center.x) ** 2 + (t.y - center.y) ** 2
+  return [...tiles].sort((a, b) => distance(a) - distance(b) || a.y - b.y || a.x - b.x)
+}

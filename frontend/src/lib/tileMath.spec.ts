@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { MIN_HIGHLIGHT_PX } from './config'
 import {
+  centeredScroll,
   isTileInRange,
   parseTileCoordinate,
   pixelToTile,
   pointerToPixel,
+  sortByDistance,
+  tileDisplayRect,
   tileRectOnDisplay,
+  tilesInRange,
   tileWindow,
+  visibleTileRange,
 } from './tileMath'
 
 describe('pointerToPixel + pixelToTile', () => {
@@ -102,5 +107,115 @@ describe('parseTileCoordinate', () => {
     for (const raw of ['a', '', '-1', '1.5', '1e2', ' 1', '0x10', '99999999999999999999', undefined, ['1'], null]) {
       expect(parseTileCoordinate(raw)).toBeNull()
     }
+  })
+})
+
+describe('tileDisplayRect', () => {
+  it('places a full tile at its pixel offset when the scale is 1', () => {
+    expect(tileDisplayRect(4, 2, 512, 4096, 4096, 1)).toEqual({ left: 2048, top: 1024, width: 512, height: 512 })
+  })
+
+  // TC-FE05-08: the edge tile keeps its real size
+  it('crops the edge tile of a 1000x700 raster', () => {
+    expect(tileDisplayRect(1, 1, 512, 1000, 700, 1)).toEqual({ left: 512, top: 512, width: 488, height: 188 })
+  })
+
+  it('scales positions and sizes without gaps between neighbours', () => {
+    const scale = 0.3
+    for (let x = 0; x < 3; x++) {
+      const a = tileDisplayRect(x, 0, 512, 1300, 512, scale)
+      const b = tileDisplayRect(x + 1, 0, 512, 1300, 512, scale)
+      if (x < 2) expect(a.left + a.width).toBe(b.left)
+    }
+    const last = tileDisplayRect(2, 0, 512, 1300, 512, scale)
+    expect(last.left + last.width).toBe(Math.round(1300 * scale))
+  })
+})
+
+describe('visibleTileRange', () => {
+  // 8 x 8 grid of 512 px tiles, view 1366 x 768
+  const range = (left: number, top: number, ring = 0, cols = 8, rows = 8, w = 1366, h = 768) =>
+    visibleTileRange(left, top, w, h, 512, cols, rows, ring)
+
+  // TC-FE05-01
+  it('covers the tiles touching the view', () => {
+    expect(range(1621, 896)).toEqual({ colMin: 3, colMax: 5, rowMin: 1, rowMax: 3 })
+  })
+
+  it('adds the preload ring on every side', () => {
+    expect(range(1621, 896, 1)).toEqual({ colMin: 2, colMax: 6, rowMin: 0, rowMax: 4 })
+  })
+
+  it('clamps the ring at all four borders', () => {
+    expect(range(0, 0, 1)).toEqual({ colMin: 0, colMax: 3, rowMin: 0, rowMax: 2 })
+    expect(range(4096 - 1366, 4096 - 768, 1)).toEqual({ colMin: 4, colMax: 7, rowMin: 5, rowMax: 7 })
+  })
+
+  it('does not include the next tile when the view ends exactly on a tile boundary', () => {
+    expect(visibleTileRange(512, 0, 1024, 512, 512, 8, 8, 0)).toEqual({ colMin: 1, colMax: 2, rowMin: 0, rowMax: 0 })
+  })
+
+  it('shows every tile of a raster smaller than the view', () => {
+    expect(range(0, 0, 1, 2, 2, 1920, 1080)).toEqual({ colMin: 0, colMax: 1, rowMin: 0, rowMax: 1 })
+  })
+
+  it('returns null while the view has no size', () => {
+    expect(range(0, 0, 1, 8, 8, 0, 0)).toBeNull()
+  })
+})
+
+describe('tilesInRange', () => {
+  it('lists tiles row by row', () => {
+    expect(tilesInRange({ colMin: 1, colMax: 2, rowMin: 0, rowMax: 1 })).toEqual([
+      { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 1 },
+    ])
+  })
+})
+
+describe('centeredScroll', () => {
+  const content = 4096
+
+  // TC-FE05-02
+  it('centres a tile in the middle of the raster', () => {
+    const rect = tileDisplayRect(4, 2, 512, content, content, 1)
+    expect(centeredScroll(rect, 1366, 768, content, content)).toEqual({ left: 1621, top: 896 })
+  })
+
+  it('stays at 0 for the top-left tile', () => {
+    const rect = tileDisplayRect(0, 0, 512, content, content, 1)
+    expect(centeredScroll(rect, 1366, 768, content, content)).toEqual({ left: 0, top: 0 })
+  })
+
+  it('stops at the right and bottom edge for the last tile', () => {
+    const rect = tileDisplayRect(7, 7, 512, content, content, 1)
+    expect(centeredScroll(rect, 1366, 768, content, content)).toEqual({ left: content - 1366, top: content - 768 })
+  })
+
+  it('uses 0 when the raster is smaller than the view', () => {
+    const rect = tileDisplayRect(1, 1, 512, 1000, 700, 1)
+    expect(centeredScroll(rect, 1920, 1080, 1000, 700)).toEqual({ left: 0, top: 0 })
+  })
+
+  it('works with a scale other than 1', () => {
+    const rect = tileDisplayRect(2, 0, 1024, 4096, 1024, 0.5)
+    expect(rect).toEqual({ left: 1024, top: 0, width: 512, height: 512 })
+    expect(centeredScroll(rect, 800, 400, 2048, 512)).toEqual({ left: 880, top: 56 })
+  })
+})
+
+describe('sortByDistance', () => {
+  // TC-FE05-03
+  it('puts the centre tile first, then nearer tiles before farther ones', () => {
+    const tiles = tilesInRange({ colMin: 0, colMax: 2, rowMin: 0, rowMax: 2 })
+    const sorted = sortByDistance(tiles, { x: 1, y: 1 })
+    expect(sorted[0]).toEqual({ x: 1, y: 1 })
+    expect(sorted.slice(1, 5)).toEqual([{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }])
+    expect(sorted.slice(5)).toEqual([{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 0, y: 2 }, { x: 2, y: 2 }])
+  })
+
+  it('does not change the input array', () => {
+    const tiles = [{ x: 2, y: 0 }, { x: 0, y: 0 }]
+    sortByDistance(tiles, { x: 0, y: 0 })
+    expect(tiles).toEqual([{ x: 2, y: 0 }, { x: 0, y: 0 }])
   })
 })

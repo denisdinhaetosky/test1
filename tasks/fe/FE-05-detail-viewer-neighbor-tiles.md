@@ -75,15 +75,15 @@ Thay phần hiển thị 1 ảnh tile của FE-04 bằng một khung nhìn (view
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mở từ View → trang hiển thị raster ở tỷ lệ 1:1, tile đã chọn ở giữa khung nhìn (hoặc sát nhất có thể khi ở biên raster) và có viền; phần thông tin (tên file, Tile (x, y), Pixels) và tiêu đề tab như FE-04.
-- [ ] AC2: Lúc mở chỉ request các tile giao với khung nhìn + 1 vòng; request ảnh tile đầu tiên là tile đã chọn.
-- [ ] AC3: Cuộn chuột/trackpad/thanh cuộn, kéo chuột và bàn phím (khi khung nhìn có focus) đều di chuyển được; tile mới lọt vào khung nhìn được tải; tile chỉ lướt qua dưới 100 ms không bị request.
-- [ ] AC4: Quay lại vùng đã tải không tạo request mạng mới (trình duyệt dùng cache); số `<img>` trong DOM luôn ≤ số tile của dải hiện tại.
-- [ ] AC5: Tile biên đúng vị trí và kích thước thật, không kéo giãn; raster nhỏ hơn khung nhìn hiện toàn bộ, không thanh cuộn; không có khe hở giữa các tile.
-- [ ] AC6: Mỗi tile có trạng thái đang tải / lỗi riêng; vùng NoData trong suốt sau khi tải.
-- [ ] AC7: Đổi kích thước cửa sổ → tile mới được tải để lấp khung nhìn.
-- [ ] AC8: Các trạng thái lỗi và mở URL trực tiếp của FE-04 vẫn hoạt động.
-- [ ] AC9: `npm run test` và `npm run build` pass.
+- [x] AC1: Mở từ View → trang hiển thị raster ở tỷ lệ 1:1, tile đã chọn ở giữa khung nhìn (hoặc sát nhất có thể khi ở biên raster) và có viền; phần thông tin (tên file, Tile (x, y), Pixels) và tiêu đề tab như FE-04.
+- [x] AC2: Lúc mở chỉ request các tile giao với khung nhìn + 1 vòng; request ảnh tile đầu tiên là tile đã chọn.
+- [x] AC3: Cuộn chuột/trackpad/thanh cuộn, kéo chuột và bàn phím (khi khung nhìn có focus) đều di chuyển được; tile mới lọt vào khung nhìn được tải; tile chỉ lướt qua dưới 100 ms không bị request.
+- [x] AC4: Quay lại vùng đã tải không tạo request mạng mới (trình duyệt dùng cache); số `<img>` trong DOM luôn ≤ số tile của dải hiện tại.
+- [x] AC5: Tile biên đúng vị trí và kích thước thật, không kéo giãn; raster nhỏ hơn khung nhìn hiện toàn bộ, không thanh cuộn; không có khe hở giữa các tile.
+- [x] AC6: Mỗi tile có trạng thái đang tải / lỗi riêng; vùng NoData trong suốt sau khi tải.
+- [x] AC7: Đổi kích thước cửa sổ → tile mới được tải để lấp khung nhìn.
+- [x] AC8: Các trạng thái lỗi và mở URL trực tiếp của FE-04 vẫn hoạt động.
+- [x] AC9: `npm run test` và `npm run build` pass.
 
 ## Test cases
 
@@ -114,4 +114,33 @@ Các test `Manual` chạy bằng script `playwright-core` điều khiển Chrome
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-28. **Trạng thái: đạt.** Phần `Manual` được kiểm tra bằng script `playwright-core` điều khiển Chrome thật (headless; viewport 1366×768 và 1920×1080) với backend thật trong Docker và Vite dev server. Đây là kiểm tra bằng script, chưa phải người dùng thao tác trực tiếp. Script và thư mục tạm đã xoá, không thêm vào repo.
+
+Tự động:
+- `npm run test` → 5 file, 58 test pass (thêm 17 test cho `tileDisplayRect`, `visibleTileRange`, `tilesInRange`, `centeredScroll`, `sortByDistance`).
+- `npm run build` (gồm `vue-tsc`) → pass, không warning.
+
+| ID | Kết quả |
+|---|---|
+| TC-FE05-01..03 | Pass (Vitest) |
+| TC-FE05-04 | Pass. Raster 4096×4096, viewport 1366×768 (khung nhìn 1332×618). Tile (4, 2) lệch tâm 0 px, có viền vàng, nội dung 4096×4096. Request đầu tiên là `tiles/4/2.png`; tập request = đúng 25 tile của (khung nhìn + 1 vòng), không trùng; tiêu đề tab và "Pixels: 2048, 1024 – 512 × 512" đúng |
+| TC-FE05-05 | Pass. Cuộn sang phải 1024 px → chỉ tải thêm cột 7 (5 tile), DOM = đúng dải mới. Nhảy tới góc dưới phải rồi quay lại sau 40 ms → 0 request cho các tile chỉ lướt qua; ở lại góc đó → tải đủ các tile |
+| TC-FE05-06 | Pass. Kéo chuột (-100, -70) → cuộn đúng (+100, +70). Bàn phím ArrowRight/PageDown cuộn được; focus ring hiển thị (`:focus-visible`, outline solid 2 px) |
+| TC-FE05-07 | Pass. Rời khỏi vùng đã tải rồi quay lại → log backend không tăng (57 → 57 dòng `/tiles/`), không còn nền xám; số `<img>` (20–25) không vượt số tile của dải |
+| TC-FE05-08 | Pass. Raster 1000×700, viewport 1920×1080, tile (1, 1): không thanh cuộn, 4 tile, tile (1, 1) tại (512, 512) kích thước 488×188 và viền khớp đúng khung đó |
+| TC-FE05-09 | Pass. Raster uint16 có NoData: tile có NoData tải xong, bỏ nền xám, vùng trong suốt hiện nền trang (đã xem ảnh chụp). Chặn một tile lân cận → chỉ tile đó hiện "Lỗi tải tile", các tile khác bình thường |
+| TC-FE05-10 | Pass. Đổi 1366×768 → 1920×1080: DOM = đúng dải mới (30 tile), không tile nào xám hoặc lỗi |
+| TC-FE05-11 | Pass. Reload hoạt động; raster không tồn tại → "Không tìm thấy raster."; `/tiles/5/5` và `/tiles/a/0` → "Tile không hợp lệ cho raster này.", 0 request ảnh tile |
+| TC-FE05-12 | Pass (xem phần Tự động) |
+
+Console: trang gallery và trang detail không có lỗi hoặc warning. Hai thông báo còn lại đến từ chính thao tác kiểm tra: 404 khi cố ý mở raster không tồn tại, và `ERR_FAILED` khi cố ý chặn một tile. Log Vite và log backend không có warning hay traceback mới. (Backend có `NotGeoreferencedWarning` của rasterio khi upload TIFF không có CRS; backend không bị sửa trong task này.)
+
+Chưa kiểm tra: cuộn bằng con lăn chuột thật và kéo thanh cuộn (script dùng `scrollLeft`/`scrollTop` và kéo chuột, cùng cơ chế cuộn native), màn hình HiDPI, cử chỉ cảm ứng (ngoài phạm vi), raster lớn (6000×6000 trở lên).
+
+Ghi chú triển khai:
+- Thứ tự tải: tile gần **tâm khung nhìn** nhất đi trước (lúc mở trang, tâm khung nhìn chính là tile đã chọn). Cách này giữ yêu cầu "tile đã chọn được request đầu tiên" và cũng ưu tiên vùng người dùng đang nhìn khi cuộn.
+- Tile đã từng tải xong khi quay lại vùng thì gán `src` ngay (không chờ 100 ms) vì trình duyệt có sẵn trong cache; nhờ đó không bị nháy nền xám.
+- Tile lỗi được thử lại khi nó rời dải rồi vào lại.
+- Viền tile đã chọn là một phần tử riêng luôn nằm trên các tile, không phụ thuộc ảo hoá.
+- Ảnh mẫu `make_samples.py` vẽ viền tối 3 px ở cạnh trên/trái mỗi tile: các đường kẻ đen trong ảnh chụp là dữ liệu mẫu, không phải khe hở.
+- TC-FE04-06 ("Không tải được ảnh tile") được thay bằng trạng thái lỗi riêng cho từng tile.

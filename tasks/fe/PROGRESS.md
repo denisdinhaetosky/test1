@@ -8,7 +8,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 7 | [x] | [FE-02](FE-02-gallery-upload.md) | Gallery + upload | 40m | FE-01, BE-03 |
 | 8 | [x] | [FE-03](FE-03-hover-preview.md) | Hover tile preview popover | 50m | FE-02, BE-04 |
 | 9 | [x] | [FE-04](FE-04-tile-detail-page.md) | Tile detail page | 20m | FE-01, BE-04 |
-| 10 | [ ] | [FE-05](FE-05-detail-viewer-neighbor-tiles.md) | Detail viewer: tile lân cận, cuộn và kéo (CR-01) | 100m | FE-04, BE-04 |
+| 10 | [x] | [FE-05](FE-05-detail-viewer-neighbor-tiles.md) | Detail viewer: tile lân cận, cuộn và kéo (CR-01) | 100m | FE-04, BE-04 |
 
 Tổng nhóm: ~240 phút (140 + CR-01 100).
 
@@ -18,7 +18,7 @@ Tổng nhóm: ~240 phút (140 + CR-01 100).
 - [x] **FE-02** — Gallery + upload
 - [x] **FE-03** — Hover tile preview popover
 - [x] **FE-04** — Tile detail page
-- [ ] **FE-05** — Detail viewer: tile lân cận, cuộn và kéo (CR-01)
+- [x] **FE-05** — Detail viewer: tile lân cận, cuộn và kéo (CR-01)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -27,3 +27,4 @@ Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ côn
 _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đây._
 - 2026-12-28 — Nghiệm thu FE-01..FE-04 bằng Chrome thật điều khiển bằng script: 27/27 mục đạt. Lỗi popover không bấm được View đã được sửa (xem FE-03).
 - 2026-12-28 — CR-01: thêm FE-05, thay phần hiển thị 1 tile của FE-04 bằng khung nhìn trên toàn raster (xem [tasks/README.md §7](../README.md#7-change-requests)).
+- 2026-12-28 — FE-05 xong: kiểm tra bằng Chrome thật điều khiển bằng script, 32/32 mục đạt; Vitest 58 test (xem FE-05).
