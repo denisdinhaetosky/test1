@@ -22,7 +22,7 @@ Base prefix `/api`. JSON dùng camelCase.
   "id": "3f2b...uuid",
   "filename": "satellite.tif",
   "sizeBytes": 12345678,
-  "createdAt": "2026-12-25T08:00:00Z",
+  "createdAt": "2026-12-25T08:00:00.000Z",
   "width": 4096,
   "height": 4096,
   "bandCount": 3,
@@ -49,6 +49,7 @@ Base prefix `/api`. JSON dùng camelCase.
 }
 ```
 
+- `createdAt`: UTC, ISO 8601, độ chính xác mili giây (để sắp xếp mới nhất trước ổn định khi upload liên tiếp).
 - `crs`, `transform`, `nodata` có thể là `null` (TIFF thường).
 - `render.mode` ∈ `rgb | rgba | gray | fallback-gray | palette`.
 - `render.stretch` là `null` khi không stretch (uint8 hoặc palette).

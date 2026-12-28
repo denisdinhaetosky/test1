@@ -77,4 +77,33 @@ As a user, I want to upload a TIFF/GeoTIFF and immediately get its metadata and 
 
 ## Kết quả test
 
-_Điền khi hoàn thành._
+Ngày 2026-12-28. `docker compose run --rm backend pytest -q` → 69 passed, không warning. Test của BE-03 nằm trong `tests/test_api_rasters.py`.
+
+| ID | Kết quả | Test |
+|---|---|---|
+| TC-BE03-01 | Pass | `test_upload_rgb_without_crs` (kiểm tra đủ 22 key theo contract) |
+| TC-BE03-02 | Pass | `test_upload_geotiff` |
+| TC-BE03-03 | Pass | `test_original_is_kept_byte_for_byte` |
+| TC-BE03-04 | Pass | `test_wrong_extension_rejected` |
+| TC-BE03-05 | Pass | `test_invalid_raster_rejected` (corrupt, png đổi đuôi) |
+| TC-BE03-06 | Pass | `test_file_too_large` |
+| TC-BE03-07 | Pass | `test_unsupported_raster_and_missing_field` |
+| TC-BE03-08 | Pass | `test_thumbnail_size_keeps_ratio_and_never_upscales` (512×358; 300×200) |
+| TC-BE03-09 | Pass | `test_list_newest_first` |
+| TC-BE03-10 | Pass | `test_unknown_raster_is_404` |
+| TC-BE03-11 | Pass | `test_thumbnail_headers_and_304` |
+| TC-BE03-12 | Pass (manual) | Xem bên dưới |
+
+Test bổ sung: `RASTER_TOO_LARGE` qua API, lỗi render khi upload → xoá thư mục + `UNSUPPORTED_RASTER`, tên file chỉ lấy basename và chấp nhận `.TIF`, 404 `NOT_FOUND` cho đường dẫn lạ, 405 `METHOD_NOT_ALLOWED`, lỗi 500 không lộ chi tiết nội bộ, path traversal không khớp route nào.
+
+**TC-BE03-12 (manual, backend chạy trong Docker):** GeoTIFF sinh bằng script, 3 band uint16, 2048×1536, EPSG:32648, 18,9 MB.
+- `curl -F file=@... localhost:8000/api/rasters` → 201; `tileColumns=4`, `tileRows=3`, `render.mode=rgb`, stretch tính theo từng band.
+- `GET thumbnailUrl` → 200 `image/png` 512×384, có `cache-control` và `etag`.
+- Upload `.txt` → 400 `INVALID_FILE_TYPE`; file `.tif` giả → 400 `INVALID_RASTER`; body chỉ có `detail`, `code`.
+- `docker compose restart backend` → danh sách và thumbnail vẫn còn. Đã xoá dữ liệu test sau đó.
+
+Ghi chú triển khai:
+- `createdAt` có độ chính xác mili giây (không phải giây) để thứ tự "mới nhất trước" ổn định khi upload liên tiếp. Đã cập nhật `docs/api-contract.md`.
+- `FileResponse` của Starlette chỉ gửi `ETag`, không tự trả 304. `app/api/responses.py::png_file_response` xử lý `If-None-Match` (304) và dùng chung cho BE-04.
+- Handler lỗi trong `app/main.py`: `AppError`, `RequestValidationError` → `INVALID_REQUEST`, 404 → `NOT_FOUND`, 405 → `METHOD_NOT_ALLOWED`, 4xx khác → `INVALID_REQUEST`, còn lại → `INTERNAL_ERROR` (log phía server).
+- Starlette nhận toàn bộ multipart vào file tạm trước khi handler chạy, nên file vượt giới hạn vẫn được nhận hết rồi mới trả 413. Đã ghi vào danh sách giới hạn cho README (INT-01).

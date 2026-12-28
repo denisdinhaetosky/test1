@@ -175,3 +175,13 @@ def png_as_tif(fixture_dir: Path) -> Path:
     path = fixture_dir / "png_as.tif"
     Image.new("RGB", (32, 32), (10, 20, 30)).save(path, format="PNG")
     return path
+
+
+@pytest.fixture
+def client(settings: Settings):
+    """TestClient on a fresh tmp storage dir (settings fixture sets STORAGE_DIR)."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    return TestClient(app)
