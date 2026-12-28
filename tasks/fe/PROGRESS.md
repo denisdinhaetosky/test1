@@ -23,3 +23,5 @@ Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ côn
 ## Ghi chú
 
 _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đây._
+
+- 2026-12-28 — FE-02: code đã commit, chưa tick `[x]` vì TC-FE02-01..08 cần trình duyệt (xem mục "Kết quả test" của task). Sẽ chạy trong checklist UI gộp sau FE-04, cùng TC-FE01-08/09 (xác nhận bằng mắt).

@@ -77,4 +77,26 @@ As a user, I want to upload TIFF files and see all uploaded rasters as thumbnail
 
 ## Kết quả test
 
-_Điền khi hoàn thành._
+Ngày 2026-12-28. **Trạng thái: code xong, chờ người chạy checklist UI. Chưa tick `[x]` trong `PROGRESS.md`.**
+
+Đã chạy (không cần trình duyệt):
+- `npm run test` → 3 file, 22 test pass (`uploadMessages.spec.ts` kiểm tra bảng thông báo lỗi và kiểm tra đuôi file).
+- `npm run build` (gồm `vue-tsc` kiểm tra kiểu cả template) → pass, không warning.
+- Gọi API qua proxy Vite (`localhost:5173/api/...`) với backend thật trong Docker: danh sách rỗng → `{"items":[]}`; upload TIFF RGB 1000×700 → 201, `bandCount=3`, thumbnail 512×358 (PNG đúng kích thước); upload `.png` → 400 `INVALID_FILE_TYPE`; file `.tif` hỏng → 400 `INVALID_RASTER`; danh sách giữ nguyên sau đó. Đã xoá dữ liệu test.
+- `grep` trong `components/` và `views/`: không có chỗ nào gọi `tileUrl` hay `/tiles/` (bằng chứng cho AC3 ở mức code).
+
+| ID | Kết quả |
+|---|---|
+| TC-FE02-01 | Chưa chạy (cần trình duyệt) |
+| TC-FE02-02 | Chưa chạy (cần trình duyệt); phần API đã kiểm tra ở trên |
+| TC-FE02-03 | Chưa chạy (cần DevTools Network); code không gọi tile API |
+| TC-FE02-04 | Chưa chạy (cần trình duyệt); phần API đã kiểm tra ở trên |
+| TC-FE02-05 | Chưa chạy |
+| TC-FE02-06 | Chưa chạy |
+| TC-FE02-07 | Chưa chạy; phần dữ liệu còn sau restart đã kiểm tra ở API |
+| TC-FE02-08 | Chưa chạy |
+
+Ghi chú triển khai:
+- Thông báo lỗi nằm ở `src/lib/uploadMessages.ts` (tách riêng để test được bằng Vitest). Mọi lỗi không có trong bảng (kể cả `NETWORK_ERROR`) hiện "Upload thất bại. Vui lòng thử lại."
+- Trạng thái upload dùng `role="status"`, lỗi dùng `role="alert"`; input có `<label for>`; input bị `disabled` khi đang upload và được reset sau mỗi lần để chọn lại được cùng một file.
+- `RasterCard` bọc `<img>` trong `div.relative.inline-block` để FE-03 gắn lớp highlight; ảnh không dùng `object-fit`.
