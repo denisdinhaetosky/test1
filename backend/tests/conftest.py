@@ -192,3 +192,19 @@ def client(settings: Settings):
     from app.main import app
 
     return TestClient(app)
+
+
+@pytest.fixture(scope="session")
+def striped_2048_tif(fixture_dir: Path) -> Path:
+    """RGB, 2048 x 2048, striped, no overviews: large enough to get external overviews."""
+    yy, xx = np.mgrid[0:2048, 0:2048]
+    data = np.stack([xx % 256, yy % 256, (xx + yy) % 256]).astype(np.uint8)
+    return _write(fixture_dir / "striped_2048.tif", data, photometric="RGB")
+
+
+@pytest.fixture(scope="session")
+def palette_large_tif(fixture_dir: Path) -> Path:
+    """Palette raster, 2048 x 2048, no overviews. Class indexes 0..3 only."""
+    yy, xx = np.mgrid[0:2048, 0:2048]
+    data = (((xx // 64) + (yy // 64)) % 4).astype(np.uint8)
+    return _write(fixture_dir / "palette_large.tif", data[np.newaxis], photometric="PALETTE", colormap=PALETTE)

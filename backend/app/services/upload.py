@@ -8,6 +8,7 @@ from typing import Any, BinaryIO
 
 from app.config import Settings
 from app.errors import AppError
+from app.services.overview import ensure_external_overviews
 from app.services.raster import choose_render, extract_metadata, open_raster
 from app.services.render import RENDER_VERSION
 from app.services.storage import Storage, new_id, write_bytes_atomic
@@ -46,10 +47,14 @@ def process_upload(
     raster_id = new_id()
     try:
         size_bytes = _save_original(source, storage, raster_id, settings.max_upload_bytes)
-        src = open_raster(storage.original_path(raster_id), settings)
+        original = storage.original_path(raster_id)
+        with open_raster(original, settings) as probe:  # validates driver, dtype and (optional) size
+            spec = choose_render(probe)
+        overviews_external = ensure_external_overviews(original, spec.mode)
+
+        src = open_raster(original, settings)  # reopened so the new .ovr is picked up
         with src:
             raster_info = extract_metadata(src)
-            spec = choose_render(src)
             try:
                 thumbnail = build_thumbnail(src, spec, settings)
             except AppError:
@@ -65,6 +70,7 @@ def process_upload(
             "sizeBytes": size_bytes,
             "createdAt": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
             **raster_info,
+            "overviewsExternal": overviews_external,
             "tileSize": settings.tile_size,
             "tileColumns": math.ceil(raster_info["width"] / settings.tile_size),
             "tileRows": math.ceil(raster_info["height"] / settings.tile_size),

@@ -74,14 +74,14 @@ def ensure_external_overviews(path: Path, render_mode: str) -> bool:
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mặc định `MAX_UPLOAD_BYTES` = 5 368 709 120 byte; vẫn cấu hình được bằng env.
-- [ ] AC2: Mặc định không giới hạn pixel; đặt `MAX_RASTER_DIMENSION` > 0 thì vẫn trả 413 `RASTER_TOO_LARGE` như trước.
-- [ ] AC3: Raster không có overview và cạnh dài > 1024 px → sau upload có `original.tif.ovr`, `overviews` trong metadata không rỗng, `overviewsExternal = true`, file gốc giữ nguyên byte.
-- [ ] AC4: Raster đã có overview bên trong, hoặc cạnh dài ≤ 1024 px → không tạo `.ovr`, `overviewsExternal = false`.
-- [ ] AC5: Raster palette dùng `nearest` khi tạo overview (giá trị overview vẫn nằm trong bảng màu).
-- [ ] AC6: Lỗi khi tạo overview không làm hỏng upload: upload vẫn 201, không có `.ovr` dở dang, có log warning.
-- [ ] AC7: Upload lỗi ở bước sau (ví dụ thumbnail) → cả thư mục raster bị xóa, kể cả `.ovr`.
-- [ ] AC8: Thumbnail và tile legacy của raster có `.ovr` vẫn đúng như trước (test cũ pass).
+- [x] AC1: Mặc định `MAX_UPLOAD_BYTES` = 5 368 709 120 byte; vẫn cấu hình được bằng env.
+- [x] AC2: Mặc định không giới hạn pixel; đặt `MAX_RASTER_DIMENSION` > 0 thì vẫn trả 413 `RASTER_TOO_LARGE` như trước.
+- [x] AC3: Raster không có overview và cạnh dài > 1024 px → sau upload có `original.tif.ovr`, `overviews` trong metadata không rỗng, `overviewsExternal = true`, file gốc giữ nguyên byte.
+- [x] AC4: Raster đã có overview bên trong, hoặc cạnh dài ≤ 1024 px → không tạo `.ovr`, `overviewsExternal = false`.
+- [x] AC5: Raster palette dùng `nearest` khi tạo overview (giá trị overview vẫn nằm trong bảng màu).
+- [x] AC6: Lỗi khi tạo overview không làm hỏng upload: upload vẫn 201, không có `.ovr` dở dang, có log warning.
+- [x] AC7: Upload lỗi ở bước sau (ví dụ thumbnail) → cả thư mục raster bị xóa, kể cả `.ovr`.
+- [x] AC8: Thumbnail và tile legacy của raster có `.ovr` vẫn đúng như trước (test cũ pass).
 
 ## Test cases
 
@@ -108,4 +108,17 @@ def ensure_external_overviews(path: Path, render_mode: str) -> bool:
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-28. Tất cả đạt.
+
+- `docker compose run --rm backend pytest -q`: **124 passed** (trước đó 112; thêm `tests/test_overview.py` 12 test, và sửa 2 test cũ: mặc định giới hạn trong `test_config_storage.py`, `CONTRACT_KEYS` trong `test_api_rasters.py`). TC-BE05-01..10 đều pass.
+- **Cách tạo overview ngoài (đã xác minh):** `DatasetReader` của rasterio không có `build_overviews`, nên không dùng được chế độ chỉ đọc như dự kiến trong task. Dùng `rasterio.open(path, "r+")` cùng `TIFF_USE_OVR=YES`: GDAL ghi overview ra `original.tif.ovr` thay vì vào file gốc. Test `test_upload_builds_external_overviews_and_keeps_original` và phép so sha256 ở TC-BE05-11 xác nhận file gốc giữ nguyên byte.
+- **TC-BE05-11 (Manual), file 30 000 × 30 000 RGB uint8, striped, không nén, không overview, 2 700 240 158 byte (2,52 GiB):**
+  - `curl -F file=@... localhost:8000/api/rasters`: **201**, tổng 63 s (gồm nhận file, copy sang `storage/`, tạo overview, thumbnail).
+  - `overviews` = `[2, 4, 8, 16, 32, 64, 128]`, `overviewsExternal: true`; `original.tif.ovr` = 17 194 218 byte (dữ liệu mẫu dạng gradient nén rất tốt, dữ liệu ảnh thật sẽ lớn hơn nhiều).
+  - sha256 `original.tif` trùng file nguồn. Thumbnail 200; tile legacy `(10,10)` size 512: 200, 0,23 s.
+  - Dung lượng `storage` lúc cao nhất: ~5,4 GB (file gốc + bản copy tạm trong lúc lưu). `du /tmp` trong container không thấy file tạm vì Starlette tạo file tạm rồi unlink ngay, nên không đo được trực tiếp; `df` báo `/` còn 951 GB. Theo cách làm của `_save_original` thì file tạm và bản trong `storage/` cùng tồn tại trong lúc copy, nên cần trống khoảng 2 lần dung lượng file (như đã ghi ở Yêu cầu kỹ thuật).
+  - Chưa đo file gần 5 GB và chưa đo dữ liệu nén kém. Đã xóa raster và file mẫu sau test.
+
+Ghi chú cho INT-02 (README):
+- Đĩa trống cần khoảng 2 lần dung lượng file upload, cộng `.ovr` (tối đa khoảng 1/3 dung lượng không nén nếu dữ liệu nén kém).
+- Hằng số giới hạn ở frontend (`frontend/src/lib/config.ts`, 750 MB) vẫn như cũ; FE-09 đổi.

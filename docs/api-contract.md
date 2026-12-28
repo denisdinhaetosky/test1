@@ -67,8 +67,8 @@ Base prefix `/api`. JSON dùng camelCase.
 |---|---|---|
 | `INVALID_FILE_TYPE` | 400 | Đuôi file không phải `.tif`/`.tiff` |
 | `INVALID_RASTER` | 400 | GDAL không mở được, hoặc driver khác `GTiff` |
-| `FILE_TOO_LARGE` | 413 | Vượt `MAX_UPLOAD_BYTES` |
-| `RASTER_TOO_LARGE` | 413 | Width hoặc height vượt `MAX_RASTER_DIMENSION` |
+| `FILE_TOO_LARGE` | 413 | Vượt `MAX_UPLOAD_BYTES` (mặc định 5 GB từ CR-04; trước đó 750 MB) |
+| `RASTER_TOO_LARGE` | 413 | Width hoặc height vượt `MAX_RASTER_DIMENSION`. Chỉ xảy ra khi biến này > 0; mặc định `0` = không giới hạn (CR-04) |
 | `UNSUPPORTED_RASTER` | 422 | Mở được nhưng không render được (ví dụ dtype complex) |
 | `INVALID_REQUEST` | 422 | Thiếu field `file`, tham số sai kiểu |
 | `UNSUPPORTED_SIZE` | 422 | `size` không thuộc `outputSizes` |
