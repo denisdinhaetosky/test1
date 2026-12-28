@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { MIN_HIGHLIGHT_PX } from './config'
-import { isTileInRange, pixelToTile, pointerToPixel, tileRectOnDisplay, tileWindow } from './tileMath'
+import {
+  isTileInRange,
+  parseTileCoordinate,
+  pixelToTile,
+  pointerToPixel,
+  tileRectOnDisplay,
+  tileWindow,
+} from './tileMath'
 
 describe('pointerToPixel + pixelToTile', () => {
   // TC-FE01-01: example from spec §4.3
@@ -81,5 +88,19 @@ describe('isTileInRange', () => {
   it('rejects non-integer coordinates', () => {
     expect(isTileInRange(0.5, 0, 2, 2)).toBe(false)
     expect(isTileInRange(Number.NaN, 0, 2, 2)).toBe(false)
+  })
+})
+
+describe('parseTileCoordinate', () => {
+  it('accepts non-negative integers written as digits', () => {
+    expect(parseTileCoordinate('0')).toBe(0)
+    expect(parseTileCoordinate('12')).toBe(12)
+  })
+
+  // TC-FE04-05: `/tiles/a/0` and friends
+  it('rejects anything else', () => {
+    for (const raw of ['a', '', '-1', '1.5', '1e2', ' 1', '0x10', '99999999999999999999', undefined, ['1'], null]) {
+      expect(parseTileCoordinate(raw)).toBeNull()
+    }
   })
 })

@@ -62,4 +62,24 @@ As a user, I want the View link to open a page showing the selected tile at orig
 
 ## Kết quả test
 
-_Điền khi hoàn thành._
+Ngày 2026-12-28. **Trạng thái: code xong, chờ người chạy checklist UI. Chưa tick `[x]` trong `PROGRESS.md`.**
+
+Đã chạy (không cần trình duyệt):
+- `npm run test` → 5 file, 38 test pass (`parseTileCoordinate` được test với `a`, rỗng, `-1`, `1.5`, `1e2`, số quá lớn, mảng, `undefined`).
+- `npm run build` (gồm `vue-tsc`) → pass, không warning.
+- Dữ liệu mà trang dùng, qua proxy Vite với backend thật (raster RGB 1000×700): metadata `tileSize=512, tileColumns=2, tileRows=2`; tile (1, 1) size 512 → PNG **488×188**, size 128 → 128×49; raster ID không tồn tại → 404 `RASTER_NOT_FOUND`; tile (5, 5) → 404 `TILE_OUT_OF_RANGE`; mở trực tiếp `/rasters/{id}/tiles/1/1` và `/rasters/x/tiles/a/0` trên dev server → 200 `text/html` (SPA fallback). Đã xoá dữ liệu test.
+
+| ID | Kết quả |
+|---|---|
+| TC-FE04-01 | Chưa chạy (cần trình duyệt, hover + click View) |
+| TC-FE04-02 | Chưa chạy (cần DevTools); kích thước ảnh từ API đã khớp (488×188) |
+| TC-FE04-03 | Chưa chạy; SPA fallback đã kiểm tra bằng curl |
+| TC-FE04-04 | Chưa chạy; API trả đúng `RASTER_NOT_FOUND` |
+| TC-FE04-05 | Chưa chạy (cần Network tab); tham số sai bị chặn trước khi gọi bất kỳ API nào |
+| TC-FE04-06 | Chưa chạy |
+
+Ghi chú triển khai:
+- Ảnh dùng `max-w-none`: preflight của Tailwind đặt `img { max-width: 100% }`, sẽ thu nhỏ ảnh bằng CSS trên màn hình hẹp (vi phạm AC4). Màn hình hẹp cuộn ngang trong khung `overflow-x-auto`.
+- Tham số `x`, `y` không phải số nguyên không âm → hiện "Tile không hợp lệ cho raster này." **mà không gọi `getRaster`**. Tile ngoài lưới được phát hiện từ metadata (`isTileInRange`) trước khi tạo URL ảnh, nên không có request ảnh nào.
+- Thêm trạng thái ngoài bảng task: metadata tải lỗi vì lý do khác (ví dụ backend tắt) → "Không tải được thông tin raster." (task chỉ liệt kê "không tìm thấy").
+- Trang tải lại khi tham số route đổi (cùng component); request cũ bị bỏ qua bằng token. Tiêu đề tab đặt theo `{filename} — Tile (x, y)` và trả về mặc định khi rời trang.

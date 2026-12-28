@@ -26,3 +26,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 
 - 2026-12-28 — FE-02: code đã commit, chưa tick `[x]` vì TC-FE02-01..08 cần trình duyệt (xem mục "Kết quả test" của task). Sẽ chạy trong checklist UI gộp sau FE-04, cùng TC-FE01-08/09 (xác nhận bằng mắt).
 - 2026-12-28 — FE-03: code đã commit, chưa tick `[x]` vì TC-FE03-01..09 cần trình duyệt. Logic hover (delay, cùng tile không request lại, huỷ request cũ, đóng sau 200 ms) đã có test Vitest; xem "Kết quả test" của task.
+- 2026-12-28 — FE-04: code đã commit, chưa tick `[x]` vì TC-FE04-01..06 cần trình duyệt. Dừng sau FE-04 để người dùng chạy checklist UI gộp (FE-01 xác nhận bằng mắt, FE-02, FE-03, FE-04), sau đó mới làm INT-01.

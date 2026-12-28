@@ -86,3 +86,10 @@ export function tileRectOnDisplay(
 export function isTileInRange(x: number, y: number, tileColumns: number, tileRows: number): boolean {
   return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < tileColumns && y < tileRows
 }
+
+/** Route param → tile coordinate. Only plain non-negative integers ("0", "12") are accepted. */
+export function parseTileCoordinate(raw: unknown): number | null {
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return null
+  const value = Number(raw)
+  return Number.isSafeInteger(value) ? value : null
+}
