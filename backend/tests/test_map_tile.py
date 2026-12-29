@@ -258,3 +258,46 @@ def test_overzoom_returns_a_tile(client: TestClient, geotiff_rgb_tif: Path) -> N
     raster_id = upload_id(client, geotiff_rgb_tif)
     z = meta(client, raster_id)["map"]["maxZoom"] + 2
     assert pixel_at(client, raster_id, *geo_pixel(500, 500), z)[3] == 255
+
+
+# Low zoom reads the external overviews (.ovr) that the upload builds for large rasters.
+def _low_zoom_tile(client: TestClient, raster_id: str) -> np.ndarray:
+    info = meta(client, raster_id)
+    assert info["overviewsExternal"] is True, "the premise of this test: the upload built an .ovr"
+    assert info["map"]["maxZoom"] >= 12
+    z = 9  # a 2048 px raster spans about 74 tile pixels here, far fewer than its own pixels
+    z, x, y, _, _ = tile_and_pixel(*geo_pixel(1024, 1024), z)
+    return np.asarray(fetch(client, raster_id, z, x, y).convert("RGBA"))
+
+
+# TC-INT02 (review follow-up b): palette + NoData through the external overviews
+def test_low_zoom_palette_tile_through_external_overviews(client: TestClient, geo_palette_large_nodata_tif: Path) -> None:
+    raster_id = upload_id(client, geo_palette_large_nodata_tif)
+    pixels = _low_zoom_tile(client, raster_id).reshape(-1, 4)
+    opaque = pixels[pixels[:, 3] > 0]
+    assert len(opaque) > 0 and len(opaque) < len(pixels)
+    assert {tuple(p) for p in opaque.tolist()} <= set(PALETTE.values())  # nearest: classes are never blended
+    z = 9
+    assert pixel_at(client, raster_id, *geo_pixel(1024, 1024), z)[3] == 0  # NoData block is transparent
+    assert pixel_at(client, raster_id, *geo_pixel(100, 100), z)[3] == 255
+
+
+def test_low_zoom_gray_tile_through_external_overviews(client: TestClient, geo_uint16_large_nodata_tif: Path) -> None:
+    raster_id = upload_id(client, geo_uint16_large_nodata_tif)
+    assert _low_zoom_tile(client, raster_id)[..., 3].max() == 255
+    z = 9
+    assert pixel_at(client, raster_id, *geo_pixel(1024, 1024), z)[3] == 0
+    left, right = pixel_at(client, raster_id, *geo_pixel(100, 100), z), pixel_at(client, raster_id, *geo_pixel(1900, 100), z)
+    assert left[3] == 255 and right[3] == 255 and right[0] > left[0]  # the gradient survives the overview
+
+
+# TC-INT02 (review follow-up c): a global raster whose bounds are clipped to the Web Mercator limits
+def test_global_raster_tiles_are_fully_covered(client: TestClient, global_4326_tif: Path) -> None:
+    raster_id = upload_id(client, global_4326_tif)
+    assert meta(client, raster_id)["map"]["bounds"] == [-180.0, -85.051129, 180.0, 85.051129]
+    world = fetch(client, raster_id, 0, 0, 0).convert("RGBA")
+    assert world.size == (256, 256)
+    assert world.getextrema()[3] == (255, 255)  # every pixel of the world tile carries data, edges included
+    # Tiles on the clipped north and south edges of a deeper level are covered too, with no seam to the next tile.
+    north, south = fetch(client, raster_id, 2, 1, 0).convert("RGBA"), fetch(client, raster_id, 2, 2, 3).convert("RGBA")
+    assert north.getextrema()[3] == (255, 255) and south.getextrema()[3] == (255, 255)

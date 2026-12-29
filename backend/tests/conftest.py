@@ -339,3 +339,24 @@ def geo_gradient_uint16_tif(fixture_dir: Path) -> Path:
     """1024 x 256 uint16, value rises left to right from 1000 to 5000; used to compare neighbouring tiles."""
     data = np.tile(np.linspace(1000, 5000, 1024).astype(np.uint16), (256, 1))
     return _write(fixture_dir / "geo_gradient.tif", data[np.newaxis], **_geo_profile())
+
+
+# --- Large georeferenced fixtures: the upload builds an external .ovr, so low-zoom tiles read it (CR-04, INT-02) ---
+
+
+@pytest.fixture(scope="session")
+def geo_palette_large_nodata_tif(fixture_dir: Path) -> Path:
+    """Palette, 2048 x 2048, EPSG:4326, classes 0..3. NoData (255) fills rows/cols 512..1535."""
+    yy, xx = np.mgrid[0:2048, 0:2048]
+    data = (((xx // 64) + (yy // 64)) % 4).astype(np.uint8)
+    data[512:1536, 512:1536] = 255
+    return _write(fixture_dir / "geo_palette_large_nodata.tif", data[np.newaxis], photometric="PALETTE",
+                  colormap=PALETTE, nodata=255, **_geo_profile())
+
+
+@pytest.fixture(scope="session")
+def geo_uint16_large_nodata_tif(fixture_dir: Path) -> Path:
+    """1 band uint16, 2048 x 2048, EPSG:4326, values 1000..5000 left to right. NoData (0) fills rows/cols 512..1535."""
+    data = np.tile(np.linspace(1000, 5000, 2048).astype(np.uint16), (2048, 1))
+    data[512:1536, 512:1536] = 0
+    return _write(fixture_dir / "geo_uint16_large_nodata.tif", data[np.newaxis], nodata=0, **_geo_profile())

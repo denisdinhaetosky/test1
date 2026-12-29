@@ -96,6 +96,7 @@ def test_overview_failure_does_not_fail_the_upload(
     assert body["overviewsExternal"] is False
     assert body["overviews"] == []
     assert not (raster_dir(settings, body["id"]) / "original.tif.ovr").exists()
+    assert sha256(raster_dir(settings, body["id"]) / "original.tif") == sha256(striped_2048_tif)  # original untouched
     assert any("external overviews" in record.message for record in caplog.records)
     assert "no space left" not in response.text
 

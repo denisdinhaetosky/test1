@@ -184,3 +184,47 @@ def test_map_metadata_survives_reading_from_disk(client: TestClient, settings: S
     body = upload_ok(client, geotiff_utm_tif)
     on_disk = json.loads((settings.storage_dir / body["id"] / "metadata.json").read_text(encoding="utf-8"))
     assert on_disk == body
+
+
+# Review follow-up: only a missing or corrupt file is stored as REPROJECTION_FAILED; a transient failure is retried.
+def test_transient_read_failure_is_not_stored(client: TestClient, settings: Settings, geotiff_3857_tif: Path,
+                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    raster_id = upload_ok(client, geotiff_3857_tif)["id"]
+    path = strip_map_fields(settings, raster_id)
+
+    def locked(*args, **kwargs):
+        raise rasterio.errors.RasterioIOError("Too many open files")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("app.services.geo.rasterio.open", locked)
+        body = client.get(f"/api/rasters/{raster_id}").json()
+    assert body["mapDisplayable"] is False and body["mapReason"]["code"] == "REPROJECTION_FAILED"
+    assert "mapDisplayable" not in json.loads(path.read_text(encoding="utf-8"))  # nothing was stored
+
+    again = client.get(f"/api/rasters/{raster_id}").json()  # the file can be read again: computed and stored now
+    assert again["mapDisplayable"] is True and again["map"]["bounds"]
+    assert json.loads(path.read_text(encoding="utf-8"))["mapDisplayable"] is True
+
+
+def test_missing_original_is_stored_and_not_retried(client: TestClient, settings: Settings, geotiff_3857_tif: Path,
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    raster_id = upload_ok(client, geotiff_3857_tif)["id"]
+    path = strip_map_fields(settings, raster_id)
+    (settings.storage_dir / raster_id / "original.tif").unlink()
+    assert client.get(f"/api/rasters/{raster_id}").json()["mapReason"]["code"] == "REPROJECTION_FAILED"
+    assert json.loads(path.read_text(encoding="utf-8"))["mapDisplayable"] is False
+
+    monkeypatch.setattr("app.services.geo.rasterio.open", lambda *a, **k: pytest.fail("the file was read again"))
+    assert client.get(f"/api/rasters/{raster_id}").json()["mapReason"]["code"] == "REPROJECTION_FAILED"
+
+
+def test_corrupt_original_is_stored_and_not_retried(client: TestClient, settings: Settings, geotiff_3857_tif: Path,
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    raster_id = upload_ok(client, geotiff_3857_tif)["id"]
+    path = strip_map_fields(settings, raster_id)
+    (settings.storage_dir / raster_id / "original.tif").write_bytes(b"this is not a tiff at all" * 100)
+    assert client.get(f"/api/rasters/{raster_id}").json()["mapReason"]["code"] == "REPROJECTION_FAILED"
+    assert json.loads(path.read_text(encoding="utf-8"))["mapDisplayable"] is False
+
+    monkeypatch.setattr("app.services.geo.rasterio.open", lambda *a, **k: pytest.fail("the file was read again"))
+    assert client.get(f"/api/rasters/{raster_id}").json()["mapReason"]["code"] == "REPROJECTION_FAILED"

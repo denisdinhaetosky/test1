@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import rasterio
-from rasterio.errors import NotGeoreferencedWarning
+from rasterio.errors import NotGeoreferencedWarning, RasterioIOError
 from rasterio.warp import transform_bounds
 from rio_tiler.io import Reader
 
@@ -130,23 +130,36 @@ def _needs_map_info(metadata: dict[str, Any]) -> bool:
     return metadata.get("map") is not None and metadata["map"].get("renderVersion") != current
 
 
+def _is_permanent_read_failure(path: Path, error: Exception) -> bool:
+    """True when the original file can never be read: it is gone, or GDAL does not recognise its format.
+
+    Any other failure (a locked file, no free file handles) may pass, so it must not be stored.
+    """
+    if not path.is_file():
+        return True
+    return isinstance(error, RasterioIOError) and "supported file format" in str(error)
+
+
 def ensure_map_metadata(storage: Storage, metadata: dict[str, Any], settings: Settings) -> dict[str, Any]:
     """Fill in map fields of a raster uploaded before CR-04, or refresh them after a map render version bump.
 
     Reads only the header of the original file and saves the result so it is computed once.
-    A file that cannot be opened is stored as not displayable, so it is not retried on every request.
+    A file that is missing or corrupt is stored as not displayable, so it is not retried on every request.
+    Any other read failure is reported for this request only and is tried again on the next one.
     """
     if not _needs_map_info(metadata):
         return metadata
     raster_id = metadata["id"]
     original = storage.original_path(raster_id)
+    permanent = True
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", NotGeoreferencedWarning)
             with rasterio.open(original) as src:
                 info = compute_map_info(src, original, raster_id, metadata["render"]["version"], settings)
-    except Exception:
+    except Exception as error:
         logger.warning("Could not read raster %s to compute map metadata", raster_id, exc_info=True)
+        permanent = _is_permanent_read_failure(original, error)
         info = {
             "sourceBounds": None, "geographicBounds": None, "scales": [], "offsets": [], "maskFlags": [],
             "mapDisplayable": False,
@@ -155,6 +168,8 @@ def ensure_map_metadata(storage: Storage, metadata: dict[str, Any], settings: Se
         }
     updated = {**metadata, **info}
     updated.setdefault("overviewsExternal", original.with_name(original.name + ".ovr").is_file())
+    if not permanent:
+        return updated
     try:
         storage.save_metadata(raster_id, updated)
     except OSError:
