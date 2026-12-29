@@ -24,6 +24,7 @@ Bối cảnh: mỗi component hiện tự viết class nút (ví dụ hằng `BU
 3. Composable `frontend/src/composables/useToasts.ts` (provide/inject từ `MapView`, giống `layersKey`).
 4. Icon: import từng icon từ `lucide-vue-next`, `aria-hidden="true"` trên icon trang trí.
 5. Vitest cho `rovingFocus.ts` và `toasts.ts`.
+6. Cập nhật `frontend/CLAUDE.md`: tên và props chính của từng component, biến thể, cách dùng `useToasts`; bỏ các ghi chú "có từ FE-16".
 
 **Không làm:**
 - Dùng component trong màn hình thật (FE-17..FE-20).
@@ -44,6 +45,7 @@ Bối cảnh: mỗi component hiện tự viết class nút (ví dụ hằng `BU
 - [ ] AC2: `toasts`: thêm/cập nhật/đóng đúng; `info`/`success` tự tắt sau 5 s, tạm dừng khi hover/focus; `error`/`warning`/`progress` không tự tắt; quá 4 toast thì bỏ toast tự tắt cũ nhất.
 - [ ] AC3: Các component build được, có props/emit có kiểu, dùng token; không có class màu Tailwind mặc định (`gray-*`, `blue-*`) trong `components/ui/`.
 - [ ] AC4: Vitest và build pass.
+- [ ] AC5: `frontend/CLAUDE.md` mô tả đúng bộ component vừa làm.
 
 ## Test cases
 

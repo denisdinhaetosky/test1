@@ -31,7 +31,8 @@ Bối cảnh: CR-06 chỉ đổi frontend nhưng thay control (checkbox → togg
 7. Bundle: so kích thước chunk trước (commit đầu CR-06) và sau; xác nhận chunk legacy không chứa Inter/Lucide/MapLibre.
 8. README: mục Map Viewer (bố cục mới, theme sáng/tối và cách nhớ, kéo-thả 1 file, basemap picker), cập nhật ảnh chụp nếu README có, giới hạn đã biết (< 768 px không tối ưu, không kéo-thả đổi thứ tự layer, blur nếu đã tắt), nguồn ảnh xem trước basemap.
 9. Cập nhật spec CR-06 §12 (đánh dấu tiêu chí), `tasks/README.md` §7, các `PROGRESS.md`.
-10. Dọn dẹp: xoá mọi container, network, volume, image và bản sao do task tạo; kiểm tra cổng trống; không đụng container/image/tiến trình của người dùng.
+10. Tài liệu design system lâu dài `docs/design/design-system.md` (token cuối của 2 theme, component và biến thể, mẫu bố cục, quy tắc câu chữ, checklist truy cập) lấy từ code thực tế; `frontend/CLAUDE.md` trỏ sang tài liệu này thay vì spec CR-06, bỏ các ghi chú "có từ FE-xx".
+11. Dọn dẹp: xoá mọi container, network, volume, image và bản sao do task tạo; kiểm tra cổng trống; không đụng container/image/tiến trình của người dùng.
 
 **Không làm:**
 - Tính năng mới; sửa lỗi lớn (ghi lại, hỏi trước khi mở rộng phạm vi). Lỗi nhỏ trong phạm vi CR-06 thì sửa và ghi lại.
@@ -51,7 +52,7 @@ Bối cảnh: CR-06 chỉ đổi frontend nhưng thay control (checkbox → togg
 - [ ] AC3: Ảnh chụp khớp mockup, khác biệt có lý do; không control nào bị che ở các kích thước.
 - [ ] AC4: axe không có lỗi `serious`/`critical`; tương phản đạt; luồng chính dùng được chỉ bằng bàn phím.
 - [ ] AC5: Hiệu năng pan chấp nhận được (ghi số); bundle legacy không đổi thành phần.
-- [ ] AC6: README và tài liệu theo dõi cập nhật; 12 tiêu chí spec CR-06 §12 được đánh dấu kèm bằng chứng.
+- [ ] AC6: README và tài liệu theo dõi cập nhật; 12 tiêu chí spec CR-06 §12 được đánh dấu kèm bằng chứng; `docs/design/design-system.md` có và `frontend/CLAUDE.md` trỏ sang nó.
 - [ ] AC7: Dọn dẹp xong, cổng trống.
 
 ## Test cases
