@@ -11,7 +11,7 @@ from rasterio.windows import Window
 from app.errors import AppError
 from app.services.raster import RenderSpec
 from app.services.render import fit_size, read_data, to_png
-from app.services.storage import Storage, write_bytes_atomic
+from app.services.storage import Storage, cached_file
 
 
 def validate_tile_request(metadata: dict[str, Any], x: int, y: int, size: int) -> None:
@@ -62,8 +62,7 @@ def get_tile_path(storage: Storage, metadata: dict[str, Any], x: int, y: int, si
     validate_tile_request(metadata, x, y, size)
     raster_id = metadata["id"]
     path = storage.tile_path(raster_id, metadata["render"]["version"], x, y, size)
-    if path.is_file():
-        return path
-    png = render_tile_png(storage.original_path(raster_id), metadata, x, y, size)
-    write_bytes_atomic(path, png)
-    return path
+    cached = cached_file(path, lambda: render_tile_png(storage.original_path(raster_id), metadata, x, y, size))
+    if cached is None:  # cannot happen: render_tile_png always returns a PNG
+        raise RuntimeError("Tile render returned no data.")
+    return cached

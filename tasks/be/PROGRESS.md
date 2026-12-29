@@ -33,3 +33,4 @@ Lệnh test chung: `docker compose run --rm backend pytest -q`
 _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đây._
 - 2026-12-28 — CR-04 (Map Viewer): thêm BE-05..BE-08. Xem [tasks/README.md §7.3](../README.md#73-cr-04--map-viewer).
 - 2026-12-29 — INT-02 sửa hai lỗi của CR-04 (chi tiết ở INT-02): BE-07 đọc `nearest` khi zoom thấp hơn zoom gốc trên 5 mức với raster EPSG:3857 (trước đó `average` làm tile zoom thấp treo hàng phút); BE-06 chỉ lưu `REPROJECTION_FAILED` khi file thiếu hoặc hỏng.
+- 2026-12-29 — BE-04 và BE-07: sửa race khi nhiều request cùng một tile chưa cache trả 500 trên bind mount Windows (`cached_file`, `write_bytes_if_absent`). Chi tiết trong [integration/PROGRESS.md](../integration/PROGRESS.md).
