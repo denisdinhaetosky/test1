@@ -50,12 +50,12 @@ Chỉ xem các request tới bên thứ ba ở mức cần cho kịch bản; kh�
 
 ## Acceptance Criteria
 
-- [ ] AC1: Vitest, pytest, build pass.
-- [ ] AC2: K1–K10 đạt; K11 đúng như mô tả; mỗi kịch bản có kết quả và bằng chứng ngắn trong `PROGRESS.md`.
-- [ ] AC3: 10/10 tiêu chí §17.7 đạt.
-- [ ] AC4: MVP §10 (13/13) và Map Viewer §13 (16/16) vẫn đạt.
-- [ ] AC5: README cập nhật đúng mục; không viết lại cả file.
-- [ ] AC6: Dọn sạch tài nguyên do task tạo; cổng 18000/15173 trống; không đụng tài nguyên của người dùng.
+- [x] AC1: Vitest, pytest, build pass.
+- [x] AC2: K1–K10 đạt; K11 đúng như mô tả; mỗi kịch bản có kết quả và bằng chứng ngắn trong `PROGRESS.md`.
+- [x] AC3: 10/10 tiêu chí §17.7 đạt.
+- [x] AC4: MVP §10 (13/13) và Map Viewer §13 (16/16) vẫn đạt.
+- [x] AC5: README cập nhật đúng mục; không viết lại cả file.
+- [x] AC6: Dọn sạch tài nguyên do task tạo; cổng 18000/15173 trống; không đụng tài nguyên của người dùng.
 
 ## Test cases
 
@@ -76,4 +76,46 @@ Chỉ xem các request tới bên thứ ba ở mức cần cho kịch bản; kh�
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**2026-12-29.** Bản sao sạch: `git archive HEAD` (sau FE-14, commit `a36c6d7`) vào thư mục tạm ngoài repo; storage riêng trong bản sao (copy `storage/samples` từ repo, dataset nạp bằng API). Image demo build từ `Dockerfile` (target `demo`) và chạy bằng `docker run` ở cổng **18000** (không dùng `docker compose --profile demo` vì compose của repo gắn cổng 8000 của người dùng; cùng Dockerfile, cùng build arg). Không dùng cổng 8000/5173, không đụng container/image `test-*`.
+
+**AC1 (TC-INT03-01):** pytest **224 passed** (`docker run --rm` image backend, mount `backend/`); Vitest **195 passed** (20 file); `npm run build` (gồm `vue-tsc -b`) sạch. `git status` sạch sau khi chạy pytest.
+
+**AC2 (TC-INT03-02): K1–K11** bằng script `playwright-core` + Chrome thật (SwiftShader), cài ngoài repo (`%TEMP%`) và xoá sau khi xong. Như INT-02: phần cần đối tượng map (`getStyle`, `getCenter`, `isStyleLoaded`) chạy trên Vite dev của **cùng mã nguồn** (cổng 15173) proxy tới backend của bản demo, vì bản production không để lộ map; phần đo bằng DOM và mạng (K1, K5, K8, K9c, K10 và deep link) chạy thêm **trực tiếp trên bản demo** (13/13). K1–K10 đạt, K11 đúng mô tả; bằng chứng từng kịch bản ở bảng trong [PROGRESS.md](PROGRESS.md#kết-quả-kịch-bản-k1k11-int-03-2026-12-29).
+- K9c (`localStorage` ném lỗi khi truy cập) chỉ chạy được trên bản demo: Vite dev lỗi trước khi vào app, vì code devtools của `vue-router` (`getTimelineLayersStateFromStorage`, chỉ có ở bản dev) đọc `localStorage` không bọc `try`. Không liên quan tới app; bản production không có đoạn này.
+- Giả định MapLibre của FE-13: đúng. K1 (đổi 10 lần không chờ) không để lại style cũ, không lỗi console; không gặp lỗi sprite/glyph trước `style.load` làm tự chuyển nhầm.
+
+**AC3 (TC-INT03-03): 10/10 tiêu chí §17.7.**
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 1 | Đạt | Bản mặc định: 6 mục đúng thứ tự, mặc định Positron, không có "Nền cấu hình". Bản build với `VITE_BASEMAP_STYLE_URL=…/styles/liberty`: 7 mục, "Nền cấu hình" đứng đầu, được chọn mặc định, trang chỉ request style Liberty (không request Positron) |
+| 2 | Đạt | FE-14 và K1/K4/K7: overlay giữ thứ tự, ẩn/hiện, opacity; mọi layer nền dưới overlay; tâm và zoom không đổi |
+| 3 | Đạt | Attribution OpenFreeMap/OpenMapTiles/OpenStreetMap cho vector, "© OpenStreetMap contributors" cho OSM, rỗng cho "Không nền"; luôn không thu gọn (cả hai bản build) |
+| 4 | Đạt | K9a, K9b, K9c |
+| 5 | Đạt | K5 (lúc đổi và lúc mở trang), K6 |
+| 6 | Đạt | K1–K10 đạt, K11 đúng mô tả |
+| 7 | Đạt | K8: không có request OSM với z > 19 |
+| 8 | Đạt | `<label for>`, `ArrowUp` đổi nền, viền focus thấy rõ; dòng tải `role="status"` (luôn có trong DOM), banner `role="alert"`. Chưa kiểm bằng trình đọc màn hình thật |
+| 9 | Đạt | `git diff 0e75e34..HEAD -- backend docs Dockerfile compose.yaml` rỗng; xem AC4 |
+| 10 | Đạt | `basemaps.spec` (danh mục, hợp lệ, style, ghi nhớ, nhóm), `basemapSwitcher.spec`, `basemapStatus.spec` (reset), `basemapMessages.spec`, `useLayers.spec` (thêm lại overlay) |
+
+**AC4 (TC-INT03-04): chạy lại §10 và §13** trên bản demo (script mới viết cho CR-05; script INT-02 đã xoá): API **24/24**, UI legacy trên demo và UI map **12/12**.
+- §10 #1–#2: RGB không CRS và GeoTIFF upload được; file gốc giống hệt (sha256). #3: thumbnail đúng tỷ lệ, 0 request tile khi tải gallery. #4–#5: hover → đúng 1 request `size=128` cho tile (1,1), di chuyển trong tile không request thêm; popover 128 px. #6: View mở tab mới `/raster-viewer/rasters/{id}/tiles/1/1`, mọi tile ≤ 512 px. #7: raster 1000 × 700, tile (1,1) = 488 × 188, preview 128 × 49. #8: uint16 1 band NoData → `gray`. #9: file cache giữ nguyên (mtime), `If-None-Match` → 304. #10: `UNSUPPORTED_SIZE` 422, `TILE_OUT_OF_RANGE` 404, tham số không phải số 422, id không tồn tại 404, `.png` → `INVALID_FILE_TYPE`, TIFF hỏng → `INVALID_RASTER`, không có stack trace hay đường dẫn máy chủ, gallery không có mục hỏng. #11–#13: demo phục vụ bản build cùng origin; README; test tự động.
+- §13 #3: raster không CRS → tile bản đồ 422 `RASTER_NOT_MAP_DISPLAYABLE`. #4: vùng overlay của raster EPSG:3857 khớp `map.project()` của 4 góc bounds, lệch ≤ 2 px (đo bằng so ảnh chụp bật/tắt layer); `geographicBounds` khớp số đã biết. #5–#6: PNG 256 × 256; tile xa raster 200 trong suốt (334 byte). #7: z = 23 → 404; tile zoom 0 của raster 3857 mất 37 ms (bản sửa INT-02 còn đúng). #9: GeoJSON Point/Line/Polygon và Multi; CRS84 cũ được nhận; 5 file lỗi bị từ chối kèm mã. #10–#11: 3 layer, thêm trùng bị bỏ qua, thứ tự map = panel, Lên/Xuống giữ nhóm vector liền nhau, gỡ layer không xoá dataset, thêm lại được. #12: sau `docker restart` danh sách raster/vector và tile giữ nguyên. #13: 20 request đồng thời cùng một tile → 20 × 200 giống nhau, file cache hợp lệ, không file tạm; cache legacy và map-tiles là hai thư mục. #14: ID/z/x/y sai, `..%2F..` → 404/422, file lỗi. #15: mở trực tiếp và refresh `/`, `/raster-viewer` đúng trang.
+- Không chạy lại ở INT-03: upload 5 GB, hiệu năng đo (không đổi code backend), `regression pixel tile` và các test sâu của §13 #16 (nằm trong pytest 224).
+
+**AC5:** README cập nhật: mục Basemap viết lại (danh mục, cách chọn, ghi nhớ, tự chuyển "Không nền", lỗi tile, ghi công, quyền riêng tư, OSM chỉ demo, tự host), bảng biến môi trường (`VITE_BASEMAP_STYLE_URL`), giới hạn đã biết (K11, tải lại tile/GeoJSON, màu vector, OSM có thể chặn), rollback CR-05. Không viết lại cả file.
+
+**AC6 (TC-INT03-06): dọn dẹp:** xem mục "Dọn dẹp" ngay dưới.
+
+**Kiểm lại URL danh mục (scope mục 5):** 4 style OpenFreeMap và `tile.openstreetmap.org/0/0/0.png` trả HTTP 200 ngày 2026-12-29 (trước khi bắt đầu và lúc kết thúc).
+
+**Quan sát (không phải lỗi, không sửa):**
+- Khi không còn attribution (nền "Không nền"), MapLibre chỉ ẩn khung bằng class `maplibregl-attrib-empty` và để nguyên chữ cũ trong DOM; kiểm bằng chữ hiển thị chứ không phải `textContent`.
+- Script nghiệm thu lần đầu có lỗi của script (không phải của app): nhận dạng style theo `name` (4 style OpenFreeMap không có `name`), `getStyle()` trả `undefined` khi đang tải, hai `vector_mixed.geojson` cùng tên trong danh sách dataset do script API tải thêm một bản, nút "đã thêm" dùng `aria-disabled` nên cần `force`.
+- Màu vector trên Dark/OSM: màu đỏ nhìn rõ; 5 màu còn lại chưa xem.
+- Chưa kiểm tra: HiDPI; trình đọc màn hình thật; Chrome có cửa sổ (WebGL dùng SwiftShader); `docker compose --profile demo` (thay bằng `docker build` + `docker run` cùng Dockerfile, xem trên).
+
+### Dọn dẹp (TC-INT03-06)
+
+Đã xoá: container `claude-cr05-backend` (backend dev cổng 18000), `claude-int03-demo` và `claude-int03-demo-cfg`; image `claude-int03-demo` và `claude-int03-demo-cfg`; tiến trình Vite cổng 15173 (PID 2128, do task này chạy); bản sao sạch và thư mục `playwright-core` trong `%TEMP%`; các script tạm. Kiểm tra sau cùng: cổng 18000 và 15173 trống; `docker ps -a` chỉ còn `test-backend-1` và `test-frontend-1`; `docker images` chỉ còn `test-backend`, `test-frontend`, `test-demo`; không có network hay thư mục tạm của task. Không đụng tới container, image và tiến trình của người dùng (cổng 8000/5173). Cache build của Docker không bị xoá (dùng chung với người dùng). Dataset trong `storage/` của repo không bị thay đổi: bản demo dùng storage riêng trong bản sao sạch.

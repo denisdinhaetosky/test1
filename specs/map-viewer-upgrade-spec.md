@@ -507,16 +507,16 @@ Basemap raster được dựng thành style JSON trong code: một source `basem
 
 ### 17.7. Tiêu chí nghiệm thu CR-05
 
-- [ ] 1. Ô chọn liệt kê đúng danh mục §17.1 (có "Nền cấu hình" khi đặt `VITE_BASEMAP_STYLE_URL`); nền mặc định đúng.
-- [ ] 2. Đổi qua lại vector ↔ raster ↔ không nền: nền đổi; overlay giữ thứ tự, ẩn/hiện, opacity; basemap dưới cùng; camera giữ nguyên.
-- [ ] 3. Attribution đúng theo nền, luôn hiện đầy đủ.
-- [ ] 4. Lựa chọn được nhớ sau khi tải lại trang; id không hợp lệ hoặc `localStorage` bị chặn → nền mặc định.
-- [ ] 5. Lỗi style → tự chuyển "Không nền", overlay vẫn hiện, banner nêu tên, không ghi lựa chọn tự động; lỗi tile → chỉ banner.
-- [ ] 6. Kịch bản K1–K10 (§17.6) đạt; K11 đúng như mô tả.
-- [ ] 7. Basemap raster không request tile vượt `maxzoom`.
-- [ ] 8. Ô chọn có nhãn, dùng được bằng bàn phím; trạng thái tải và banner được trình đọc màn hình đọc (`role`).
-- [ ] 9. Backend, API và storage không đổi; nghiệm thu lại MVP §10 và Map Viewer §13 vẫn đạt.
-- [ ] 10. Test tự động cho danh mục (kiểm tra hợp lệ, dựng style, đọc/ghi lựa chọn), bộ điều khiển đổi nền và việc thêm lại overlay.
+- [x] 1. Ô chọn liệt kê đúng danh mục §17.1 (có "Nền cấu hình" khi đặt `VITE_BASEMAP_STYLE_URL`); nền mặc định đúng.
+- [x] 2. Đổi qua lại vector ↔ raster ↔ không nền: nền đổi; overlay giữ thứ tự, ẩn/hiện, opacity; basemap dưới cùng; camera giữ nguyên.
+- [x] 3. Attribution đúng theo nền, luôn hiện đầy đủ.
+- [x] 4. Lựa chọn được nhớ sau khi tải lại trang; id không hợp lệ hoặc `localStorage` bị chặn → nền mặc định.
+- [x] 5. Lỗi style → tự chuyển "Không nền", overlay vẫn hiện, banner nêu tên, không ghi lựa chọn tự động; lỗi tile → chỉ banner.
+- [x] 6. Kịch bản K1–K10 (§17.6) đạt; K11 đúng như mô tả.
+- [x] 7. Basemap raster không request tile vượt `maxzoom`.
+- [x] 8. Ô chọn có nhãn, dùng được bằng bàn phím; trạng thái tải và banner được trình đọc màn hình đọc (`role`).
+- [x] 9. Backend, API và storage không đổi; nghiệm thu lại MVP §10 và Map Viewer §13 vẫn đạt.
+- [x] 10. Test tự động cho danh mục (kiểm tra hợp lệ, dựng style, đọc/ghi lựa chọn), bộ điều khiển đổi nền và việc thêm lại overlay.
 
 ### 17.8. Quyết định đã chốt (29/12/2026)
 

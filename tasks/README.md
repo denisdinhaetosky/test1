@@ -51,7 +51,7 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 26 | [FE-14](fe/FE-14-basemap-picker-ui.md) | Ô chọn basemap, trạng thái tải, banner, attribution (CR-05) | fe | 75m | FE-11, FE-13 |
 | 27 | [INT-03](integration/INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | integration | 120m | FE-12..FE-14 |
 
-Tổng: ~2000 phút ≈ 33,3 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ). Backend làm trước để frontend dùng API thật, không cần mock. Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng: ~2000 phút ≈ 33,3 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ). Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -167,7 +167,7 @@ Tổng: ~2000 phút ≈ 33,3 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | CR-02 | 2026-12-28 | Giới hạn upload 750 MB (ghi chú trên UI, chặn ngay ở trình duyệt); nút View dạng button; click tile/ảnh preview để mở | FE-06 | Xong (FE-06) |
 | CR-03 | 2026-12-28 | Nhãn cảnh báo "Chỉ hiển thị band 1 / N band" cho raster `fallback-gray` | FE-07 | Xong (FE-07) |
 | CR-04 | 2026-12-28 | Map Viewer: trang chủ MapLibre + OpenFreeMap, tile XYZ bằng rio-tiler, GeoJSON, Layer Manager; legacy chuyển sang `/raster-viewer`; upload 5 GB có thanh tiến độ | SH-02, BE-05..BE-08, FE-08..FE-11, INT-02 | Xong (SH-02, BE-05..BE-08, FE-08 xong 2026-12-28; FE-09..FE-11, INT-02 xong 2026-12-29), đã nghiệm thu ở INT-02 |
-| CR-05 | 2026-12-29 | Đổi basemap trên giao diện: 4 nền vector OpenFreeMap, OSM raster, "Không nền", "Nền cấu hình" từ env; giữ overlay khi đổi; tự chuyển "Không nền" khi style lỗi; ghi nhớ lựa chọn | FE-12..FE-14, INT-03 | Chưa làm |
+| CR-05 | 2026-12-29 | Đổi basemap trên giao diện: 4 nền vector OpenFreeMap, OSM raster, "Không nền", "Nền cấu hình" từ env; giữ overlay khi đổi; tự chuyển "Không nền" khi style lỗi; ghi nhớ lựa chọn | FE-12..FE-14, INT-03 | Xong (FE-12..FE-14, INT-03 xong 2026-12-29), đã nghiệm thu ở INT-03 |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 

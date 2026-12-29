@@ -32,6 +32,7 @@ Hai loại tile độc lập, có cache riêng:
 3. **Layer:** layer mới nằm trên cùng; Lên/Xuống đổi thứ tự vẽ giữa raster và vector, bản đồ nền luôn ở dưới. Gỡ layer không xóa dataset. Layer chỉ tồn tại trong phiên: tải lại trang thì danh sách layer trống.
 4. **Tile bản đồ:** rio-tiler chỉ đọc và reproject vùng của tile; màu lấy từ cùng quy tắc render và stretch P2–P98 của thumbnail, nên tile liền nhau không lệch màu và khớp với Raster Viewer. Vùng ngoài raster, NoData và alpha trong suốt. URL tile có `?v=r{render.version}-m{MAP_RENDER_VERSION}`: đúng version thì trình duyệt cache `immutable`.
 5. **Overview ngoài:** raster chưa có overview và cạnh dài hơn 1024 px được tạo `original.tif.ovr` khi upload (file gốc không đổi), để tile zoom thấp không phải đọc cả file.
+6. **Bản đồ nền:** ô "Bản đồ nền" ở cuối mục Layer đổi giữa basemap vector, raster và "Không nền" mà không mất layer (xem mục Basemap).
 
 ### Raster Viewer
 1. **Upload:** backend lưu file gốc, đọc metadata, tạo thumbnail (cạnh dài nhất 512 px) và tính thang giá trị hiển thị (stretch P2–P98 từng band).
@@ -79,7 +80,7 @@ docker compose --profile demo up --build demo
 
 Mở http://localhost:8000 (Map Viewer; Raster Viewer ở http://localhost:8000/raster-viewer). Container có healthcheck gọi `GET /api/health`; kiểm tra bằng `docker compose --profile demo ps` (trạng thái `healthy`).
 
-Basemap cố định lúc build (xem mục Basemap): muốn đổi, đặt biến `VITE_BASEMAP_STYLE_URL` rồi build lại (`VITE_BASEMAP_STYLE_URL=https://… docker compose --profile demo up --build demo`).
+Danh mục basemap có sẵn trong giao diện (xem mục Basemap). Muốn thêm một nền cấu hình riêng (và làm nó mặc định), đặt biến `VITE_BASEMAP_STYLE_URL` rồi build lại (`VITE_BASEMAP_STYLE_URL=https://… docker compose --profile demo up --build demo`).
 
 Dừng demo: `docker compose --profile demo down`. Dữ liệu nằm trong `./storage` nên vẫn còn khi dừng hoặc khởi động lại container.
 
@@ -154,7 +155,7 @@ Giao diện được kiểm tra thủ công theo checklist trong từng task ở
 | `MAX_VECTOR_BYTES` | `52428800` (50 MB) | Dung lượng GeoJSON tối đa |
 | `MAX_VECTOR_FEATURES` | `100000` | Số feature tối đa của một GeoJSON |
 | `MAX_VECTOR_POSITIONS` | `1000000` | Số tọa độ tối đa của một GeoJSON |
-| `VITE_BASEMAP_STYLE_URL` | OpenFreeMap Positron | **Lúc build frontend** (không phải lúc chạy): URL style MapLibre của basemap. Đổi thì build lại. Với Docker demo là build arg cùng tên |
+| `VITE_BASEMAP_STYLE_URL` | trống | **Lúc build frontend** (không phải lúc chạy): URL style MapLibre của mục "Nền cấu hình". Có giá trị thì mục này đứng đầu danh sách và là nền mặc định; trống thì mặc định là OpenFreeMap Positron. Đổi thì build lại. Với Docker demo là build arg cùng tên |
 | `FRONTEND_DIST_DIR` | trống | Thư mục bản build frontend. Có giá trị (và có `index.html`) thì FastAPI phục vụ frontend. Image demo đã đặt sẵn |
 
 Trang detail hiển thị ở tỷ lệ 1:1 chỉ khi `TILE_SIZE` có trong `TILE_OUTPUT_SIZES` (mặc định 512). Nếu đặt `TILE_SIZE` lớn hơn kích thước tile lớn nhất, mỗi tile bị thu nhỏ và mất chi tiết, dù vị trí các tile vẫn khớp nhau.
@@ -182,7 +183,23 @@ Bounds WGS84 đã biết (tính độc lập bằng `rasterio.warp.transform_bou
 
 ## Basemap
 
-Basemap là OpenFreeMap Positron, tải **trực tiếp từ trình duyệt** tới `tiles.openfreemap.org`, nên cần internet. Bên thứ ba (OpenFreeMap) thấy vùng bản đồ đang xem và địa chỉ IP của người dùng. Vì vậy, với cấu hình mặc định, không dùng dữ liệu nhạy cảm; cần thì đổi sang nguồn tự quản qua `VITE_BASEMAP_STYLE_URL` (lúc build). Thông tin ghi công (OpenFreeMap, OpenMapTiles, OpenStreetMap) luôn hiển thị trên bản đồ.
+Người dùng chọn bản đồ nền ở ô **Bản đồ nền** (cuối mục Layer, trong sidebar). Đổi nền không làm mất layer: thứ tự, ẩn/hiện và độ đục được giữ, bản đồ nền luôn nằm dưới mọi layer, và vị trí bản đồ không đổi. Ô chọn và upload vẫn dùng được trong lúc nền đang tải.
+
+| Nền | Loại | Nguồn |
+|---|---|---|
+| Nền cấu hình | vector | `VITE_BASEMAP_STYLE_URL`. Chỉ có khi biến này được đặt; khi đó là nền mặc định |
+| Positron (sáng) | vector | OpenFreeMap. Mặc định khi không đặt biến |
+| Liberty, Bright, Dark (tối) | vector | OpenFreeMap |
+| OpenStreetMap | raster | `tile.openstreetmap.org`, 256 px, tối đa zoom 19 (zoom sâu hơn thì phóng tile có sẵn, không request thêm) |
+| Không nền | — | Nền xám `#f3f4f6`, không request ra ngoài |
+
+- **Ghi nhớ:** lựa chọn được lưu trong `localStorage` của trình duyệt (key `mapViewer.basemap`) và khôi phục khi tải lại trang. Id không còn trong danh mục hoặc `localStorage` bị chặn thì dùng nền mặc định, không báo lỗi. Hai tab không đồng bộ với nhau: tab chọn sau cùng thắng khi tải lại.
+- **Style không tải được** (lỗi hoặc quá 15 giây, kể cả lúc mở trang): bản đồ tự chuyển sang "Không nền" để layer vẫn hiện, và có thông báo nêu tên nền lỗi. Lựa chọn tự động này không được lưu, nên lần tải trang sau thử lại nền người dùng đã chọn. Không tự quay về nền trước đó.
+- **Tile nền lỗi** (mất mạng, bị chặn): giữ nguyên nền, chỉ hiện thông báo "Kiểm tra kết nối mạng".
+- **Ghi công** (OpenFreeMap, OpenMapTiles, OpenStreetMap) luôn hiển thị đầy đủ, đổi theo nền đang chọn.
+- Danh mục cố định trong `frontend/src/lib/basemaps.ts`; người dùng không nhập được URL nền tuỳ ý. Không đưa vào Esri World Imagery và EOX Sentinel-2 vì dùng thương mại cần license trả phí.
+
+**Quyền riêng tư và điều khoản.** Mọi nền công khai được tải **trực tiếp từ trình duyệt** tới nhà cung cấp (`tiles.openfreemap.org`, `tile.openstreetmap.org`), nên cần internet, và bên thứ ba thấy vùng bản đồ đang xem và địa chỉ IP của người dùng. Không dùng dữ liệu nhạy cảm với các nền công khai. OpenStreetMap Standard chỉ dùng cho demo: chính sách tile của OSM cho phép xem tương tác từ trình duyệt nhưng cấm prefetch/offline, không có SLA và có thể chặn không báo trước. Khi triển khai cho khách hàng, tự host style và tile rồi đặt `VITE_BASEMAP_STYLE_URL`. Lưu ý: mục "Nền cấu hình" chỉ thêm một nền và làm nó mặc định; các nền công khai khác vẫn nằm trong danh sách và người dùng vẫn chọn được.
 
 ## Giới hạn đã biết
 
@@ -204,6 +221,10 @@ Basemap là OpenFreeMap Positron, tải **trực tiếp từ trình duyệt** t�
 - Overlay vẽ trên toàn bộ basemap, kể cả nhãn, nên raster đục che nhãn.
 - Hủy upload ở giai đoạn "Đang xử lý" chỉ ngắt phía trình duyệt: server có thể xử lý xong và dataset vẫn xuất hiện (danh sách được làm mới một lần lúc hủy, nên có thể phải tải lại trang để thấy).
 - Layer không được lưu: tải lại trang thì map chỉ còn basemap.
+- Hai tab trình duyệt chọn hai nền khác nhau: không đồng bộ, tab ghi sau thắng khi tải lại (CR-05, kịch bản K11).
+- Đổi nền tải lại tile và GeoJSON của các layer (style mới thay style cũ). Tile bản đồ có `immutable` nên thường lấy từ cache trình duyệt; GeoJSON lớn được tải lại.
+- Bảng màu vector chỉ có 6 màu cố định, không đổi theo nền. Đã xem màu đỏ (màu đầu bảng) trên Dark và OpenStreetMap: nhìn rõ; 5 màu còn lại chưa xem trên hai nền này.
+- OpenStreetMap có thể chậm hoặc chặn tile không báo trước; khi đó chỉ nền lỗi, layer không bị ảnh hưởng.
 - Legacy có thể chậm hơn khi map đang tải nhiều tile.
 - Một raster đã ở EPSG:3857 được đọc bằng `nearest` khi zoom thấp hơn zoom gốc trên 5 mức (xem mục hiệu năng); raster ở CRS khác không bị ảnh hưởng.
 - Chưa kiểm tra trên màn hình HiDPI, và chưa kiểm tra trình đọc màn hình thật.
@@ -236,5 +257,6 @@ Kích thước image Docker: backend dev 542 MB → 604 MB (+62 MB) sau khi thê
 - Dừng demo: `docker compose --profile demo down`.
 - Reset toàn bộ dữ liệu: dừng ứng dụng rồi xoá thư mục `storage/`.
 - Chỉ xoá cache tile: xoá thư mục `storage/{id}/cache/` (hoặc riêng `cache/tiles/`, `cache/map-tiles/`). Cache được tạo lại khi cần; file gốc không bị ảnh hưởng.
+- Quay về bản trước đổi basemap (CR-05): `git revert` các commit `FE-12`..`INT-03` (CR-05 chỉ đổi frontend, backend và `storage/` không đổi); khi đó chỉ còn một nền cố định, đổi qua `VITE_BASEMAP_STYLE_URL`. Key `mapViewer.basemap` trong `localStorage` của trình duyệt bị bỏ qua, không cần dọn.
 - Quay về bản trước Map Viewer (CR-04): `git checkout 29de76a` (commit cuối trước CR-04). Dữ liệu trong `storage/` vẫn dùng được với Raster Viewer cũ (các field metadata mới bị bỏ qua). Nếu muốn dọn dấu vết của CR-04: xóa `storage/vectors/`, `storage/*/cache/map-tiles/` và các file `storage/*/original.tif.ovr`.
 - Khi đổi quy tắc render trong code, tăng `RENDER_VERSION` (`backend/app/services/render.py`); cache cũ sẽ không còn được dùng, xem [tasks/README.md §3.1](tasks/README.md#31-render-version-trong-cache).

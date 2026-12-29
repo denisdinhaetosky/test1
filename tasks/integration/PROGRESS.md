@@ -6,13 +6,13 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 |---|---|---|---|---|---|
 | 11 | [x] | [INT-01](INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | 45m | SH-01, BE-01..04, FE-01..05 |
 | 23 | [x] | [INT-02](INT-02-map-viewer-regression-readme-acceptance.md) | Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04) | 120m | SH-02, BE-05..08, FE-08..11 |
-| 27 | [ ] | [INT-03](INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | 120m | FE-12..14 |
+| 27 | [x] | [INT-03](INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | 120m | FE-12..14 |
 
 ## Checklist
 
 - [x] **INT-01** — Serve build, Docker demo, README, nghiệm thu
 - [x] **INT-02** — Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04)
-- [ ] **INT-03** — Kịch bản đổi basemap, README, nghiệm thu lại (CR-05)
+- [x] **INT-03** — Kịch bản đổi basemap, README, nghiệm thu lại (CR-05)
 
 ## Nghiệm thu cuối (§10 của spec)
 
@@ -57,32 +57,32 @@ Chạy trên bản demo Docker trong INT-02. Đánh dấu khi đạt:
 
 Chạy trên bản demo Docker trong INT-03. Đánh dấu khi đạt:
 
-- [ ] 1. Ô chọn đúng danh mục §17.1 (có "Nền cấu hình" khi đặt `VITE_BASEMAP_STYLE_URL`); nền mặc định đúng.
-- [ ] 2. Đổi vector ↔ raster ↔ không nền: overlay giữ thứ tự, ẩn/hiện, opacity; basemap dưới cùng; camera giữ nguyên.
-- [ ] 3. Attribution đúng theo nền, luôn hiện đầy đủ.
-- [ ] 4. Lựa chọn được nhớ sau khi tải lại; id lạ hoặc `localStorage` bị chặn → nền mặc định.
-- [ ] 5. Lỗi style → tự chuyển "Không nền", overlay vẫn hiện, banner nêu tên, không ghi lựa chọn tự động; lỗi tile → chỉ banner.
-- [ ] 6. Kịch bản K1–K10 (§17.6) đạt; K11 đúng như mô tả.
-- [ ] 7. Basemap raster không request tile vượt `maxzoom`.
-- [ ] 8. Ô chọn có nhãn, dùng được bằng bàn phím; trạng thái tải và banner có `role`.
-- [ ] 9. Backend, API, storage không đổi; MVP §10 và Map Viewer §13 vẫn đạt.
-- [ ] 10. Test tự động cho danh mục, bộ điều khiển đổi nền, thêm lại overlay.
+- [x] 1. Ô chọn đúng danh mục §17.1 (có "Nền cấu hình" khi đặt `VITE_BASEMAP_STYLE_URL`); nền mặc định đúng.
+- [x] 2. Đổi vector ↔ raster ↔ không nền: overlay giữ thứ tự, ẩn/hiện, opacity; basemap dưới cùng; camera giữ nguyên.
+- [x] 3. Attribution đúng theo nền, luôn hiện đầy đủ.
+- [x] 4. Lựa chọn được nhớ sau khi tải lại; id lạ hoặc `localStorage` bị chặn → nền mặc định.
+- [x] 5. Lỗi style → tự chuyển "Không nền", overlay vẫn hiện, banner nêu tên, không ghi lựa chọn tự động; lỗi tile → chỉ banner.
+- [x] 6. Kịch bản K1–K10 (§17.6) đạt; K11 đúng như mô tả.
+- [x] 7. Basemap raster không request tile vượt `maxzoom`.
+- [x] 8. Ô chọn có nhãn, dùng được bằng bàn phím; trạng thái tải và banner có `role`.
+- [x] 9. Backend, API, storage không đổi; MVP §10 và Map Viewer §13 vẫn đạt.
+- [x] 10. Test tự động cho danh mục, bộ điều khiển đổi nền, thêm lại overlay.
 
-### Kết quả kịch bản K1–K11 (điền trong INT-03)
+### Kết quả kịch bản K1–K11 (INT-03, 2026-12-29)
 
 | # | Kịch bản | Kết quả (được / không được / không làm) | Bằng chứng |
 |---|---|---|---|
-| K1 | Đổi nền liên tục | | |
-| K2 | Đổi nền khi đang upload | | |
-| K3 | Upload xong lúc style đang đổi | | |
-| K4 | Sửa layer trong lúc đổi nền | | |
-| K5 | Style lỗi (lúc đổi, lúc mở trang) | | |
-| K6 | Lỗi tile | | |
-| K7 | Camera khi đổi nền | | |
-| K8 | OSM zoom 20–22 | | |
-| K9 | Tải lại, id lạ, `localStorage` bị chặn | | |
-| K10 | Chuyển trang legacy khi đang đổi | | |
-| K11 | Hai tab | | |
+| K1 | Đổi nền liên tục | Được | 10 lần `selectOption` không chờ rồi 8 lần `ArrowUp`: chỉ nền cuối hiển thị (dấu vân tay danh sách layer của nền trùng với lần tải riêng), 6 style-layer overlay đủ và đúng thứ tự, không banner, không lỗi console. Trên bản demo production: overlay được request lại sau lần đổi cuối |
+| K2 | Đổi nền khi đang upload | Được | Upload GeoTIFF 16,7 MB (giới hạn băng thông 2 MB/s), đổi nền ở 7% và ở giai đoạn "Đang xử lý": upload hoàn tất, layer mới lên map, nền cuối đúng |
+| K3 | Upload xong lúc style đang đổi | Được | Làm chậm style 4 s; upload GeoJSON xong khi style còn đang tải: layer xuất hiện sau `style.load`, camera ở vùng dataset mới (zoom 4,6) |
+| K4 | Sửa layer trong lúc đổi nền | Được | Trong lúc style tải: ẩn vector, opacity 30%, Lên/Xuống, gỡ một raster: sau khi tải xong thứ tự, `visibility`, `raster-opacity` trên map khớp panel; layer đã gỡ không quay lại, không trùng |
+| K5 | Style lỗi (lúc đổi, lúc mở trang) | Được | Chặn style lúc đổi (Liberty) và lúc mở trang (Bright): tự chuyển "Không nền", banner nêu tên, overlay còn, `localStorage` vẫn giữ nền đã chọn; bỏ chặn rồi tải lại: nền đó được khôi phục |
+| K6 | Lỗi tile | Được | Chặn tile OpenFreeMap (`/planet`), chọn Bright: banner "Kiểm tra kết nối mạng", ô chọn vẫn Bright, overlay và panel không báo lỗi |
+| K7 | Camera khi đổi nền | Được | `flyTo` đang chạy rồi đổi nền: tới đúng đích (100, 10; zoom 6). `panBy` rồi đổi nền: tâm và zoom giống hệt, không nhảy về giá trị của style |
+| K8 | OSM zoom 20–22 | Được | Dev: zoom 20, 21, 22 với OSM: chỉ có request z = 19, nền vẫn nạp. Demo (zoom bằng bàn phím tới tối đa): cao nhất z = 19. Lần chạy demo đi qua mọi mức zoom nên gửi 262 request tới `tile.openstreetmap.org`; không chạy lại vì chính sách OSM |
+| K9 | Tải lại, id lạ, `localStorage` bị chặn | Được | Nền OSM được khôi phục sau khi tải lại; id `abc` → Positron, không lỗi; `localStorage` ném lỗi khi truy cập (chạy trên bản demo production) → Positron, đổi nền vẫn được, không lỗi console |
+| K10 | Chuyển trang legacy khi đang đổi | Được | Đổi nền (style chậm 3 s) rồi sang `/raster-viewer` và đợi 17 s (quá timeout 15 s): không lỗi console hay page error; quay lại: một map, ô chọn có, không banner. Chạy cả trên dev và demo |
+| K11 | Hai tab | Đúng mô tả (giới hạn) | Hai trang cùng context chọn Dark và OSM; sau khi tải lại cả hai đều là OSM (trang ghi sau thắng, không đồng bộ). Ghi trong README |
 
 ## Ghi chú
 
@@ -111,3 +111,6 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
   - Ghi chú: popover preview của gallery legacy nằm sát bên phải tile đang hover nên che các tile bên phải trên thumbnail nhỏ; chuột đi chéo vào popover thì preview giữ tile cũ. Đây là thiết kế đã chốt ở FE-03 (không phải lỗi mới), chưa sửa.
   - Chưa kiểm tra: HiDPI, trình đọc màn hình thật, Chrome có cửa sổ.
 - 2026-12-29 — CR-05 (đổi basemap): thêm INT-03, checklist §17.7 và bảng kết quả K1–K11. Xem [tasks/README.md §7.4](../README.md#74-cr-05--đổi-basemap).
+- 2026-12-29 — INT-03 xong: **10/10 tiêu chí §17.7 đạt**; K1–K10 đạt, K11 đúng mô tả; MVP §10 (13/13) và Map Viewer §13 (16/16) vẫn đạt. pytest 224, Vitest 195, build sạch. Bản demo Docker của bản sao sạch (`git archive HEAD`), cổng 18000; thêm một bản build có `VITE_BASEMAP_STYLE_URL`. Chi tiết trong [INT-03](INT-03-basemap-switch-stress-acceptance.md).
+  - Không tìm thấy lỗi trong CR-05 ở INT-03. Hai giả định MapLibre của FE-13 đều đúng: sự kiện `style.load` của style đã bị thay không làm bật `ready` sớm (K1, không lỗi console); lỗi sprite/glyph không gây tự chuyển nhầm (không gặp ở bất kỳ kịch bản nào).
+  - Chưa kiểm tra: HiDPI, trình đọc màn hình thật, Chrome có cửa sổ; bảng màu vector trên Dark/OSM chỉ xem màu đỏ (màu đầu bảng).
