@@ -53,8 +53,8 @@ function onUploadCanceled(): void {
         <MapUploadPanel @started="uploadNotice = ''" @uploaded="onUploaded" @canceled="onUploadCanceled" />
         <p v-if="uploadNotice" role="status" class="mt-2 text-sm text-gray-700">{{ uploadNotice }}</p>
       </section>
-      <DatasetList ref="datasets" />
       <LayerPanel />
+      <DatasetList ref="datasets" />
     </aside>
 
     <main class="relative flex-1">
