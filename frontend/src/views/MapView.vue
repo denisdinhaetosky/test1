@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { provide, ref } from 'vue'
+import BasemapPicker from '../components/BasemapPicker.vue'
 import DatasetList from '../components/DatasetList.vue'
 import LayerPanel from '../components/LayerPanel.vue'
 import MapUploadPanel, { type UploadedDataset } from '../components/MapUploadPanel.vue'
 import { layersKey } from '../composables/layersKey'
 import { useLayers } from '../composables/useLayers'
 import { useMapLibre } from '../composables/useMapLibre'
+import { basemapErrorMessage } from '../lib/basemapMessages'
 import { layerIdOf } from '../lib/layerStack'
 import { UPLOADED_AND_ADDED_MESSAGE, uploadedNotDisplayableMessage } from '../lib/mapReasonMessages'
 
 const mapContainer = ref<HTMLElement | null>(null)
-const { map, ready, basemapError } = useMapLibre(mapContainer)
+const { map, ready, catalog, basemapId, basemapLoading, basemapError, setBasemap } = useMapLibre(mapContainer)
 const layersApi = useLayers(map, ready)
 provide(layersKey, layersApi)
 
@@ -53,7 +55,9 @@ function onUploadCanceled(): void {
         <MapUploadPanel @started="uploadNotice = ''" @uploaded="onUploaded" @canceled="onUploadCanceled" />
         <p v-if="uploadNotice" role="status" class="mt-2 text-sm text-gray-700">{{ uploadNotice }}</p>
       </section>
-      <LayerPanel />
+      <LayerPanel>
+        <BasemapPicker :catalog="catalog" :selected-id="basemapId" :loading="basemapLoading" @select="setBasemap" />
+      </LayerPanel>
       <DatasetList ref="datasets" />
     </aside>
 
@@ -67,7 +71,7 @@ function onUploadCanceled(): void {
         role="alert"
         class="absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded bg-red-50 px-3 py-2 text-sm text-red-700 shadow"
       >
-        Không tải được bản đồ nền. Kiểm tra kết nối mạng.
+        {{ basemapErrorMessage(basemapError) }}
       </p>
     </main>
   </div>

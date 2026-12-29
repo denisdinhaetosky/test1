@@ -24,13 +24,14 @@ export type AddResult = 'added' | 'existed' | 'not-displayable'
 
 /**
  * Layer state (panel order, visibility, opacity) and its synchronisation with the map.
- * The state changes at once; map calls wait until the style is loaded (`ready`).
+ * The state changes at once; map calls wait until the style is loaded (`ready`). Every time `ready` turns true
+ * again (a new basemap style replaced the old one together with all overlays) the whole state is added back.
  * Layers are never persisted: a reload starts with an empty list.
  */
 export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolean>) {
   const layers = ref<LogicalLayer[]>([])
-  // Definitions added before the map was ready; their sources are created on the first flush.
-  let pending: LayerDefinition[] = []
+  // Definition of every layer in the list (by layer id), kept to add the overlays again after a basemap change.
+  const definitions = new Map<string, LayerDefinition>()
   let listening: MapLibreMap | null = null
   const health = createSourceHealth()
   let recheck: ReturnType<typeof setTimeout> | undefined
@@ -52,20 +53,19 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     return layers.value.find((l) => l.id === id)
   }
 
+  /** Brings the map in line with the state: adds missing overlays, applies visibility and opacity, then the order. */
   function flush(): void {
     const instance = liveMap()
     if (!instance) return
     listen(instance)
-    for (const definition of pending) {
+    for (const layer of layers.value) {
+      const definition = definitions.get(layer.id)
+      if (!definition) continue
       addToMap(instance, definition)
-      // Visibility and opacity may have changed while the map was not ready; the definition has the defaults.
-      const layer = find(definition.layer.id)
-      if (layer) {
-        applyVisibility(instance, layer)
-        applyOpacity(instance, layer)
-      }
+      // The definition has the defaults; visibility and opacity may have changed since.
+      applyVisibility(instance, layer)
+      applyOpacity(instance, layer)
     }
-    pending = []
     applyOrder(instance, layers.value)
   }
 
@@ -93,7 +93,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     const result = addLayer(layers.value, definition.layer)
     if (result.existed) return 'existed'
     layers.value = result.layers
-    pending.push(definition)
+    definitions.set(definition.layer.id, definition)
     flush()
     return 'added'
   }
@@ -113,7 +113,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     const layer = find(id)
     if (!layer) return
     layers.value = removeLayer(layers.value, id)
-    pending = pending.filter((d) => d.layer.id !== id)
+    definitions.delete(id)
     health.forget(layer.sourceId)
     checkRecovery()
     const instance = liveMap()
@@ -140,15 +140,21 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     if (layer && instance) applyOpacity(instance, layer)
   }
 
+  /** The camera does not depend on the style, so this runs while a basemap is still loading. */
   function zoomTo(id: string): void {
     const layer = find(id)
-    const instance = liveMap()
+    const instance = map.value
     if (layer && instance) zoomToLayer(instance, layer)
   }
 
-  watch(ready, (isReady) => {
-    if (isReady) flush()
-  })
+  // Synchronous: the overlays must be back in the same tick as the new style, also when the style changed twice quickly.
+  watch(
+    ready,
+    (isReady) => {
+      if (isReady) flush()
+    },
+    { flush: 'sync' },
+  )
 
   return {
     layers,

@@ -75,3 +75,38 @@ describe('createBasemapStatus', () => {
     expect(states).toEqual([true])
   })
 })
+
+describe('createBasemapStatus reset (CR-05)', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('hides the banner, and an old error does not come back when a tile loads (TC-FE13-09)', () => {
+    const { status, states, shown } = setup()
+    status.onError('openmaptiles')
+    expect(shown()).toBe(true)
+    status.reset()
+    expect(shown()).toBe(false)
+    const count = states.length
+    status.onTileLoaded('openmaptiles')
+    vi.advanceTimersByTime(RECOVERY_QUIET_MS * 3)
+    expect(states).toHaveLength(count)
+    // The load event of the new style no longer waits for the old failure.
+    status.onLoad()
+    expect(shown()).toBe(false)
+  })
+
+  it('shows a new error after a reset', () => {
+    const { status, shown } = setup()
+    status.onError('openmaptiles')
+    status.reset()
+    status.onError('basemap-raster')
+    expect(shown()).toBe(true)
+  })
+
+  it('does nothing after dispose', () => {
+    const { status, states } = setup()
+    status.dispose()
+    status.reset()
+    expect(states).toEqual([])
+  })
+})

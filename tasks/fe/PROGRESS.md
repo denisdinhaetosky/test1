@@ -15,8 +15,11 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 20 | [x] | [FE-09](FE-09-upload-progress-raster-vector.md) | Upload raster + GeoJSON có thanh tiến độ và Hủy (CR-04) | 90m | FE-08, BE-05, BE-08 |
 | 21 | [x] | [FE-10](FE-10-layer-state-maplibre-sync.md) | Layer state + đồng bộ MapLibre cho raster và vector (CR-04) | 150m | FE-08, BE-06, BE-07, BE-08 |
 | 22 | [x] | [FE-11](FE-11-layer-panel-datasets.md) | Panel dataset đã lưu + Layer Manager (CR-04) | 90m | FE-09, FE-10 |
+| 24 | [x] | [FE-12](FE-12-basemap-catalog.md) | Danh mục basemap, dựng style, ghi nhớ lựa chọn (CR-05) | 60m | FE-08 |
+| 25 | [x] | [FE-13](FE-13-basemap-switch-mechanism.md) | Cơ chế đổi basemap, giữ overlay, xử lý lỗi (CR-05) | 150m | FE-10, FE-12 |
+| 26 | [x] | [FE-14](FE-14-basemap-picker-ui.md) | Ô chọn basemap, trạng thái tải, banner, attribution (CR-05) | 75m | FE-11, FE-13 |
 
-Tổng nhóm: ~725 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405).
+Tổng nhóm: ~1010 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285).
 
 ## Checklist
 
@@ -31,6 +34,9 @@ Tổng nhóm: ~725 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405).
 - [x] **FE-09** — Upload raster + GeoJSON có thanh tiến độ và Hủy (CR-04)
 - [x] **FE-10** — Layer state + đồng bộ MapLibre cho raster và vector (CR-04)
 - [x] **FE-11** — Panel dataset đã lưu + Layer Manager (CR-04)
+- [x] **FE-12** — Danh mục basemap, dựng style, ghi nhớ lựa chọn (CR-05)
+- [x] **FE-13** — Cơ chế đổi basemap, giữ overlay, xử lý lỗi (CR-05)
+- [x] **FE-14** — Ô chọn basemap, trạng thái tải, banner, attribution (CR-05)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -45,3 +51,7 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-28 — CR-03 / FE-07 xong: nhãn cảnh báo cho raster `fallback-gray`; Vitest 71, build pass, kiểm tra bằng Chrome headless (xem FE-07).
 - 2026-12-28 — CR-04 (Map Viewer): thêm FE-08..FE-11. Xem [tasks/README.md §7.3](../README.md#73-cr-04--map-viewer).
 - 2026-12-29 — FE-11 xong: panel dataset đã lưu + Layer Manager; Vitest 161, build sạch, Chrome thật 46/47 (mục còn lại là lỗi đếm của script, đã kiểm lại). Không có link từ Map Viewer sang legacy theo từng dataset (xem FE-11). Chi tiết trong [FE-11](FE-11-layer-panel-datasets.md).
+- 2026-12-29 — CR-05 (đổi basemap): thêm FE-12..FE-14. Xem [tasks/README.md §7.4](../README.md#74-cr-05--đổi-basemap).
+- 2026-12-29 — FE-12 xong: danh mục basemap (`basemaps.ts`), dựng style, ghi nhớ lựa chọn; Vitest 173, build sạch. Chi tiết trong [FE-12](FE-12-basemap-catalog.md).
+- 2026-12-29 — FE-13 xong (phần tự động): `basemapSwitcher.ts`, `ready` theo `style.load`, `useLayers` thêm lại overlay; Vitest 191, build sạch. TC-FE13-15 (Chrome thật) chạy cùng FE-14 vì cần ô chọn. Chi tiết trong [FE-13](FE-13-basemap-switch-mechanism.md).
+- 2026-12-29 — FE-14 xong: `BasemapPicker.vue`, câu banner theo tên nền, attribution không thu gọn; Vitest 195, build sạch, Chrome thật 34/34 (gồm TC-FE13-15). Chi tiết trong [FE-14](FE-14-basemap-picker-ui.md).

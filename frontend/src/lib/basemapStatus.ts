@@ -10,6 +10,8 @@ export interface BasemapStatus {
   onLoad(): void
   onError(sourceId: string | undefined): void
   onTileLoaded(sourceId: string | undefined): void
+  /** The user chose another basemap: forget earlier failures and hide the banner. */
+  reset(): void
   dispose(): void
 }
 
@@ -48,6 +50,12 @@ export function createBasemapStatus(setError: (on: boolean) => void, health: Sou
       if (disposed || isOverlay(sourceId)) return
       health.loaded(BASEMAP)
       check()
+    },
+    reset() {
+      if (disposed) return
+      health.forget(BASEMAP)
+      clearTimeout(recheck)
+      setError(false)
     },
     dispose() {
       disposed = true

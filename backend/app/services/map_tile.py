@@ -20,7 +20,7 @@ from rio_tiler.io import Reader
 from app.config import Settings
 from app.errors import AppError
 from app.services.render import to_png
-from app.services.storage import Storage, write_bytes_atomic
+from app.services.storage import Storage, cached_file
 
 TILE_SIZE = 256
 WEB_MERCATOR = tms.get("WebMercatorQuad")
@@ -114,10 +114,4 @@ def get_map_tile_path(
         return None
     raster_id = metadata["id"]
     path = storage.map_tile_path(raster_id, metadata["map"]["renderVersion"], z, x, y)
-    if path.is_file():
-        return path
-    png = render_map_tile_png(storage.original_path(raster_id), metadata, z, x, y)
-    if png is None:
-        return None
-    write_bytes_atomic(path, png)
-    return path
+    return cached_file(path, lambda: render_map_tile_png(storage.original_path(raster_id), metadata, z, x, y))

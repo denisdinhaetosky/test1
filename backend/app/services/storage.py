@@ -9,7 +9,10 @@ import os
 import re
 import shutil
 import tempfile
+import threading
 import uuid
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -27,12 +30,29 @@ def is_valid_id(raster_id: str) -> bool:
 
 def write_bytes_atomic(path: Path, data: bytes) -> None:
     """Write to a temp file in the same directory, then rename it over ``path``."""
+    _write_via_temp(path, data, keep_existing=False)
+
+
+def write_bytes_if_absent(path: Path, data: bytes) -> None:
+    """Like ``write_bytes_atomic``, but a file that already exists is left alone.
+
+    For cache files, whose content depends only on their path. Replacing an existing file is not atomic on every
+    filesystem (a Docker Desktop bind mount from Windows removes the target first), and a reader that has just
+    seen the file would then fail.
+    """
+    _write_via_temp(path, data, keep_existing=True)
+
+
+def _write_via_temp(path: Path, data: bytes, keep_existing: bool) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     tmp_path = Path(tmp_name)
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
+        if keep_existing and path.exists():
+            tmp_path.unlink(missing_ok=True)
+            return
         try:
             os.replace(tmp_path, path)
         except PermissionError:
@@ -44,6 +64,44 @@ def write_bytes_atomic(path: Path, data: bytes) -> None:
     except BaseException:
         tmp_path.unlink(missing_ok=True)
         raise
+
+
+_render_locks: dict[Path, list[Any]] = {}  # path -> [lock, number of threads using it]
+_render_locks_guard = threading.Lock()
+
+
+@contextmanager
+def _render_lock(path: Path) -> Iterator[None]:
+    with _render_locks_guard:
+        entry = _render_locks.setdefault(path, [threading.Lock(), 0])
+        entry[1] += 1
+    try:
+        with entry[0]:
+            yield
+    finally:
+        with _render_locks_guard:
+            entry[1] -= 1
+            if entry[1] == 0:
+                del _render_locks[path]
+
+
+def cached_file(path: Path, render: Callable[[], bytes | None]) -> Path | None:
+    """Path of the cache file, rendering it on a miss; None when ``render`` has nothing to cache.
+
+    Requests for the same missing file wait for the first one instead of rendering the tile again, and an
+    existing cache file is never rewritten (see ``write_bytes_if_absent``). The lock is per process; with
+    several worker processes the second writer finds the file and keeps it.
+    """
+    if path.is_file():
+        return path
+    with _render_lock(path):
+        if path.is_file():
+            return path
+        data = render()
+        if data is None:
+            return None
+        write_bytes_if_absent(path, data)
+        return path
 
 
 class Storage:
