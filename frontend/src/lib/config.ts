@@ -19,10 +19,9 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 ** 3
 export const MAX_VECTOR_UPLOAD_BYTES = 50 * 1024 ** 2
 
 /**
- * Basemap style of the map viewer (CR-04). Build-time variable: changing it needs a new build.
- * Default: OpenFreeMap Positron, loaded directly by the browser (checked 2026-12-28 on openfreemap.org/quick_start).
+ * Style URL of the "Nền cấu hình" basemap (CR-04, CR-05); empty when not set. Build-time variable: changing it
+ * needs a new build. The catalog and the default basemap (OpenFreeMap Positron) are in `lib/basemaps.ts`.
  */
-export const BASEMAP_STYLE_URL: string =
-  import.meta.env.VITE_BASEMAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/positron'
+export const CONFIGURED_BASEMAP_STYLE_URL: string = import.meta.env.VITE_BASEMAP_STYLE_URL || ''
 /** How long the basemap may take to load before the error banner appears. */
 export const BASEMAP_LOAD_TIMEOUT_MS = 15000

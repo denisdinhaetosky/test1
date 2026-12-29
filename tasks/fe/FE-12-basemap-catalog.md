@@ -61,11 +61,11 @@ type Basemap = VectorBasemap | RasterBasemap | NoBasemap
 
 ## Acceptance Criteria
 
-- [ ] AC1: Không đặt env → danh mục 6 mục theo thứ tự trên, mặc định `positron`. Đặt env → thêm `configured` lên đầu và là mặc định.
-- [ ] AC2: `validateCatalog` của danh mục có sẵn trả mảng rỗng; mục có sẵn đều dùng `https`; mỗi quy tắc ở §17.2 có ít nhất một test lỗi.
-- [ ] AC3: `toStyle` dựng đúng style vector/raster/none; giá trị mặc định `tileSize` 256, `scheme` xyz, `minzoom` 0, `maxzoom` 19 được điền; ID source/layer không bắt đầu bằng `src-` (`isOverlaySourceId` trả `false`).
-- [ ] AC4: Đọc/ghi lựa chọn: id hợp lệ được khôi phục; id lạ, giá trị rỗng, `storage` null hoặc ném exception → nền mặc định, không ném lỗi ra ngoài.
-- [ ] AC5: App vẫn build và chạy như cũ (FE-13 mới chuyển sang danh mục); `npm run test` và `npm run build` pass.
+- [x] AC1: Không đặt env → danh mục 6 mục theo thứ tự trên, mặc định `positron`. Đặt env → thêm `configured` lên đầu và là mặc định.
+- [x] AC2: `validateCatalog` của danh mục có sẵn trả mảng rỗng; mục có sẵn đều dùng `https`; mỗi quy tắc ở §17.2 có ít nhất một test lỗi.
+- [x] AC3: `toStyle` dựng đúng style vector/raster/none; giá trị mặc định `tileSize` 256, `scheme` xyz, `minzoom` 0, `maxzoom` 19 được điền; ID source/layer không bắt đầu bằng `src-` (`isOverlaySourceId` trả `false`).
+- [x] AC4: Đọc/ghi lựa chọn: id hợp lệ được khôi phục; id lạ, giá trị rỗng, `storage` null hoặc ném exception → nền mặc định, không ném lỗi ra ngoài.
+- [x] AC5: App vẫn build và chạy như cũ (FE-13 mới chuyển sang danh mục); `npm run test` và `npm run build` pass.
 
 ## Test cases
 
@@ -88,4 +88,9 @@ type Basemap = VectorBasemap | RasterBasemap | NoBasemap
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**2026-12-29.**
+
+- `npm run test`: 173 pass (18 file); mới: `basemaps.spec` (12 test: danh mục có/không env, mặc định, `validateCatalog` đủ mọi quy tắc §17.2 và `{quadkey}`, `toStyle` vector/raster/none và giá trị mặc định, ID không bắt đầu `src-`, ghi nhớ lựa chọn với storage giả/null/ném lỗi). `npm run build` (gồm `vue-tsc -b`) sạch (TC-FE12-01..08).
+- `config.ts`: `BASEMAP_STYLE_URL` đổi thành `CONFIGURED_BASEMAP_STYLE_URL` (rỗng khi không đặt); `useMapLibre` khởi tạo bằng `toStyle` của nền mặc định, hành vi giữ như cũ.
+- Quyết định nhỏ: `validateCatalog` cho phép `http` ở mọi mục (mục có sẵn đều `https`, có test riêng); `bounds` phải nằm trong ±180/±90 và west ≤ east, south ≤ north.
+- URL OpenFreeMap (4 style) và tile OSM `0/0/0.png` trả HTTP 200 ngày 2026-12-29; INT-03 kiểm tra lại.

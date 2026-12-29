@@ -2,10 +2,15 @@ import { Map as MapLibreMap, NavigationControl, ScaleControl, setWorkerUrl } fro
 // maplibre-gl 6 ships its worker as a separate ES module; ?worker&url lets Vite bundle it with its imports.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
-import { BASEMAP_LOAD_TIMEOUT_MS, BASEMAP_STYLE_URL } from '../lib/config'
+import { BASEMAP_LOAD_TIMEOUT_MS, CONFIGURED_BASEMAP_STYLE_URL } from '../lib/config'
+import { buildCatalog, defaultBasemapId, toStyle } from '../lib/basemaps'
 import { createBasemapStatus } from '../lib/basemapStatus'
 
 setWorkerUrl(workerUrl)
+
+// FE-13 reads the remembered choice; until then the map starts with the default basemap.
+const catalog = buildCatalog(CONFIGURED_BASEMAP_STYLE_URL)
+const defaultBasemap = catalog.find((b) => b.id === defaultBasemapId(catalog))!
 
 /**
  * Creates the map in `container` once it is mounted and removes it on unmount.
@@ -23,7 +28,7 @@ export function useMapLibre(container: Ref<HTMLElement | null>) {
     if (!container.value) return
     const instance = new MapLibreMap({
       container: container.value,
-      style: BASEMAP_STYLE_URL,
+      style: toStyle(defaultBasemap),
       center: [0, 20],
       zoom: 1.5,
       dragRotate: false,
