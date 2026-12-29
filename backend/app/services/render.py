@@ -101,10 +101,13 @@ def to_png(
     mode: str,
     stretch: list[dict[str, Any]] | None,
     colormap: dict[int, tuple[int, int, int, int]] | None = None,
+    ramp_lut: np.ndarray | None = None,
 ) -> bytes:
-    """Encode data as PNG: RGBA for rgb/rgba/palette, LA for gray/fallback-gray.
+    """Encode data as PNG: RGBA for rgb/rgba/palette/ramp, LA for gray/fallback-gray/gray-inverted.
 
     Pixels where ``valid`` is False are fully transparent. The source TIFF is never modified.
+    ``gray-inverted`` and ``ramp`` (``ramp_lut``: 256 x 3 uint8) only occur in styled map tiles (CR-07); the stored
+    render modes behave exactly as before.
     """
     if mode == "palette":
         if colormap is None:
@@ -118,6 +121,12 @@ def to_png(
             pixels = np.dstack([scaled[0], scaled[1], scaled[2], alpha])
         elif mode in ("gray", "fallback-gray"):
             pixels = np.dstack([scaled[0], alpha])
+        elif mode == "gray-inverted":
+            pixels = np.dstack([255 - scaled[0], alpha])
+        elif mode == "ramp":
+            if ramp_lut is None:
+                raise ValueError("ramp mode needs a ramp table")
+            pixels = np.dstack([ramp_lut[scaled[0]], alpha])
         else:
             raise ValueError(f"unknown render mode: {mode}")
     buffer = io.BytesIO()

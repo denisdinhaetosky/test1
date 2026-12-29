@@ -13,7 +13,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 17 | [x] | [BE-07](BE-07-web-map-tile-service.md) | Web Map Tile Service: XYZ, rio-tiler, PNG alpha, cache (CR-04) | 150m | BE-06 |
 | 18 | [x] | [BE-08](BE-08-vector-geojson-service.md) | Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04) | 120m | SH-02 |
 | 29 | [x] | [BE-09](BE-09-band-stats-ramps-api.md) | Thống kê theo band và danh sách color ramp (CR-07) | 90m | — |
-| 30 | [ ] | [BE-10](BE-10-map-tile-style-params.md) | Tham số style trên URL map tile (CR-07) | 120m | BE-09 |
+| 30 | [x] | [BE-10](BE-10-map-tile-style-params.md) | Tham số style trên URL map tile (CR-07) | 120m | BE-09 |
 
 Tổng nhóm: ~840 phút (MVP 195 + CR-04 435 + CR-07 210).
 
@@ -28,7 +28,7 @@ Tổng nhóm: ~840 phút (MVP 195 + CR-04 435 + CR-07 210).
 - [x] **BE-07** — Web Map Tile Service: XYZ, rio-tiler, PNG alpha, cache (CR-04)
 - [x] **BE-08** — Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04)
 - [x] **BE-09** — Thống kê theo band và danh sách color ramp (CR-07)
-- [ ] **BE-10** — Tham số style trên URL map tile (CR-07)
+- [x] **BE-10** — Tham số style trên URL map tile (CR-07)
 
 Lệnh test chung: `docker compose run --rm backend pytest -q`
 

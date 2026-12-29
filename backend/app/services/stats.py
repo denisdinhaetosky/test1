@@ -96,7 +96,15 @@ def compute_stats(original: Path, bands: list[int], max_size: int) -> dict[str, 
 
 def get_stats_path(storage: Storage, metadata: dict[str, Any], raw_bands: str, settings: Settings) -> Path:
     """Path of the cached statistics JSON for the requested bands, computed and cached on a miss."""
-    bands = parse_bands(raw_bands, metadata["bandCount"])
+    return _stats_file(storage, metadata, parse_bands(raw_bands, metadata["bandCount"]), settings)
+
+
+def load_stats(storage: Storage, metadata: dict[str, Any], bands: list[int], settings: Settings) -> dict[str, Any]:
+    """Statistics of already validated, sorted and distinct ``bands`` (cached like the endpoint does)."""
+    return json.loads(_stats_file(storage, metadata, bands, settings).read_text(encoding="utf-8"))
+
+
+def _stats_file(storage: Storage, metadata: dict[str, Any], bands: list[int], settings: Settings) -> Path:
     raster_id = metadata["id"]
     path = storage.stats_path(raster_id, STATS_VERSION, bands)
 

@@ -42,14 +42,14 @@ Bối cảnh: `render_map_tile_png` (`map_tile.py`) luôn dùng `metadata.render
 
 ## Acceptance Criteria
 
-- [ ] AC1: Không có tham số style → PNG, header, đường dẫn cache giống hệt trước BE-10 (so byte với tile render từ commit trước).
-- [ ] AC2: Mỗi mode cho pixel đúng trên fixture biết trước giá trị (rgb chung min/max, gray, gray đảo, ramp đầu/cuối dải, palette).
-- [ ] AC3: Mode bất kỳ chạy trên raster bất kỳ: RGB trên raster 1 band (`bands=1,1,1`), ramp trên RGB (`bands=2`), gray trên palette.
-- [ ] AC4: Không có `min`/`max` → stretch mặc định đúng spec §6.3.
-- [ ] AC5: Tham số sai → 422 `INVALID_RENDER_PARAMS`, không lộ path/stack trace; palette trên file không colormap → 422.
-- [ ] AC6: Tile có style không tạo file trong `cache/map-tiles/`; tile mặc định vẫn cache; header đúng theo `v`.
-- [ ] AC7: NoData/mask trong suốt ở mọi mode; tile ngoài raster trả `EMPTY_PNG`.
-- [ ] AC8: API contract cập nhật; pytest pass.
+- [x] AC1: Không có tham số style → PNG, header, đường dẫn cache giống hệt trước BE-10 (so byte với tile render từ commit trước).
+- [x] AC2: Mỗi mode cho pixel đúng trên fixture biết trước giá trị (rgb chung min/max, gray, gray đảo, ramp đầu/cuối dải, palette).
+- [x] AC3: Mode bất kỳ chạy trên raster bất kỳ: RGB trên raster 1 band (`bands=1,1,1`), ramp trên RGB (`bands=2`), gray trên palette.
+- [x] AC4: Không có `min`/`max` → stretch mặc định đúng spec §6.3.
+- [x] AC5: Tham số sai → 422 `INVALID_RENDER_PARAMS`, không lộ path/stack trace; palette trên file không colormap → 422.
+- [x] AC6: Tile có style không tạo file trong `cache/map-tiles/`; tile mặc định vẫn cache; header đúng theo `v`.
+- [x] AC7: NoData/mask trong suốt ở mọi mode; tile ngoài raster trả `EMPTY_PNG`.
+- [x] AC8: API contract cập nhật; pytest pass.
 
 ## Test cases
 
@@ -72,4 +72,13 @@ Bối cảnh: `render_map_tile_png` (`map_tile.py`) luôn dùng `metadata.render
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**2026-12-29 — xong.**
+
+- `docker compose run --rm --no-deps backend pytest -q`: **298 passed** (toàn bộ suite; 45 test mới ở `backend/tests/test_map_tile_style.py`: TC-BE10-01..09). `git status` sau khi chạy chỉ có file của task.
+- **Regression byte của tile mặc định (AC1):** ngoài test so sánh với ảnh tham chiếu dựng độc lập bằng `rio-tiler` + `to_png` (4 fixture: gray uint16 có NoData, palette, RGBA, 3 band), đã chạy `render_map_tile_png` trên **mọi raster hiển thị được trong `storage/` (16 raster) × zoom 3, 6, 9, 12 = 64 tile**, lưu SHA-256 trước và sau khi sửa code: **giống hệt cả 64**.
+- Module mới: `services/tile_style.py` (`TileStyle`, `parse_tile_style`, `resolve_stretch`). Sửa: `render.py` (`to_png` thêm `gray-inverted`, `ramp` qua tham số `ramp_lut`; các mode cũ không đổi), `map_tile.py` (tách `_read_tile` dùng chung cho tile mặc định và tile có style, thêm `get_styled_map_tile`, thêm hai mode vào `RESAMPLING`), `stats.py` (`load_stats`), `api/rasters.py` (5 tham số query, `_map_tile_cache_control`).
+- **Lỗi tự gây ra và đã sửa trong lúc làm:** lần đầu tôi tính `Cache-Control` (đọc `metadata["map"]["renderVersion"]`) trước khi kiểm tra raster có hiển thị được không, nên raster không CRS trả 500 thay vì 422 `RASTER_NOT_MAP_DISPLAYABLE` (cả tile mặc định). Test thứ tự kiểm tra (`test_checks_run_in_the_order_of_the_default_path`) bắt được; đã trả về đúng thứ tự cũ.
+- Quyết định nhỏ (đã ghi ở API contract): `palette` không nhận `bands`/`min`/`max`/`ramp` (luôn band 1); `ramp` chỉ đi với `mode=ramp`; `bands` lặp được ở mọi mode (R=G=B); chuỗi số chặt (`nan`, `inf`, `0x1`, `1_0` đều 422); mặc định không `min`/`max` chỉ dùng stretch đã lưu khi mode **và** band trùng lúc upload (`gray-inverted`/`ramp` cùng band vẫn dùng P2–98, đúng lời văn spec §6.3); ETag của tile có style là SHA-256 rút gọn của PNG.
+- **Thời gian render 1 tile có style** (trong container, `min`/`max` đã cho nên không tính thống kê; ba mode gray, ramp, rgb): raster 10012 × 10012 float32 EPSG:26911 (293 MB): 29–80 ms ở zoom 3, 8, 17. Raster 11516 × 8268 3 band uint8 EPSG:32632 (286 MB): 18–34 ms ở zoom 3 và 5; 235–415 ms (lần đầu) và 124–142 ms (lần sau) ở zoom tối đa 11. Tile đầu tiên không có `min`/`max` còn tốn một lần tính thống kê (BE-09: 0,02–1,5 s, rồi cache). Con số này dành cho INT-04 đánh giá tải khi kéo slider (frontend chỉ gửi khi thả hoặc sau 300 ms).
+- Chưa kiểm tra bằng trình duyệt vì task chỉ có API; kiểm tra qua `TestClient`. Ảnh hiển thị thật sẽ kiểm ở FE-21/FE-22 và INT-04.
+

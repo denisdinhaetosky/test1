@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import rasterio
 from morecantile import tms
 from PIL import Image
 from rio_tiler.errors import TileOutsideBounds
@@ -19,14 +20,20 @@ from rio_tiler.io import Reader
 
 from app.config import Settings
 from app.errors import AppError
+from app.services.ramps import ramp_lut
+from app.services.raster import has_colormap
 from app.services.render import to_png
+from app.services.stats import invalid_params
 from app.services.storage import Storage, cached_file
+from app.services.tile_style import parse_tile_style, resolve_stretch
 
 TILE_SIZE = 256
 WEB_MERCATOR = tms.get("WebMercatorQuad")
 
 # render mode -> (resampling when reading/downscaling, reprojection method)
 RESAMPLING = {
+    "gray-inverted": ("average", "bilinear"),
+    "ramp": ("average", "bilinear"),
     "palette": ("nearest", "nearest"),
     "rgb": ("average", "bilinear"),
     "rgba": ("average", "bilinear"),
@@ -71,13 +78,14 @@ def _intersects_raster(metadata: dict[str, Any], z: int, x: int, y: int) -> bool
     return west < r_east and east > r_west and south < r_north and north > r_south
 
 
-def render_map_tile_png(original: Path, metadata: dict[str, Any], z: int, x: int, y: int) -> bytes | None:
-    """PNG of tile (z, x, y), or None when the tile does not overlap the raster data.
+def _read_tile(
+    original: Path, z: int, x: int, y: int, bands: list[int], mode: str
+) -> tuple[np.ndarray, np.ndarray, dict[int, tuple[int, int, int, int]] | None] | None:
+    """(data, valid, colormap) of tile (z, x, y) for the given bands, or None when it does not overlap the raster.
 
-    Each call opens its own reader: GDAL datasets are not shared between threads.
+    Each call opens its own reader: GDAL datasets are not shared between threads. The colormap is read for palette only.
     """
-    render = metadata["render"]
-    resampling, reproject = RESAMPLING[render["mode"]]
+    resampling, reproject = RESAMPLING[mode]
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # NoOverviewWarning
@@ -91,17 +99,27 @@ def render_map_tile_png(original: Path, metadata: dict[str, Any], z: int, x: int
                 image = src.tile(
                     x, y, z,
                     tilesize=TILE_SIZE,
-                    indexes=tuple(render["bands"]),
+                    indexes=tuple(bands),
                     resampling_method=resampling,
                     reproject_method=reproject,
                 )
-                colormap = src.dataset.colormap(1) if render["mode"] == "palette" else None
+                colormap = src.dataset.colormap(1) if mode == "palette" else None
     except TileOutsideBounds:
         return None
     data = np.asarray(image.data)
     valid = np.asarray(image.mask) > 0
     if np.issubdtype(data.dtype, np.floating):
         valid &= ~np.isnan(data).any(axis=0)
+    return data, valid, colormap
+
+
+def render_map_tile_png(original: Path, metadata: dict[str, Any], z: int, x: int, y: int) -> bytes | None:
+    """PNG of tile (z, x, y) with the render stored at upload, or None when the tile does not overlap the raster."""
+    render = metadata["render"]
+    tile = _read_tile(original, z, x, y, render["bands"], render["mode"])
+    if tile is None:
+        return None
+    data, valid, colormap = tile
     return to_png(data, valid, render["mode"], render["stretch"], colormap)
 
 
@@ -115,3 +133,45 @@ def get_map_tile_path(
     raster_id = metadata["id"]
     path = storage.map_tile_path(raster_id, metadata["map"]["renderVersion"], z, x, y)
     return cached_file(path, lambda: render_map_tile_png(storage.original_path(raster_id), metadata, z, x, y))
+
+
+def get_styled_map_tile(
+    storage: Storage,
+    metadata: dict[str, Any],
+    z: int,
+    x: int,
+    y: int,
+    raw_style: dict[str, str | None],
+    settings: Settings,
+) -> bytes | None:
+    """PNG of a tile drawn with the style of the URL (CR-07), or None when it does not overlap the raster.
+
+    Checks run in the order of the default path (map displayable, z/x/y) and then the style. Styled tiles are never
+    written to the disk cache, so dragging a slider cannot fill the disk; the browser caches them by URL instead.
+    """
+    validate_map_tile_request(metadata, z, x, y, settings)
+    style = parse_tile_style(
+        raw_style.get("mode"), raw_style.get("bands"), raw_style.get("min"), raw_style.get("max"),
+        raw_style.get("ramp"), metadata["bandCount"],
+    )
+    if style is None:
+        raise ValueError("get_styled_map_tile needs at least one style parameter.")
+    original = storage.original_path(metadata["id"])
+    if style.mode == "palette":
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with rasterio.open(original) as src:
+                usable = src.dtypes[0] in ("uint8", "uint16") and has_colormap(src)
+        if not usable:
+            raise invalid_params("mode=palette needs a raster with a colormap in the file.")
+    if not _intersects_raster(metadata, z, x, y):
+        return None
+    stretch = None if style.mode == "palette" else resolve_stretch(style, metadata, storage, settings)
+    distinct = sorted(set(style.bands))  # bands may repeat (R=G=B): read each once, then expand
+    tile = _read_tile(original, z, x, y, distinct, style.mode)
+    if tile is None:
+        return None
+    data, valid, colormap = tile
+    data = data[[distinct.index(b) for b in style.bands]]
+    lut = ramp_lut(style.ramp) if style.mode == "ramp" and style.ramp else None
+    return to_png(data, valid, style.mode, stretch, colormap, lut)

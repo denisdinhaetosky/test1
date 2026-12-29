@@ -1,5 +1,6 @@
 """Raster endpoints: upload, list, get metadata, thumbnail, tiles."""
 
+import hashlib
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
@@ -8,7 +9,7 @@ from app.api.responses import file_response, png_bytes_response, png_file_respon
 from app.config import Settings, get_settings
 from app.errors import AppError
 from app.services.geo import ensure_map_metadata
-from app.services.map_tile import EMPTY_ETAG, EMPTY_PNG, get_map_tile_path
+from app.services.map_tile import EMPTY_ETAG, EMPTY_PNG, get_map_tile_path, get_styled_map_tile
 from app.services.stats import get_stats_path
 from app.services.storage import Storage
 from app.services.tile import get_tile_path
@@ -81,6 +82,11 @@ MAP_TILE_IMMUTABLE = "public, max-age=31536000, immutable"
 MAP_TILE_REVALIDATE = "no-cache"
 
 
+def _map_tile_cache_control(metadata: dict[str, Any], v: str | None) -> str:
+    """A URL that carries the current map render version never changes content; otherwise revalidate."""
+    return MAP_TILE_IMMUTABLE if v == metadata["map"]["renderVersion"] else MAP_TILE_REVALIDATE
+
+
 @router.get("/{raster_id}/map-tiles/{z}/{x}/{y}.png")
 def get_map_tile(
     raster_id: str,
@@ -89,6 +95,11 @@ def get_map_tile(
     y: int,
     request: Request,
     v: str | None = Query(None),
+    mode: str | None = Query(None),
+    bands: str | None = Query(None),
+    min_: str | None = Query(None, alias="min"),
+    max_: str | None = Query(None, alias="max"),
+    ramp: str | None = Query(None),
     storage: Storage = Depends(get_storage),
     settings: Settings = Depends(get_settings),
 ) -> Response:
@@ -96,10 +107,16 @@ def get_map_tile(
     if metadata is None:
         raise _not_found(raster_id)
     metadata = ensure_map_metadata(storage, metadata, settings)
-    path = get_map_tile_path(storage, metadata, z, x, y, settings)
-    # A URL that carries the current map render version never changes content; otherwise revalidate.
-    current = metadata["map"]["renderVersion"]
-    cache_control = MAP_TILE_IMMUTABLE if v == current else MAP_TILE_REVALIDATE
+    raw_style = {"mode": mode, "bands": bands, "min": min_, "max": max_, "ramp": ramp}
+    if any(value is not None for value in raw_style.values()):  # CR-07: styled tile, never cached on disk
+        png = get_styled_map_tile(storage, metadata, z, x, y, raw_style, settings)
+        cache_control = _map_tile_cache_control(metadata, v)
+        if png is None:
+            return png_bytes_response(EMPTY_PNG, EMPTY_ETAG, request, cache_control)
+        etag = f'"{hashlib.sha256(png).hexdigest()[:32]}"'
+        return png_bytes_response(png, etag, request, cache_control)
+    path = get_map_tile_path(storage, metadata, z, x, y, settings)  # raises first for a raster that is not displayable
+    cache_control = _map_tile_cache_control(metadata, v)
     if path is None:
         return png_bytes_response(EMPTY_PNG, EMPTY_ETAG, request, cache_control)
     return png_file_response(path, request, cache_control)

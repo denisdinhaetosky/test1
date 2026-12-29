@@ -251,3 +251,27 @@ Ca biên: không có pixel hợp lệ → `validCount: 0`, `min: 0`, `max: 1`, `
 | Code | HTTP | Khi nào |
 |---|---|---|
 | `INVALID_RENDER_PARAMS` | 422 | Tham số `bands` của `/stats` sai (BE-09); tham số style của map tile sai (BE-10) |
+
+## Tham số style trên map tile (BE-10)
+
+`GET /api/rasters/{id}/map-tiles/{z}/{x}/{y}.png?v=…&mode=…&bands=…&min=…&max=…&ramp=…`
+
+Không có tham số style nào → hành vi, header và cache đĩa **giống hệt trước CR-07**. Tham số lạ không thuộc bảng dưới (ví dụ `size`) bị bỏ qua như trước.
+
+| Tham số | Điều kiện | Giá trị hợp lệ |
+|---|---|---|
+| `mode` | Bắt buộc khi có bất kỳ tham số style nào | `rgb`, `gray`, `gray-inverted`, `palette`, `ramp` |
+| `bands` | Bắt buộc với mọi mode trừ `palette` (không được gửi với `palette`, luôn band 1) | `rgb`: đúng 3 số (đỏ, xanh lá, xanh dương, được trùng); mode khác: đúng 1 số. Mỗi số nguyên dương trong `1..bandCount`, không số 0 đứng đầu |
+| `min`, `max` | Đi cùng nhau; không được gửi với `palette` | Số thập phân hữu hạn (`12`, `-0.5`, `1e3`), \|x\| ≤ 1e38, `min < max`. Một mức chung cho mọi band (RGB cũng vậy) |
+| `ramp` | Bắt buộc với `mode=ramp`, không được gửi với mode khác | Một `id` của `/api/render/ramps` |
+
+- Sai bất kỳ điều kiện nào → 422 `INVALID_RENDER_PARAMS`, `detail` nêu tham số sai (không lộ đường dẫn hay stack trace). `mode=palette` trên raster không có bảng màu (band 1 `uint8`/`uint16` có colormap) cũng là 422.
+- Thứ tự kiểm tra: raster tồn tại (404 `RASTER_NOT_FOUND`) → hiển thị được trên map (422 `RASTER_NOT_MAP_DISPLAYABLE`) → `z/x/y` (404 `TILE_OUT_OF_RANGE`) → tham số style (422).
+- Cách vẽ (cùng `render.to_png` như tile mặc định; vùng NoData, mask, alpha, NaN luôn trong suốt):
+  - `rgb`: 3 band cùng khoảng (`min`, `max`) → RGBA.
+  - `gray`: 1 band, đen = `min`, trắng = `max`; `gray-inverted`: ngược lại.
+  - `ramp`: 1 band, `min` → màu đầu dải, `max` → màu cuối dải (bảng 256 màu nội suy từ stop).
+  - `palette`: màu theo bảng màu trong file, không stretch; lấy mẫu `nearest`.
+- Không có `min`/`max`: dùng `metadata.render.stretch` nếu `mode` và `bands` đúng như lúc upload (`rgb`/`rgba` → `rgb` với `render.bands`; `gray`/`fallback-gray` → `gray` với `render.bands`; ngoài ra không có ngoại lệ, kể cả `gray-inverted` và `ramp` cùng band), ngược lại dùng P2–98 gộp của các band đang dùng (`presets.p2_98` của `/stats`, tính và cache khi cần).
+- Resampling: `palette` dùng `nearest`; mode khác dùng như tile mặc định (kể cả quy tắc `MAX_AVERAGED_LEVELS`).
+- Cache: tile có tham số style **không ghi cache đĩa** (không tạo file trong `cache/map-tiles/`). Header theo `v` như tile mặc định: `v` đúng `map.renderVersion` → `public, max-age=31536000, immutable` (URL đã chứa đủ tham số nên nội dung không đổi), thiếu hoặc lệch → `no-cache`. `ETag` tính theo nội dung ảnh (trả 304 khi `If-None-Match` khớp). Tile không giao với raster trả PNG trong suốt dùng chung, `ETag` `"empty-256"`.
