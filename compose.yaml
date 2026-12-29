@@ -36,6 +36,9 @@ services:
     build:
       context: .
       target: demo
+      args:
+        # Build time: changing the basemap needs a new build (docker compose --profile demo build demo).
+        VITE_BASEMAP_STYLE_URL: ${VITE_BASEMAP_STYLE_URL:-}
     ports:
       - "8000:8000"
     volumes:
