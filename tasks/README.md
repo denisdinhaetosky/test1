@@ -5,6 +5,7 @@ Nguồn yêu cầu:
 - Map Viewer (CR-04, SH-02..INT-02): [`../specs/map-viewer-upgrade-spec.md`](../specs/map-viewer-upgrade-spec.md), quyết định đã chốt ở §16 của spec. Ước lượng **~17 giờ** (xem §7.3).
 - Đổi basemap (CR-05, FE-12..FE-14, INT-03): spec Map Viewer §17. Ước lượng **~6,75 giờ** (xem §7.4).
 - Thiết kế lại giao diện Map Viewer (CR-06, SH-03, FE-15..FE-20, INT-04): [`../specs/map-viewer-redesign-spec.md`](../specs/map-viewer-redesign-spec.md). Ước lượng **~14,5 giờ** (xem §7.5).
+- Chỉnh hiển thị raster khi xem (CR-07, BE-09, BE-10, FE-21, FE-22; mở rộng SH-03, FE-16, INT-04): [`../specs/raster-style-control-spec.md`](../specs/raster-style-control-spec.md). Ước lượng **~9,25 giờ** (xem §7.6). Làm xen kẽ với CR-06.
 
 ## 1. Cấu trúc
 
@@ -51,16 +52,20 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 25 | [FE-13](fe/FE-13-basemap-switch-mechanism.md) | Cơ chế đổi basemap, giữ overlay, xử lý lỗi (CR-05) | fe | 150m | FE-10, FE-12 |
 | 26 | [FE-14](fe/FE-14-basemap-picker-ui.md) | Ô chọn basemap, trạng thái tải, banner, attribution (CR-05) | fe | 75m | FE-11, FE-13 |
 | 27 | [INT-03](integration/INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | integration | 120m | FE-12..FE-14 |
-| 28 | [SH-03](shared/SH-03-redesign-deps-mockup.md) | Dependency và HTML mockup để duyệt thiết kế (CR-06) | shared | 90m | — |
-| 29 | [FE-15](fe/FE-15-design-tokens-theme.md) | Design tokens hai theme, font, cơ chế đổi theme (CR-06) | fe | 60m | SH-03 |
-| 30 | [FE-16](fe/FE-16-ui-components.md) | Bộ component dùng chung (CR-06) | fe | 120m | FE-15, mockup đã duyệt |
-| 31 | [FE-17](fe/FE-17-layout-floating-panel.md) | Bố cục map-first, panel nổi có tab, theme toggle, control MapLibre, toast (CR-06) | fe | 120m | FE-16 |
-| 32 | [FE-18](fe/FE-18-layer-tab.md) | Tab Layer: dòng gọn, menu ⋯, Opacity, dòng Basemap (CR-06) | fe | 120m | FE-17 |
-| 33 | [FE-19](fe/FE-19-dataset-tab-upload-dragdrop.md) | Tab Dataset, nút Upload, kéo-thả, toast tiến độ (CR-06) | fe | 150m | FE-17 |
-| 34 | [FE-20](fe/FE-20-basemap-picker-popover.md) | Basemap picker nổi với ảnh xem trước (CR-06) | fe | 90m | FE-17, FE-18 |
-| 35 | [INT-04](integration/INT-04-redesign-regression-acceptance.md) | Regression, kiểm tra giao diện, README, nghiệm thu (CR-06) | integration | 120m | SH-03, FE-15..FE-20 |
+| 28 | [SH-03](shared/SH-03-redesign-deps-mockup.md) | Dependency và HTML mockup để duyệt thiết kế (CR-06, CR-07) | shared | 105m | — |
+| 29 | [BE-09](be/BE-09-band-stats-ramps-api.md) | Thống kê theo band và danh sách color ramp (CR-07) | be | 90m | — |
+| 30 | [BE-10](be/BE-10-map-tile-style-params.md) | Tham số style trên URL map tile (CR-07) | be | 120m | BE-09 |
+| 31 | [FE-21](fe/FE-21-raster-style-state-sync.md) | State style của raster layer và đồng bộ URL tile (CR-07) | fe | 120m | BE-09, BE-10 |
+| 32 | [FE-15](fe/FE-15-design-tokens-theme.md) | Design tokens hai theme, font, cơ chế đổi theme (CR-06) | fe | 60m | SH-03 |
+| 33 | [FE-16](fe/FE-16-ui-components.md) | Bộ component dùng chung, gồm `UiSelect` (CR-06, CR-07) | fe | 135m | FE-15, mockup đã duyệt |
+| 34 | [FE-17](fe/FE-17-layout-floating-panel.md) | Bố cục map-first, panel nổi có tab, theme toggle, control MapLibre, toast (CR-06) | fe | 120m | FE-16 |
+| 35 | [FE-18](fe/FE-18-layer-tab.md) | Tab Layer: dòng gọn, menu ⋯, Opacity, dòng Basemap (CR-06) | fe | 120m | FE-17 |
+| 36 | [FE-22](fe/FE-22-raster-style-panel.md) | Khối Style trong dòng raster layer (CR-07) | fe | 150m | FE-18, FE-21 |
+| 37 | [FE-19](fe/FE-19-dataset-tab-upload-dragdrop.md) | Tab Dataset, nút Upload, kéo-thả, toast tiến độ (CR-06) | fe | 150m | FE-17 |
+| 38 | [FE-20](fe/FE-20-basemap-picker-popover.md) | Basemap picker nổi với ảnh xem trước (CR-06) | fe | 90m | FE-17, FE-18 |
+| 39 | [INT-04](integration/INT-04-redesign-regression-acceptance.md) | Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07) | integration | 165m | SH-03, FE-15..FE-22, BE-09, BE-10 |
 
-Tổng: ~2870 phút ≈ 47,8 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup). Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng: ~3425 phút ≈ 57,1 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -79,6 +84,7 @@ Tổng: ~2870 phút ≈ 47,8 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | Map Viewer (CR-04) | Toàn bộ quyết định ở [spec Map Viewer §16](../specs/map-viewer-upgrade-spec.md#16-quyết-định-đã-chốt-28122026); tóm tắt ở mục 7.3 |
 | Đổi basemap (CR-05) | Quyết định ở [spec Map Viewer §17.8](../specs/map-viewer-upgrade-spec.md#178-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.4 |
 | Thiết kế lại giao diện (CR-06) | Quyết định ở [spec CR-06 §3](../specs/map-viewer-redesign-spec.md#3-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.5 |
+| Chỉnh hiển thị raster (CR-07) | Quyết định ở [spec CR-07 §3](../specs/raster-style-control-spec.md#3-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.6. Mặc định lúc upload (dòng Stretch, Chọn band ở trên) không đổi |
 
 ### 3.1. Render version trong cache
 
@@ -178,6 +184,22 @@ Tổng: ~2870 phút ≈ 47,8 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | 11 | §13 và §10 vẫn đạt; Vitest, build, pytest pass | INT-04 | TC-INT04-01..03 |
 | 12 | README cập nhật | INT-04 | TC-INT04-08 |
 
+### 5.4. Truy vết tiêu chí nghiệm thu chỉnh hiển thị raster (§11 của spec CR-07)
+
+| # | Tiêu chí §11 | Task | Test case |
+|---|---|---|---|
+| 1 | Hiển thị và URL tile mặc định không đổi | BE-10, FE-21 | TC-BE10-01, TC-FE21-01 |
+| 2 | Mọi mode trên mọi loại raster, kể cả Palette không bảng màu | BE-10, FE-21, FE-22, INT-04 | TC-BE10-02..05, TC-FE21-06, TC-FE22-02, TC-INT04-10 |
+| 3 | Preset đúng; RGB một mức chung | BE-09, BE-10, FE-21, FE-22 | TC-BE09-01, TC-BE09-02, TC-BE10-03, TC-BE10-06, TC-FE22-03 |
+| 4 | Custom, `min < max`, không request khi kéo | FE-21, FE-22 | TC-FE21-05, TC-FE21-07, TC-FE22-04, TC-FE22-05 |
+| 5 | Khôi phục mặc định | FE-21, FE-22 | TC-FE21-02, TC-FE22-06 |
+| 6 | Style giữ khi đổi basemap/theme/thứ tự/ẩn hiện/opacity; mất khi gỡ hoặc tải lại | FE-21, FE-22, INT-04 | TC-FE21-08, TC-FE22-09, TC-INT04-10 |
+| 7 | 422 `INVALID_RENDER_PARAMS`; tile có style không cache đĩa | BE-09, BE-10 | TC-BE09-05, TC-BE10-07, TC-BE10-08 |
+| 8 | Trạng thái tải/lỗi/không có pixel hợp lệ | BE-09, FE-22 | TC-BE09-04, TC-FE22-07 |
+| 9 | Bàn phím, nhãn, axe | FE-22, INT-04 | TC-FE22-08, TC-INT04-05, TC-INT04-10 |
+| 10 | Legacy không đổi; pytest, Vitest, build pass | BE-10, INT-04 | TC-BE10-01, TC-INT04-01, TC-INT04-03 |
+| 11 | README và API contract cập nhật | BE-09, BE-10, INT-04 | TC-BE09-09, TC-BE10-10, TC-INT04-08 |
+
 ## 6. Chiến lược test
 
 - **Backend:** pytest + `fastapi.testclient`. Dùng TIFF tổng hợp sinh bằng rasterio trong `conftest.py` (BE-01), không commit file TIFF nhị phân.
@@ -186,6 +208,7 @@ Tổng: ~2870 phút ≈ 47,8 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 - **CR-04 (Map Viewer):** backend dùng fixture GeoTIFF có CRS sinh bằng rasterio (EPSG:4326, EPSG:3857, UTM và các ca lỗi), tính chỉ số tile bằng `morecantile` trong test. Frontend tách logic layer, style, tiến độ upload thành module thuần để test bằng Vitest; `layerSync` test với map giả. Phần MapLibre (vị trí overlay, thứ tự vẽ) kiểm bằng script `playwright-core` + Chrome trên máy, cần WebGL (cờ SwiftShader khi headless). INT-02 chạy lại toàn bộ §13 trên bản demo.
 - **CR-05 (đổi basemap):** danh mục và bộ điều khiển đổi nền là module thuần, test bằng Vitest với fake timers và storage giả; việc thêm lại overlay test với map giả trong `useLayers.spec.ts`. INT-03 chạy kịch bản K1–K11 (đổi liên tục, đổi khi upload, lỗi style/tile…) bằng script `playwright-core`, chặn và làm chậm mạng qua CDP, rồi nghiệm thu lại §10 và §13.
 - **CR-06 (thiết kế lại giao diện):** Vitest chạy môi trường `node`, không có DOM, nên logic tách được (theme, điều hướng phím, hàng đợi toast, xử lý file thả, ảnh xem trước basemap, câu chữ) đặt trong module thuần để test. Tương tác component, bố cục, theme kiểm bằng script `playwright-core` + Chrome theo từng task. INT-04 chạy `axe-core` (thư mục tạm, không thêm vào repo), đo tương phản, đi luồng bàn phím, so ảnh chụp với mockup, rồi chạy lại K1–K11, §13, §10.
+- **CR-07 (chỉnh hiển thị raster):** backend test pixel từng mode trên fixture biết trước giá trị, test regression byte cho tile mặc định, test cache stats đồng thời. Frontend: `rasterStyle.ts` thuần test bằng Vitest (quy tắc preset, kẹp min/max, URL), `useLayers.spec.ts` với map giả cho debounce và đổi basemap giữ style. Khối Style kiểm bằng script `playwright-core` + Chrome (đếm request khi kéo slider, chặn `/stats` qua CDP). Nghiệm thu chung trong INT-04.
 
 ## 7. Change requests
 
@@ -197,6 +220,7 @@ Tổng: ~2870 phút ≈ 47,8 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | CR-04 | 2026-12-28 | Map Viewer: trang chủ MapLibre + OpenFreeMap, tile XYZ bằng rio-tiler, GeoJSON, Layer Manager; legacy chuyển sang `/raster-viewer`; upload 5 GB có thanh tiến độ | SH-02, BE-05..BE-08, FE-08..FE-11, INT-02 | Xong (SH-02, BE-05..BE-08, FE-08 xong 2026-12-28; FE-09..FE-11, INT-02 xong 2026-12-29), đã nghiệm thu ở INT-02 |
 | CR-05 | 2026-12-29 | Đổi basemap trên giao diện: 4 nền vector OpenFreeMap, OSM raster, "Không nền", "Nền cấu hình" từ env; giữ overlay khi đổi; tự chuyển "Không nền" khi style lỗi; ghi nhớ lựa chọn | FE-12..FE-14, INT-03 | Xong (FE-12..FE-14, INT-03 xong 2026-12-29), đã nghiệm thu ở INT-03 |
 | CR-06 | 2026-12-29 | Thiết kế lại giao diện Map Viewer: map toàn màn hình, panel nổi có tab Layer/Dataset, theme sáng/tối, kéo-thả upload, basemap picker có ảnh, toast | SH-03, FE-15..FE-20, INT-04 | Đã tách task, chưa làm |
+| CR-07 | 2026-12-29 | Chỉnh hiển thị raster khi xem trên Map Viewer: đổi mode (RGB, Gray, Gray đảo ngược, Palette, Color ramp) trên mọi raster, preset stretch hoặc kéo min/max chung, khôi phục mặc định; không đổi mặc định trên server | BE-09, BE-10, FE-21, FE-22; mở rộng SH-03, FE-16, INT-04 | Đã tách task, chưa làm |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 
@@ -299,4 +323,26 @@ Tổng: ~2870 phút ≈ 47,8 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 - Backend, API contract, storage: không đổi.
 - Tài liệu: spec CR-06; `docs/design/` (mockup); spec Map Viewer §17.8 #8 ghi chú thay thế; `README.md` (INT-04).
 
-**Thứ tự:** SH-03 → (duyệt mockup) → FE-15 → FE-16 → FE-17 → FE-18 → FE-19 → FE-20 → INT-04. FE-18 và FE-19 độc lập với nhau sau FE-17. Ước lượng ~870 phút (≈ 14,5 giờ), chưa tính thời gian chờ duyệt.
+**Thứ tự:** SH-03 → (duyệt mockup) → FE-15 → FE-16 → FE-17 → FE-18 → FE-19 → FE-20 → INT-04. FE-18 và FE-19 độc lập với nhau sau FE-17. Ước lượng ~870 phút (≈ 14,5 giờ), chưa tính thời gian chờ duyệt. Từ 2026-12-29 làm xen kẽ với CR-07, thứ tự chung ở §7.6.
+
+### 7.6. CR-07 — Chỉnh hiển thị raster khi xem
+
+**Yêu cầu:** [`specs/raster-style-control-spec.md`](../specs/raster-style-control-spec.md). Giữ cách chọn tự động lúc upload làm mặc định, nhưng khi xem raster trên Map Viewer người dùng đổi được mode (chỉ chọn) và stretch (preset hoặc kéo min/max).
+
+**Quyết định đã chốt (2026-12-29):** đầy đủ ở spec §3. Tóm tắt:
+1. Không bao giờ đổi mặc định trên server; style chỉ trong phiên, theo layer.
+2. Mọi mode chọn được trên mọi raster: RGB (chọn band), Gray (chọn band), Gray đảo ngược, Palette, Color ramp. Không làm hillshade, RGBA riêng.
+3. Preset: Mặc định, Min–Max, P2–98, Mean ± 2σ, Không stretch, Custom. Không làm P1–99, P5–95.
+4. Min/max chỉnh tay là một mức chung cho cả ảnh.
+5. Có nút "Khôi phục mặc định". Chỉ Map Viewer.
+6. Tham số style trên URL map tile, backend render bằng pipeline hiện có; tile có style không ghi cache đĩa.
+7. Thống kê ước lượng từ ảnh thu nhỏ, tính theo yêu cầu (không lưu vào metadata).
+8. Danh sách color ramp (5 ramp) duyệt cùng mockup SH-03.
+
+**Ảnh hưởng:**
+- Backend: module mới `ramps.py`, `stats.py`; sửa `render.py`, `map_tile.py`, `api/rasters.py`, `storage.py`; endpoint mới `/api/rasters/{id}/stats`, `/api/render/ramps`. `metadata.render`, `RENDER_VERSION`, thumbnail, tile legacy không đổi.
+- Frontend: module mới `rasterStyle.ts`, component `RasterStylePanel.vue`, `UiSelect.vue`; sửa `api.ts`, `layerStack.ts`, `layerSync.ts`, `useLayers.ts`, `LayerPanel.vue`.
+- Storage: thư mục cache mới `cache/stats/`. Không migration.
+- Tài liệu: spec CR-07; spec CR-06 (§6, §7.3 tham chiếu); `docs/api-contract.md` (BE-09, BE-10); `README.md` (INT-04).
+
+**Thứ tự chung CR-06 + CR-07:** SH-03 (mockup gồm khối Style và ramp) → trong lúc chờ duyệt: BE-09 → BE-10 → FE-21 (và FE-15) → (duyệt mockup) → FE-16 → FE-17 → FE-18 → FE-22 → FE-19 → FE-20 → INT-04 (nghiệm thu chung). Phần thêm của CR-07: ~555 phút (≈ 9,25 giờ) = BE-09 90 + BE-10 120 + FE-21 120 + FE-22 150 + SH-03 15 + FE-16 15 + INT-04 45.

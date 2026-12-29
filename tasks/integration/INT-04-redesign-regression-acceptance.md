@@ -1,12 +1,12 @@
-# INT-04: Regression, kiểm tra giao diện, README và nghiệm thu thiết kế lại (CR-06)
+# INT-04: Regression, kiểm tra giao diện, README và nghiệm thu thiết kế lại + chỉnh hiển thị raster (CR-06, CR-07)
 
 | Trường | Giá trị |
 |---|---|
 | Type | Task |
 | Epic | Integration |
-| Ước lượng | 120m |
-| Phụ thuộc | SH-03, FE-15..FE-20 |
-| Spec | `map-viewer-redesign-spec.md` (toàn bộ, §12); `map-viewer-upgrade-spec.md` §13, §17.6, §17.7; `raster-viewer-spec.md` §10 |
+| Ước lượng | 165m (CR-06 120m + CR-07 45m) |
+| Phụ thuộc | SH-03, FE-15..FE-20, BE-09, BE-10, FE-21, FE-22 |
+| Spec | `map-viewer-redesign-spec.md` (toàn bộ, §12); `raster-style-control-spec.md` (toàn bộ, §11); `map-viewer-upgrade-spec.md` §13, §17.6, §17.7; `raster-viewer-spec.md` §10 |
 
 ## Mô tả
 
@@ -17,7 +17,7 @@ Bối cảnh: CR-06 chỉ đổi frontend nhưng thay control (checkbox → togg
 ## Phạm vi
 
 **Làm:**
-1. Test tự động: pytest (chỉ để chắc không hỏng), Vitest, `npm run build`.
+1. Test tự động: pytest (CR-07 có đổi backend), Vitest, `npm run build`.
 2. Bản demo Docker trên **bản sao sạch** của repo, cổng 18000 (không dùng 8000/5173); thêm một bản build có `VITE_BASEMAP_STYLE_URL`.
 3. Cập nhật script `playwright-core` (thư mục tạm ngoài repo) theo selector mới (FE-18, FE-19, FE-20 ghi lại), chạy lại:
    - Kịch bản basemap K1–K11 (spec Map Viewer §17.6) và §17.7.
@@ -28,9 +28,15 @@ Bối cảnh: CR-06 chỉ đổi frontend nhưng thay control (checkbox → togg
    - Đo tương phản các cặp token trên nền map sáng nhất/tối nhất (spec §5.2).
    - Đi hết luồng chính chỉ bằng bàn phím: đổi theme → tab Dataset → upload → thêm dataset → tab Layer → ẩn/opacity/lên/xuống/menu → đổi basemap → thu gọn/mở panel.
 6. Hiệu năng: pan map 5 s với panel mở (blur bật) và tắt, so FPS (`requestAnimationFrame`) trong Chrome; nếu chậm rõ → tắt blur theo spec §11 và ghi lại.
+6b. (CR-07) Nghiệm thu spec CR-07 §11 trên bản demo:
+   - 4 loại raster mẫu (RGB, gray 16-bit, palette, nhiều band không RGB) × 5 mode × các preset; URL tile mặc định giống trước CR-07.
+   - Chạy lại K7 (đổi nền giữ overlay) khi một raster đang có style Custom.
+   - Đo thời gian tải lại một màn hình tile sau khi thả slider (1366 × 768, zoom gốc và zoom thấp) và số request khi kéo; ghi số.
+   - axe trên khối Style mở; luồng bàn phím của TC-FE22-08.
+   - Xác nhận tile có style không tạo file trong `cache/map-tiles/`.
 7. Bundle: so kích thước chunk trước (commit đầu CR-06) và sau; xác nhận chunk legacy không chứa Inter/Lucide/MapLibre.
-8. README: mục Map Viewer (bố cục mới, theme sáng/tối và cách nhớ, kéo-thả 1 file, basemap picker), cập nhật ảnh chụp nếu README có, giới hạn đã biết (< 768 px không tối ưu, không kéo-thả đổi thứ tự layer, blur nếu đã tắt), nguồn ảnh xem trước basemap.
-9. Cập nhật spec CR-06 §12 (đánh dấu tiêu chí), `tasks/README.md` §7, các `PROGRESS.md`.
+8. README: mục Map Viewer (bố cục mới, theme sáng/tối và cách nhớ, kéo-thả 1 file, basemap picker), cập nhật ảnh chụp nếu README có, giới hạn đã biết (< 768 px không tối ưu, không kéo-thả đổi thứ tự layer, blur nếu đã tắt), nguồn ảnh xem trước basemap. CR-07: cách dùng khối Style, nguồn và license của color ramp, giới hạn đã biết (thống kê ước lượng, style không được ghi nhớ, Gray trên dữ liệu phân loại dùng `average`).
+9. Cập nhật spec CR-06 §12 và spec CR-07 §11 (đánh dấu tiêu chí), `tasks/README.md` §7, các `PROGRESS.md`.
 10. Tài liệu design system lâu dài `docs/design/design-system.md` (token cuối của 2 theme, component và biến thể, mẫu bố cục, quy tắc câu chữ, checklist truy cập) lấy từ code thực tế; `frontend/CLAUDE.md` trỏ sang tài liệu này thay vì spec CR-06, bỏ các ghi chú "có từ FE-xx".
 11. Dọn dẹp: xoá mọi container, network, volume, image và bản sao do task tạo; kiểm tra cổng trống; không đụng container/image/tiến trình của người dùng.
 
@@ -54,6 +60,7 @@ Bối cảnh: CR-06 chỉ đổi frontend nhưng thay control (checkbox → togg
 - [ ] AC5: Hiệu năng pan chấp nhận được (ghi số); bundle legacy không đổi thành phần.
 - [ ] AC6: README và tài liệu theo dõi cập nhật; 12 tiêu chí spec CR-06 §12 được đánh dấu kèm bằng chứng; `docs/design/design-system.md` có và `frontend/CLAUDE.md` trỏ sang nó.
 - [ ] AC7: Dọn dẹp xong, cổng trống.
+- [ ] AC8: 11 tiêu chí spec CR-07 §11 được đánh dấu kèm bằng chứng; số đo tải khi đổi style được ghi.
 
 ## Test cases
 
@@ -67,6 +74,7 @@ Bối cảnh: CR-06 chỉ đổi frontend nhưng thay control (checkbox → togg
 | TC-INT04-06 | Manual | AC4 | — | Luồng bàn phím mục 5 | Hoàn thành không cần chuột; focus luôn thấy |
 | TC-INT04-07 | Manual | AC5 | — | Đo FPS khi pan; so kích thước chunk | Ghi số; legacy không có Inter/Lucide/MapLibre |
 | TC-INT04-08 | Manual | AC6 | — | Đọc README theo hướng dẫn mới trên bản sao sạch | Làm theo được |
+| TC-INT04-10 | Manual | AC8 | Demo 18000, 4 raster mẫu | Kịch bản mục 6b | Đạt spec CR-07 §11; ghi số đo |
 | TC-INT04-09 | Manual | AC7 | — | `docker ps -a`, `docker images`, kiểm cổng 18000/15173 | Không còn gì của task; cổng trống |
 
 ## Ghi chú / Rủi ro

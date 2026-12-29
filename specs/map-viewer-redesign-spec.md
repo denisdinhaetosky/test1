@@ -2,7 +2,8 @@
 
 **Ngày:** 29/12/2026  
 **Bối cảnh:** nhận phản hồi "design quá xấu" cho Map Viewer (route `/`). Bản phân tích ngày 29/12/2026 chỉ ra nguyên nhân chính: chưa có design system (chỉ `@import "tailwindcss"`, màu/font mặc định), sidebar một cột dài không có thứ bậc, thanh cuộn lồng nhau, control dạng form (nút chữ có viền, checkbox, `<input type=file>` và `<select>` gốc), thông báo dễ bị bỏ qua, trộn ngôn ngữ.  
-**Phạm vi:** chỉ frontend của Map Viewer. Không đổi backend, API, storage, logic trong `frontend/src/lib/` (trừ câu chữ và module mới nêu dưới đây). Raster Viewer cũ (`/raster-viewer`) giữ nguyên giao diện.
+**Phạm vi:** chỉ frontend của Map Viewer. Không đổi backend, API, storage, logic trong `frontend/src/lib/` (trừ câu chữ và module mới nêu dưới đây). Raster Viewer cũ (`/raster-viewer`) giữ nguyên giao diện.  
+**Liên quan:** CR-07 ([`raster-style-control-spec.md`](raster-style-control-spec.md)) làm song song: thêm khối Style vào dòng raster mở rộng (§7.3), thêm `UiSelect` (§6), dùng chung mockup (SH-03) và nghiệm thu (INT-04). Thay đổi backend/API của CR-07 không thuộc CR-06.
 
 Tài liệu này bổ sung [`map-viewer-upgrade-spec.md`](map-viewer-upgrade-spec.md). Mọi hành vi của CR-04 và CR-05 (layer, upload hai giai đoạn, đổi basemap, ghi nhớ, tự chuyển "Không nền", attribution đầy đủ) phải giữ nguyên; CR-06 chỉ đổi cách trình bày và cách thao tác.
 
@@ -148,6 +149,7 @@ Thư mục `frontend/src/components/ui/`, tiền tố `Ui`. Không dùng thư vi
 | `UiToast` + vùng toast | `info`, `success`, `warning`, `error`, `progress` | Vùng `aria-live="polite"` luôn có trong DOM; lỗi dùng `role="alert"`; thông tin/thành công tự tắt sau 5 s (dừng đếm khi hover hoặc focus); lỗi, cảnh báo và tiến độ không tự tắt, có nút đóng (trừ tiến độ) |
 | `UiSlider` | — | `<input type="range">` gốc được style lại (giữ hành vi phím và nhãn gốc) |
 | `UiBadge` | `neutral`, `accent`, `warning`, `danger` | Chữ, không chỉ dựa vào màu |
+| `UiSelect` (CR-07) | disabled | `<select>` gốc được style lại (giữ hành vi phím và nhãn gốc) |
 
 ## 7. Chi tiết từng khu vực
 
@@ -167,7 +169,7 @@ Thư mục `frontend/src/components/ui/`, tiền tố `Ui`. Không dùng thư vi
 - Nhãn tab "Layer" kèm badge số layer.
 - Mỗi layer một dòng: `[mắt] [ô màu vector | icon raster] [tên + loại] [▲] [▼] [⋯]`.
   - Mắt: `UiIconButton` toggle, nhãn "Hiện layer {tên}", `aria-pressed` theo trạng thái hiện. Layer ẩn: tên mờ, icon mắt gạch.
-  - Tên là nút mở rộng (`aria-expanded`): phần mở rộng có `UiSlider` Opacity ("Opacity của {tên}", bước 5, hiện %) và loại layer. Nhiều dòng có thể mở cùng lúc.
+  - Tên là nút mở rộng (`aria-expanded`): phần mở rộng có `UiSlider` Opacity ("Opacity của {tên}", bước 5, hiện %) và loại layer. Nhiều dòng có thể mở cùng lúc. Với raster, dưới Opacity có khối Style của CR-07 (spec CR-07 §8.2, task FE-22).
   - ▲/▼: `UiIconButton` với nhãn hiện có "Đưa layer {tên} lên trên/xuống dưới"; disabled ở đầu/cuối; giữ cách trả focus của FE-11.
   - ⋯: `UiMenu` gồm "Zoom tới layer" và "Gỡ khỏi bản đồ" (nhãn đầy đủ "Zoom tới layer {tên}", "Gỡ layer {tên} khỏi bản đồ"). Gỡ xong focus như FE-11 (layer kế tiếp, hoặc tiêu đề danh sách).
   - Lỗi của layer: icon + chữ màu `danger` dưới tên.

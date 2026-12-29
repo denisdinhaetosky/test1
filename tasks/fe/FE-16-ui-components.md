@@ -4,9 +4,9 @@
 |---|---|
 | Type | Story |
 | Epic | Frontend |
-| Ước lượng | 120m |
+| Ước lượng | 135m (CR-06 120m + CR-07 `UiSelect` 15m) |
 | Phụ thuộc | FE-15; mockup đã duyệt (SH-03 AC5) |
-| Spec | `map-viewer-redesign-spec.md` §5.3, §6, §9 |
+| Spec | `map-viewer-redesign-spec.md` §5.3, §6, §9; `raster-style-control-spec.md` §8.2 |
 
 ## Mô tả
 
@@ -17,7 +17,7 @@ Bối cảnh: mỗi component hiện tự viết class nút (ví dụ hằng `BU
 ## Phạm vi
 
 **Làm:**
-1. `frontend/src/components/ui/`: `UiButton.vue`, `UiIconButton.vue`, `UiPanel.vue`, `UiTabs.vue`, `UiMenu.vue`, `UiToast.vue` + `UiToastRegion.vue`, `UiSlider.vue`, `UiBadge.vue` theo spec §6.
+1. `frontend/src/components/ui/`: `UiButton.vue`, `UiIconButton.vue`, `UiPanel.vue`, `UiTabs.vue`, `UiMenu.vue`, `UiToast.vue` + `UiToastRegion.vue`, `UiSlider.vue`, `UiBadge.vue` theo spec §6; thêm `UiSelect.vue` cho CR-07 (`<select>` gốc style lại theo token, giữ hành vi phím và nhãn gốc, có trạng thái disabled).
 2. Module thuần:
    - `frontend/src/lib/rovingFocus.ts`: chỉ số kế tiếp cho ←/→/↑/↓/Home/End, bỏ qua mục disabled, quay vòng (dùng cho Tabs và Menu).
    - `frontend/src/lib/toasts.ts`: hàng đợi toast (thêm, cập nhật theo id, đóng, tự tắt sau 5 s cho `info`/`success`, tạm dừng/tiếp tục đếm, giới hạn số toast hiện cùng lúc là 4: bỏ toast tự tắt cũ nhất trước). Thời gian qua tham số để test với fake timers.
