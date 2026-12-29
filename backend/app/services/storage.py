@@ -148,6 +148,13 @@ class Storage:
             / f"{int(y)}.png"
         )
 
+    def stats_path(self, raster_id: str, stats_version: int, bands: list[int]) -> Path:
+        """``cache/stats/s{version}/1-2-3.json``; the name is built from 1 to 3 positive integers only."""
+        if not 1 <= len(bands) <= 3 or any(not isinstance(b, int) or b < 1 for b in bands):
+            raise ValueError("Invalid band list.")
+        name = "-".join(str(int(b)) for b in bands)
+        return self.raster_dir(raster_id) / "cache" / "stats" / f"s{int(stats_version)}" / f"{name}.json"
+
     def save_metadata(self, raster_id: str, metadata: dict[str, Any]) -> None:
         # allow_nan=False: NaN/Infinity are not valid JSON, so fail loudly instead of writing a broken file.
         data = json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8")

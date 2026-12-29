@@ -81,13 +81,13 @@ def choose_render(src: rasterio.DatasetReader) -> RenderSpec:
         mode = "rgba" if ColorInterp.alpha in interp else "rgb"
         return RenderSpec(mode, rgb)  # type: ignore[arg-type]
     if src.count == 1:
-        if interp[0] == ColorInterp.palette and src.dtypes[0] in ("uint8", "uint16") and _has_colormap(src):
+        if interp[0] == ColorInterp.palette and src.dtypes[0] in ("uint8", "uint16") and has_colormap(src):
             return RenderSpec("palette", [1])
         return RenderSpec("gray", [1])
     return RenderSpec("fallback-gray", [1])
 
 
-def _has_colormap(src: rasterio.DatasetReader) -> bool:
+def has_colormap(src: rasterio.DatasetReader) -> bool:
     try:
         return bool(src.colormap(1))
     except ValueError:

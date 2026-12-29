@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.rasters import router as rasters_router
+from app.api.render import router as render_router
 from app.api.vectors import router as vectors_router
 from app.config import get_settings
 from app.errors import AppError
@@ -15,6 +16,7 @@ logger = logging.getLogger("app")
 
 app = FastAPI(title="Raster Viewer")
 app.include_router(rasters_router)
+app.include_router(render_router)
 app.include_router(vectors_router)
 
 

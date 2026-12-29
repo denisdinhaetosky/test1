@@ -4,11 +4,12 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 
-from app.api.responses import png_bytes_response, png_file_response
+from app.api.responses import file_response, png_bytes_response, png_file_response
 from app.config import Settings, get_settings
 from app.errors import AppError
 from app.services.geo import ensure_map_metadata
 from app.services.map_tile import EMPTY_ETAG, EMPTY_PNG, get_map_tile_path
+from app.services.stats import get_stats_path
 from app.services.storage import Storage
 from app.services.tile import get_tile_path
 from app.services.upload import process_upload
@@ -102,3 +103,18 @@ def get_map_tile(
     if path is None:
         return png_bytes_response(EMPTY_PNG, EMPTY_ETAG, request, cache_control)
     return png_file_response(path, request, cache_control)
+
+
+@router.get("/{raster_id}/stats")
+def get_stats(
+    raster_id: str,
+    request: Request,
+    bands: str = Query(""),
+    storage: Storage = Depends(get_storage),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    metadata = storage.load_metadata(raster_id)
+    if metadata is None:
+        raise _not_found(raster_id)
+    path = get_stats_path(storage, metadata, bands, settings)
+    return file_response(path, request, "application/json", "no-cache")

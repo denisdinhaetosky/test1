@@ -38,13 +38,13 @@ Bối cảnh: `compute_stretch` (`render.py`) chỉ tính P2–98 riêng từng 
 
 ## Acceptance Criteria
 
-- [ ] AC1: Thống kê gộp đúng trên fixture biết trước giá trị (min, max, mean, std, percentile, tổng `counts` = `validCount`).
-- [ ] AC2: NoData, mask, NaN bị loại; không có pixel hợp lệ và `min == max` xử lý đúng spec §6.1.
-- [ ] AC3: `bands` sai (0, quá `bandCount`, 4 số, chữ, rỗng) → 422 `INVALID_RENDER_PARAMS`; raster không tồn tại → 404.
-- [ ] AC4: Lần gọi thứ hai đọc từ cache (không mở lại raster); gọi đồng thời không lỗi.
-- [ ] AC5: `/api/render/ramps` trả 5 ramp đúng thứ tự, `ramp_lut` đúng màu đầu/cuối và có 256 dòng.
-- [ ] AC6: `hasColormap` đúng cho fixture palette, gray, RGB.
-- [ ] AC7: API contract cập nhật; pytest pass.
+- [x] AC1: Thống kê gộp đúng trên fixture biết trước giá trị (min, max, mean, std, percentile, tổng `counts` = `validCount`).
+- [x] AC2: NoData, mask, NaN bị loại; không có pixel hợp lệ và `min == max` xử lý đúng spec §6.1.
+- [x] AC3: `bands` sai (0, quá `bandCount`, 4 số, chữ, rỗng) → 422 `INVALID_RENDER_PARAMS`; raster không tồn tại → 404.
+- [x] AC4: Lần gọi thứ hai đọc từ cache (không mở lại raster); gọi đồng thời không lỗi.
+- [x] AC5: `/api/render/ramps` trả 5 ramp đúng thứ tự, `ramp_lut` đúng màu đầu/cuối và có 256 dòng.
+- [x] AC6: `hasColormap` đúng cho fixture palette, gray, RGB.
+- [x] AC7: API contract cập nhật; pytest pass.
 
 ## Test cases
 
@@ -66,4 +66,11 @@ Bối cảnh: `compute_stretch` (`render.py`) chỉ tính P2–98 riêng từng 
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**2026-12-29 — xong.**
+
+- `docker compose run --rm --no-deps backend pytest -q`: **253 passed** (toàn bộ suite, gồm 25 test mới ở `backend/tests/test_stats.py`: TC-BE09-01..08 và phụ). Không có thư mục lạ trong repo sau khi chạy (`git status` chỉ gồm file của task).
+- Module mới: `services/ramps.py`, `services/stats.py`, `api/render.py`; sửa `api/rasters.py` (endpoint `/stats`), `main.py` (router), `services/storage.py` (`Storage.stats_path`), `services/raster.py` (`_has_colormap` thành `has_colormap` để `stats.py` dùng lại; không đổi hành vi).
+- Quyết định nhỏ trong lúc làm (đã ghi ở API contract): `bands` trong response là danh sách đã sắp xếp và bỏ trùng; chuỗi `bands` chặt chẽ (chỉ số nguyên dương không số 0 đứng đầu, không khoảng trắng, tối đa 3 số, kể cả khi lặp); thiếu tham số `bands` cũng là `INVALID_RENDER_PARAMS` (không phải `INVALID_REQUEST`); raster không tồn tại kiểm tra trước `bands`.
+- Ramp: viridis và inferno lấy mẫu 10 điểm đều của colormap matplotlib, terrain 6 điểm theo định nghĩa matplotlib, spectral và rdylgn 11 lớp ColorBrewer, đều khai báo ở `ramps.py` (stop có vị trí, nội suy tuyến tính thành bảng 256 màu). Chiều spectral: min = đỏ, max = xanh dương (đã chốt 2026-12-29).
+- Đo thời gian `compute_stats` (bands một và ba, trong container, ảnh thu nhỏ cạnh dài 512): raster 22784 × 15635 4 band uint8 377 MB có `.ovr`: 0,03 s; 10012 × 10012 float32 293 MB: 0,02 s; mẫu `large_rgb_6000x6000_about_100MB.tif` (không nén, không overview): 1,4 đến 1,5 s. Lần gọi sau đọc từ cache JSON nên không đọc lại raster.
+- Chưa kiểm tra bằng trình duyệt vì task chỉ có API. Kiểm tra qua `TestClient` (cùng ứng dụng FastAPI).
