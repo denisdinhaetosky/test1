@@ -79,14 +79,14 @@ Quy tắc:
 
 ## Acceptance Criteria
 
-- [ ] AC1: Đổi nền (vector ↔ raster ↔ none) → overlay xuất hiện lại trên style mới với đúng thứ tự, ẩn/hiện, opacity; basemap dưới cùng.
-- [ ] AC2: Thêm, gỡ, ẩn/hiện, opacity, Lên/Xuống trong lúc `ready = false` chỉ đổi state, không gọi API map; khi `style.load` thì state cuối được áp, layer đã gỡ không quay lại, không trùng source/layer.
-- [ ] AC3: `zoomTo` chạy cả khi style đang tải.
-- [ ] AC4: Chọn liên tục nhiều nền: chỉ nền cuối được `apply` sau cùng và được lưu; timer chỉ tính cho lần cuối.
-- [ ] AC5: Style lỗi (lỗi không có `sourceId` khi đang tải, hoặc hết 15 s) → tự chuyển `none`, `error.fellBack = true`, không ghi `localStorage`; áp dụng cả lúc mở trang. Lỗi tile sau khi style đã tải → chỉ `basemapError` với `fellBack = false`, không chuyển nền.
-- [ ] AC6: Mở trang khôi phục nền đã lưu; id lạ hoặc `localStorage` bị chặn → nền mặc định.
-- [ ] AC7: Unmount trong lúc đang đổi nền không để lại timer hay lỗi console.
-- [ ] AC8: Vitest pass, có test cho các AC trên; `npm run build` sạch; hành vi hiện có của FE-10/FE-11 không đổi (test cũ vẫn pass).
+- [x] AC1: Đổi nền (vector ↔ raster ↔ none) → overlay xuất hiện lại trên style mới với đúng thứ tự, ẩn/hiện, opacity; basemap dưới cùng.
+- [x] AC2: Thêm, gỡ, ẩn/hiện, opacity, Lên/Xuống trong lúc `ready = false` chỉ đổi state, không gọi API map; khi `style.load` thì state cuối được áp, layer đã gỡ không quay lại, không trùng source/layer.
+- [x] AC3: `zoomTo` chạy cả khi style đang tải.
+- [x] AC4: Chọn liên tục nhiều nền: chỉ nền cuối được `apply` sau cùng và được lưu; timer chỉ tính cho lần cuối.
+- [x] AC5: Style lỗi (lỗi không có `sourceId` khi đang tải, hoặc hết 15 s) → tự chuyển `none`, `error.fellBack = true`, không ghi `localStorage`; áp dụng cả lúc mở trang. Lỗi tile sau khi style đã tải → chỉ `basemapError` với `fellBack = false`, không chuyển nền.
+- [x] AC6: Mở trang khôi phục nền đã lưu; id lạ hoặc `localStorage` bị chặn → nền mặc định.
+- [x] AC7: Unmount trong lúc đang đổi nền không để lại timer hay lỗi console.
+- [x] AC8: Vitest pass, có test cho các AC trên; `npm run build` sạch; hành vi hiện có của FE-10/FE-11 không đổi (test cũ vẫn pass).
 
 ## Test cases
 
@@ -116,4 +116,11 @@ Quy tắc:
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+
+**2026-12-29.**
+
+- `npm run test`: 191 pass (19 file); mới: `basemapSwitcher.spec` (12 test: chỉ lần chọn cuối được áp và lưu, timer tính từ lần cuối, tự chuyển "Không nền" khi lỗi style hoặc quá 15 s mà không ghi `localStorage`, lỗi lúc mở trang, banner tự chuyển còn đến khi chọn lại, không lặp ở "Không nền", `dispose`), `basemapStatus.spec` (`reset`), `useLayers.spec` (thêm lại overlay sau đổi style giữ thứ tự/ẩn/opacity, state đổi khi `ready = false` mà không gọi API map, hai lần đổi style liên tiếp, `zoomTo` khi đang tải). `npm run build` (gồm `vue-tsc -b`) sạch (TC-FE13-01..14).
+- Test cũ "zooms to a layer only when the map is ready" mâu thuẫn với AC3 nên được thay bằng TC-FE13-12.
+- `useLayers`: `watch(ready)` dùng `flush: 'sync'` để overlay quay lại ngay trong `style.load`, kể cả khi style đổi hai lần trong cùng một tick (nếu để mặc định, `ready` true → false → true trong một tick sẽ không kích hoạt watcher).
+- `useMapLibre`: `ready` theo `style.load` thay cho `load`. `status.onLoad()` giờ chỉ gọi ở `style.load`.
+- **Chưa chạy:** TC-FE13-15 (Chrome thật). Chưa có ô chọn nên chưa kích hoạt `setBasemap` được từ giao diện; chạy cùng TC-FE14-03/05 sau FE-14, và hai giả định về MapLibre trong "Ghi chú / Rủi ro" (sự kiện `style.load` của style đã bị thay, lỗi sprite/glyph trước `style.load`) kiểm ở đó.

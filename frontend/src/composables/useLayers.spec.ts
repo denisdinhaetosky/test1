@@ -241,14 +241,100 @@ describe('useLayers', () => {
     expect(fake.listeners.sourcedata).toHaveLength(1)
   })
 
-  it('zooms to a layer only when the map is ready', async () => {
-    const { fake, ready, api } = setup(false)
+  it('zooms to a layer also while the style is loading (TC-FE13-12)', () => {
+    const { fake, api } = setup(false)
     api.addVector(vectorMeta('v1'))
     api.zoomTo('layer-vector-v1')
-    expect(fake.flies).toEqual([])
-    ready.value = true
-    await nextTick()
-    api.zoomTo('layer-vector-v1')
     expect(fake.flies).toHaveLength(1)
+  })
+
+  describe('basemap change (CR-05)', () => {
+    /** What MapLibre does on setStyle: every source and layer, including the overlays, is gone. */
+    function replaceStyle(fake: ReturnType<typeof fakeMap>): void {
+      fake.sources.clear()
+      fake.layers.length = 0
+    }
+
+    function threeLayers() {
+      const ctx = setup(true)
+      ctx.api.addRaster(rasterMeta('a'))
+      ctx.api.addRaster(rasterMeta('b'))
+      ctx.api.addVector(vectorMeta('c'))
+      ctx.api.setVisible('layer-raster-a', false)
+      ctx.api.setOpacity('layer-raster-b', 0.5)
+      ctx.api.moveDown('layer-vector-c')
+      return ctx
+    }
+
+    it('adds every overlay again, in the same order, with visibility and opacity (TC-FE13-10)', () => {
+      const { fake, ready, api } = threeLayers()
+      const before = [...fake.layers]
+      const sources = [...fake.sources]
+      expect(before.length).toBeGreaterThan(3)
+
+      ready.value = false
+      replaceStyle(fake)
+      fake.calls.length = 0
+      ready.value = true
+
+      expect(fake.layers).toEqual(before)
+      expect([...fake.sources].sort()).toEqual(sources.sort())
+      const hidden = api.layers.value.find((l) => l.id === 'layer-raster-a')!.styleLayerIds
+      for (const id of hidden) expect(fake.calls).toContainEqual(['setLayoutProperty', id, 'visibility', 'none'])
+      const dimmed = api.layers.value.find((l) => l.id === 'layer-raster-b')!.styleLayerIds
+      expect(fake.calls).toContainEqual(['setPaintProperty', dimmed[0], 'raster-opacity', 0.5])
+    })
+
+    it('only changes state while the style loads, then applies the final state (TC-FE13-11)', () => {
+      const { fake, ready, api } = threeLayers()
+      ready.value = false
+      replaceStyle(fake)
+      fake.calls.length = 0
+      const added: string[] = []
+      const guard = (name: string) => () => {
+        throw new Error(`map.${name} called while the style is loading`)
+      }
+      const real = { addSource: (fake.map as any).addSource, addLayer: (fake.map as any).addLayer }
+      ;(fake.map as any).addSource = guard('addSource')
+      ;(fake.map as any).addLayer = guard('addLayer')
+      ;(fake.map as any).moveLayer = guard('moveLayer')
+
+      api.remove('layer-raster-a')
+      api.addVector(vectorMeta('d'))
+      api.setOpacity('layer-raster-b', 0.25)
+      api.setVisible('layer-vector-c', false)
+      api.moveUp('layer-raster-b')
+      api.moveDown('layer-raster-b')
+      expect(fake.layers).toEqual([])
+      expect(fake.calls).toEqual([])
+
+      ;(fake.map as any).addSource = (id: string) => (added.push(id), real.addSource(id))
+      ;(fake.map as any).addLayer = real.addLayer
+      ;(fake.map as any).moveLayer = (id: string) => {
+        fake.layers.splice(fake.layers.indexOf(id), 1)
+        fake.layers.push(id)
+      }
+      ready.value = true
+
+      expect(added.some((id) => id.includes('raster-a'))).toBe(false)
+      expect(added.filter((id) => id.includes('vector-d'))).toHaveLength(1)
+      expect(new Set(added).size).toBe(added.length)
+      const b = api.layers.value.find((l) => l.id === 'layer-raster-b')!
+      expect(fake.calls).toContainEqual(['setPaintProperty', b.styleLayerIds[0], 'raster-opacity', 0.25])
+      const c = api.layers.value.find((l) => l.id === 'layer-vector-c')!
+      for (const id of c.styleLayerIds) expect(fake.calls).toContainEqual(['setLayoutProperty', id, 'visibility', 'none'])
+      expect(fake.layers.some((id) => id.includes('raster-a'))).toBe(false)
+    })
+
+    it('adds the overlays again after two quick style changes', () => {
+      const { fake, ready } = threeLayers()
+      const before = [...fake.layers]
+      for (let i = 0; i < 2; i++) {
+        ready.value = false
+        replaceStyle(fake)
+        ready.value = true
+      }
+      expect(fake.layers).toEqual(before)
+    })
   })
 })
