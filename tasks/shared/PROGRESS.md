@@ -6,13 +6,16 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 |---|---|---|---|---|---|
 | 1 | [x] | [SH-01](SH-01-setup-repo-docker-contract.md) | Repo, khung dự án, Docker dev, API contract | 30m | — |
 | 14 | [x] | [SH-02](SH-02-map-viewer-deps-contract-samples.md) | Dependency, API contract, dữ liệu mẫu cho Map Viewer (CR-04) | 45m | — |
+| 28 | [ ] | [SH-03](SH-03-redesign-deps-mockup.md) | Dependency và HTML mockup để duyệt thiết kế (CR-06) | 90m | — |
 
 ## Checklist
 
 - [x] **SH-01** — Repo, khung dự án, Docker dev, API contract
 - [x] **SH-02** — Dependency, API contract, dữ liệu mẫu cho Map Viewer (CR-04)
+- [ ] **SH-03** — Dependency và HTML mockup để duyệt thiết kế (CR-06)
 
 ## Ghi chú
 
 _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đây._
 - 2026-12-28 — CR-04 (Map Viewer): thêm SH-02. Xem [tasks/README.md §7.3](../README.md#73-cr-04--map-viewer).
+- 2026-12-29 — CR-06 (thiết kế lại giao diện Map Viewer): thêm SH-03. Xem [tasks/README.md §7.5](../README.md#75-cr-06--thiết-kế-lại-giao-diện-map-viewer).

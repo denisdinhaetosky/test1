@@ -1,0 +1,66 @@
+# FE-16: Bộ component dùng chung (CR-06)
+
+| Trường | Giá trị |
+|---|---|
+| Type | Story |
+| Epic | Frontend |
+| Ước lượng | 120m |
+| Phụ thuộc | FE-15; mockup đã duyệt (SH-03 AC5) |
+| Spec | `map-viewer-redesign-spec.md` §5.3, §6, §9 |
+
+## Mô tả
+
+As a developer of the Map Viewer, I want a small set of accessible, token-based UI components, so that every panel looks and behaves the same and new screens do not reinvent buttons, menus or messages.
+
+Bối cảnh: mỗi component hiện tự viết class nút (ví dụ hằng `BUTTON` trong `LayerPanel.vue`). Repo không có thư viện UI và không có môi trường DOM cho Vitest (môi trường `node`, không có `@vue/test-utils`); logic tách được đặt trong module thuần để test.
+
+## Phạm vi
+
+**Làm:**
+1. `frontend/src/components/ui/`: `UiButton.vue`, `UiIconButton.vue`, `UiPanel.vue`, `UiTabs.vue`, `UiMenu.vue`, `UiToast.vue` + `UiToastRegion.vue`, `UiSlider.vue`, `UiBadge.vue` theo spec §6.
+2. Module thuần:
+   - `frontend/src/lib/rovingFocus.ts`: chỉ số kế tiếp cho ←/→/↑/↓/Home/End, bỏ qua mục disabled, quay vòng (dùng cho Tabs và Menu).
+   - `frontend/src/lib/toasts.ts`: hàng đợi toast (thêm, cập nhật theo id, đóng, tự tắt sau 5 s cho `info`/`success`, tạm dừng/tiếp tục đếm, giới hạn số toast hiện cùng lúc là 4: bỏ toast tự tắt cũ nhất trước). Thời gian qua tham số để test với fake timers.
+3. Composable `frontend/src/composables/useToasts.ts` (provide/inject từ `MapView`, giống `layersKey`).
+4. Icon: import từng icon từ `lucide-vue-next`, `aria-hidden="true"` trên icon trang trí.
+5. Vitest cho `rovingFocus.ts` và `toasts.ts`.
+
+**Không làm:**
+- Dùng component trong màn hình thật (FE-17..FE-20).
+- Thêm `@vue/test-utils`, jsdom, Storybook.
+
+## Yêu cầu kỹ thuật
+
+- `UiIconButton`: prop `label` bắt buộc → `aria-label`; tooltip là phần tử hiển thị khi `:hover` và `:focus-visible`, `aria-hidden` (nhãn đã có trong `aria-label`).
+- `UiTabs`: mẫu WAI-ARIA Tabs, kích hoạt tự động; expose hàm chọn tab để nơi khác chuyển tab (nút "Mở tab Dataset").
+- `UiMenu`: mẫu Menu Button (spec §6); mục menu là `role="menuitem"`; đóng khi chọn mục, Esc, Tab, click ra ngoài; trả focus về nút trừ khi mục đã chuyển focus đi nơi khác (ví dụ "Gỡ" chuyển focus theo FE-11).
+- `UiToastRegion`: luôn có trong DOM; vùng `aria-live="polite"` cho info/success/warning/progress; toast lỗi `role="alert"` là phần tử mới mỗi lần (như `errorKey` của FE-09) để được đọc lại.
+- `UiSlider`: style `<input type="range">` gốc (track, thumb, focus) cho Chrome/Edge (`::-webkit-slider-*`) và Firefox (`::-moz-range-*`).
+- Mọi component dùng token FE-15; focus ring theo spec §5.3.
+
+## Acceptance Criteria
+
+- [ ] AC1: `rovingFocus` đúng cho mọi phím, bỏ qua disabled, quay vòng, danh sách rỗng hoặc toàn disabled không lỗi.
+- [ ] AC2: `toasts`: thêm/cập nhật/đóng đúng; `info`/`success` tự tắt sau 5 s, tạm dừng khi hover/focus; `error`/`warning`/`progress` không tự tắt; quá 4 toast thì bỏ toast tự tắt cũ nhất.
+- [ ] AC3: Các component build được, có props/emit có kiểu, dùng token; không có class màu Tailwind mặc định (`gray-*`, `blue-*`) trong `components/ui/`.
+- [ ] AC4: Vitest và build pass.
+
+## Test cases
+
+| ID | Loại | AC | Điều kiện ban đầu | Bước | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| TC-FE16-01 | Auto | AC1 | — | `nextIndex` cho ←/→/Home/End ở đầu, giữa, cuối; có mục disabled | Đúng chỉ số; quay vòng |
+| TC-FE16-02 | Auto | AC1 | — | Danh sách rỗng, toàn disabled | Trả `-1`, không ném lỗi |
+| TC-FE16-03 | Auto | AC2 | Fake timers | Thêm `success`, chờ 5 s | Toast bị xoá |
+| TC-FE16-04 | Auto | AC2 | Fake timers | Thêm `info`, tạm dừng ở 3 s, chờ 10 s, tiếp tục, chờ 2 s | Còn sau 10 s; mất sau 2 s kể từ khi tiếp tục |
+| TC-FE16-05 | Auto | AC2 | — | Thêm `progress`, cập nhật %, đổi thành `success` | Cùng id, nội dung đổi, bắt đầu đếm tự tắt |
+| TC-FE16-06 | Auto | AC2 | — | Thêm 5 toast (2 `error`, 3 `info`) | 4 toast; `info` cũ nhất bị bỏ |
+| TC-FE16-07 | Auto | AC3, AC4 | — | `npm run test`, `npm run build`; tìm `gray-\|blue-` trong `components/ui/` | Pass; không có |
+
+## Ghi chú / Rủi ro
+
+- Tương tác chuột/bàn phím của component được kiểm trên màn thật ở FE-17..FE-20 (Chrome thật qua `playwright-core`), vì repo không có môi trường DOM cho test component.
+
+## Kết quả test
+
+_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._

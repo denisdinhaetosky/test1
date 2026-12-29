@@ -18,8 +18,14 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 24 | [x] | [FE-12](FE-12-basemap-catalog.md) | Danh mục basemap, dựng style, ghi nhớ lựa chọn (CR-05) | 60m | FE-08 |
 | 25 | [x] | [FE-13](FE-13-basemap-switch-mechanism.md) | Cơ chế đổi basemap, giữ overlay, xử lý lỗi (CR-05) | 150m | FE-10, FE-12 |
 | 26 | [x] | [FE-14](FE-14-basemap-picker-ui.md) | Ô chọn basemap, trạng thái tải, banner, attribution (CR-05) | 75m | FE-11, FE-13 |
+| 29 | [ ] | [FE-15](FE-15-design-tokens-theme.md) | Design tokens hai theme, font, cơ chế đổi theme (CR-06) | 60m | SH-03 |
+| 30 | [ ] | [FE-16](FE-16-ui-components.md) | Bộ component dùng chung (CR-06) | 120m | FE-15, mockup đã duyệt |
+| 31 | [ ] | [FE-17](FE-17-layout-floating-panel.md) | Bố cục map-first, panel nổi có tab, theme toggle, control MapLibre, toast (CR-06) | 120m | FE-16 |
+| 32 | [ ] | [FE-18](FE-18-layer-tab.md) | Tab Layer: dòng gọn, menu ⋯, Opacity, dòng Basemap (CR-06) | 120m | FE-17 |
+| 33 | [ ] | [FE-19](FE-19-dataset-tab-upload-dragdrop.md) | Tab Dataset, nút Upload, kéo-thả, toast tiến độ (CR-06) | 150m | FE-17 |
+| 34 | [ ] | [FE-20](FE-20-basemap-picker-popover.md) | Basemap picker nổi với ảnh xem trước (CR-06) | 90m | FE-17, FE-18 |
 
-Tổng nhóm: ~1010 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285).
+Tổng nhóm: ~1670 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285 + CR-06 660).
 
 ## Checklist
 
@@ -37,6 +43,12 @@ Tổng nhóm: ~1010 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + C
 - [x] **FE-12** — Danh mục basemap, dựng style, ghi nhớ lựa chọn (CR-05)
 - [x] **FE-13** — Cơ chế đổi basemap, giữ overlay, xử lý lỗi (CR-05)
 - [x] **FE-14** — Ô chọn basemap, trạng thái tải, banner, attribution (CR-05)
+- [ ] **FE-15** — Design tokens hai theme, font, cơ chế đổi theme (CR-06)
+- [ ] **FE-16** — Bộ component dùng chung (CR-06)
+- [ ] **FE-17** — Bố cục map-first, panel nổi có tab, theme toggle, control MapLibre, toast (CR-06)
+- [ ] **FE-18** — Tab Layer: dòng gọn, menu ⋯, Opacity, dòng Basemap (CR-06)
+- [ ] **FE-19** — Tab Dataset, nút Upload, kéo-thả, toast tiến độ (CR-06)
+- [ ] **FE-20** — Basemap picker nổi với ảnh xem trước (CR-06)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -55,3 +67,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-29 — FE-12 xong: danh mục basemap (`basemaps.ts`), dựng style, ghi nhớ lựa chọn; Vitest 173, build sạch. Chi tiết trong [FE-12](FE-12-basemap-catalog.md).
 - 2026-12-29 — FE-13 xong (phần tự động): `basemapSwitcher.ts`, `ready` theo `style.load`, `useLayers` thêm lại overlay; Vitest 191, build sạch. TC-FE13-15 (Chrome thật) chạy cùng FE-14 vì cần ô chọn. Chi tiết trong [FE-13](FE-13-basemap-switch-mechanism.md).
 - 2026-12-29 — FE-14 xong: `BasemapPicker.vue`, câu banner theo tên nền, attribution không thu gọn; Vitest 195, build sạch, Chrome thật 34/34 (gồm TC-FE13-15). Chi tiết trong [FE-14](FE-14-basemap-picker-ui.md).
+- 2026-12-29 — CR-06 (thiết kế lại giao diện Map Viewer): thêm FE-15..FE-20. FE-16 trở đi chờ người dùng duyệt mockup của SH-03. Xem [tasks/README.md §7.5](../README.md#75-cr-06--thiết-kế-lại-giao-diện-map-viewer).
