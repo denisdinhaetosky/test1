@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
 import { BASEMAP_LOAD_TIMEOUT_MS, BASEMAP_STYLE_URL } from '../lib/config'
 import { isOverlaySourceId } from '../lib/layerStack'
+import { createSourceHealth, RECOVERY_QUIET_MS } from '../lib/sourceHealth'
 
 setWorkerUrl(workerUrl)
 
@@ -21,6 +22,15 @@ export function useMapLibre(container: Ref<HTMLElement | null>) {
   const ready = ref(false)
   const basemapError = ref(false)
   let loadTimer: ReturnType<typeof setTimeout> | undefined
+  const health = createSourceHealth()
+  const BASEMAP = 'basemap'
+  let recheck: ReturnType<typeof setTimeout> | undefined
+
+  function checkRecovery(): void {
+    if (health.recovered().includes(BASEMAP)) basemapError.value = false
+    clearTimeout(recheck)
+    if (health.waiting()) recheck = setTimeout(checkRecovery, RECOVERY_QUIET_MS / 2)
+  }
 
   onMounted(() => {
     if (!container.value) return
@@ -47,11 +57,17 @@ export function useMapLibre(container: Ref<HTMLElement | null>) {
     instance.on('error', (event) => {
       // Errors of overlay sources (src-*, see layerStack) belong to their layer, not to the basemap banner.
       const sourceId = (event as unknown as { sourceId?: string }).sourceId
-      if (!isOverlaySource(sourceId)) basemapError.value = true
+      if (isOverlaySource(sourceId)) return
+      health.fail(BASEMAP)
+      basemapError.value = true
+      checkRecovery()
     })
-    // A basemap source that loads after an error (slow network, transient failure) clears the banner.
+    // The banner goes away once basemap tiles load and no failure came for a while (slow network, transient
+    // failure). One loaded tile is not enough: with some tiles failing the banner would flicker.
     instance.on('sourcedata', (event) => {
-      if (event.tile?.state === 'loaded' && !isOverlaySource(event.sourceId)) basemapError.value = false
+      if (event.tile?.state !== 'loaded' || isOverlaySource(event.sourceId)) return
+      health.loaded(BASEMAP)
+      checkRecovery()
     })
     // If the style itself cannot be fetched, 'load' never fires.
     loadTimer = setTimeout(() => {
@@ -62,6 +78,7 @@ export function useMapLibre(container: Ref<HTMLElement | null>) {
 
   onBeforeUnmount(() => {
     clearTimeout(loadTimer)
+    clearTimeout(recheck)
     map.value?.remove()
     map.value = null
     ready.value = false

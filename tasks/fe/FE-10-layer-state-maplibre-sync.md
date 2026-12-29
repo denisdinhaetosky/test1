@@ -182,3 +182,15 @@ Reviewer độc lập + kiểm tra trên bản production tìm 7 lỗi, đã s�
 
 Kết quả: Vitest 130 pass, \`vue-tsc\` và build sạch; Chrome 12/12 (lỗi tile → có lỗi → tile tải lại → hết lỗi; banner basemap bật rồi tắt; focus ở nút Hủy khi upload, về ô chọn file sau hủy/lỗi/thành công; live region chỉ đổi 1 lần trong upload 100 MB giới hạn 2 MB/s; cùng file lỗi hai lần → alert tạo lại; không lỗi trang).
 Chưa kiểm: trình đọc màn hình thật; không có test component cho \`MapUploadPanel\` (repo chưa có jsdom, kiểm bằng Chrome).
+
+### Nghiệm thu lại bản sửa (2026-12-29)
+
+Reviewer độc lập và Chrome trên production tìm 3 vấn đề do chính bản sửa gây ra; đã sửa:
+
+1. **Trạng thái lỗi bật tắt theo từng tile** (đo được 26 lần đổi khi một nửa số tile lỗi): xóa lỗi ngay khi một tile tải được là sai khi chỉ một phần tile lỗi. Nay (\`src/lib/sourceHealth.ts\`) một source chỉ được coi là hồi phục khi có tile tải xong sau lần lỗi cuối **và** 2,5 s không có lỗi mới. Không dùng được sự kiện \`idle\`: khi tile lỗi MapLibre thử lại liên tục (151 lỗi trong 4 s) và không bao giờ idle. Áp dụng cho cả layer lẫn banner basemap.
+2. **Focus bị kéo về sau upload dài:** chỉ trả focus về ô chọn file khi focus đang ở nút Hủy hoặc \`body\`; nếu người dùng đã chuyển sang bản đồ thì giữ nguyên.
+3. **Gallery cũ mất hướng dẫn ".tif" (trái FE-02):** khôi phục "Chỉ hỗ trợ file .tif hoặc .tiff." cho \`INVALID_FILE_TYPE\`.
+
+Kết quả: Vitest 137 pass, \`vue-tsc\` và build sạch; Chrome trên production (demo, cổng 8001) đạt: tile 500 → lỗi → tile tải lại → hết lỗi; nửa số tile lỗi → lỗi đổi 2 lần thay vì 26; banner basemap bật rồi tắt; focus ở lại bản đồ khi người dùng đã chuyển sang; focus về ô chọn file sau hủy và lỗi server; gallery cũ báo đúng câu cũ.
+
+**Giới hạn đã biết:** MapLibre không phát sự kiện nào cho tile đã lỗi nằm trong cache và không được tải lại, nên khi lỗi đã dừng và còn tile khác tải được, chỉ báo lỗi sẽ tắt dù vùng nhìn vẫn còn "lỗ". Với banner basemap có một lần bật/tắt cho mỗi thao tác pan/zoom cách nhau hơn 2,5 s (4 lần đổi qua 3 thao tác), không còn nhấp nháy theo tile. Lỗi tải GeoJSON không tự hồi phục (MapLibre không thử lại).

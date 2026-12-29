@@ -1,5 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
-import { ref, watch, type Ref, type ShallowRef } from 'vue'
+import { getCurrentScope, onScopeDispose, ref, watch, type Ref, type ShallowRef } from 'vue'
 import type { RasterMetadata, VectorMetadata } from '../lib/api'
 import {
   addLayer,
@@ -13,6 +13,7 @@ import {
   setVisible,
   type LogicalLayer,
 } from '../lib/layerStack'
+import { createSourceHealth, RECOVERY_QUIET_MS } from '../lib/sourceHealth'
 import { rasterDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
 import { addToMap, applyOpacity, applyOrder, applyVisibility, removeFromMap, zoomToLayer } from '../map/layerSync'
 
@@ -31,6 +32,16 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   // Definitions added before the map was ready; their sources are created on the first flush.
   let pending: LayerDefinition[] = []
   let listening: MapLibreMap | null = null
+  const health = createSourceHealth()
+  let recheck: ReturnType<typeof setTimeout> | undefined
+
+  /** Clears the error of sources that recovered; while some have not, looks again once failures have been quiet. */
+  function checkRecovery(): void {
+    for (const sourceId of health.recovered()) layers.value = setErrorBySource(layers.value, sourceId, undefined)
+    clearTimeout(recheck)
+    if (health.waiting()) recheck = setTimeout(checkRecovery, RECOVERY_QUIET_MS / 2)
+  }
+  if (getCurrentScope()) onScopeDispose(() => clearTimeout(recheck))
 
   function liveMap(): MapLibreMap | null {
     return ready.value ? map.value : null
@@ -63,12 +74,17 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     listening = instance
     instance.on('error', (event) => {
       const sourceId = (event as unknown as { sourceId?: string }).sourceId
-      if (sourceId) layers.value = setErrorBySource(layers.value, sourceId, LAYER_ERROR_MESSAGE)
+      if (!sourceId) return
+      health.fail(sourceId)
+      layers.value = setErrorBySource(layers.value, sourceId, LAYER_ERROR_MESSAGE)
+      checkRecovery()
     })
     instance.on('sourcedata', (event) => {
       // A tile that loads is the sign of recovery. Source-level events are no use: a failed source also reports
       // 'content'/'visibility' as loaded, and later tile loads carry no sourceDataType at all.
-      if (event.sourceId && event.tile?.state === 'loaded') layers.value = setErrorBySource(layers.value, event.sourceId, undefined)
+      if (!event.sourceId || event.tile?.state !== 'loaded') return
+      health.loaded(event.sourceId)
+      checkRecovery()
     })
   }
 

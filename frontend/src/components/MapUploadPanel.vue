@@ -94,8 +94,13 @@ async function onChange(event: Event) {
     }
   } finally {
     controller = null
-    // The Cancel button is gone and the input is enabled again: give focus back to it.
-    void nextTick(() => fileInput.value?.focus())
+    // The Cancel button is about to go and the input to be enabled again: give focus back to the input, unless
+    // the user moved it elsewhere (the map, a link) while waiting. The DOM has not been updated yet here, so
+    // focus is still on the button, or on body where the disabled input dropped it.
+    const active = document.activeElement
+    if (!active || active === document.body || active === cancelButton.value) {
+      void nextTick(() => fileInput.value?.focus())
+    }
   }
 }
 

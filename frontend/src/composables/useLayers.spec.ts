@@ -2,6 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef } from 'vue'
 import type { RasterMetadata, VectorMetadata } from '../lib/api'
+import { RECOVERY_QUIET_MS } from '../lib/sourceHealth'
 import { LAYER_ERROR_MESSAGE, useLayers } from './useLayers'
 
 type Handler = (event: Record<string, unknown>) => void
@@ -147,23 +148,51 @@ describe('useLayers', () => {
     expect(fake.layers).toEqual(['layer-raster-b-raster', 'layer-raster-a-raster'])
   })
 
-  it('records a source error on its layer only and clears it when one of its tiles loads', () => {
-    const { fake, api } = setup(true)
-    api.addRaster(rasterMeta('a'))
-    api.addRaster(rasterMeta('b'))
-    fake.fire('error', { sourceId: 'src-raster-a' })
-    expect(api.layers.value.find((l) => l.datasetId === 'a')?.error).toBe(LAYER_ERROR_MESSAGE)
-    expect(api.layers.value.find((l) => l.datasetId === 'b')?.error).toBeUndefined()
-    // Events MapLibre fires for a failed source or a tile that is not loaded are no recovery.
-    fake.fire('sourcedata', { sourceId: 'src-raster-a', sourceDataType: 'visibility', isSourceLoaded: true })
-    fake.fire('sourcedata', { sourceId: 'src-raster-a', sourceDataType: 'content', isSourceLoaded: true })
-    fake.fire('sourcedata', { sourceId: 'src-raster-a', isSourceLoaded: false, tile: { state: 'errored' } })
-    expect(api.layers.value.find((l) => l.datasetId === 'a')?.error).toBe(LAYER_ERROR_MESSAGE)
-    // A tile of another layer does not clear it either. This is the shape MapLibre fires for a loaded tile.
-    fake.fire('sourcedata', { sourceId: 'src-raster-b', isSourceLoaded: false, tile: { state: 'loaded' } })
-    expect(api.layers.value.find((l) => l.datasetId === 'a')?.error).toBe(LAYER_ERROR_MESSAGE)
-    fake.fire('sourcedata', { sourceId: 'src-raster-a', isSourceLoaded: false, tile: { state: 'loaded' } })
-    expect(api.layers.value.find((l) => l.datasetId === 'a')?.error).toBeUndefined()
+  it('records a source error at once and clears it once a tile loaded and failures stayed quiet', () => {
+    vi.useFakeTimers()
+    try {
+      const { fake, api } = setup(true)
+      api.addRaster(rasterMeta('a'))
+      api.addRaster(rasterMeta('b'))
+      const error = (id: string) => api.layers.value.find((l) => l.datasetId === id)?.error
+      const tileLoaded = (id: string) => fake.fire('sourcedata', { sourceId: id, isSourceLoaded: false, tile: { state: 'loaded' } })
+      fake.fire('error', { sourceId: 'src-raster-a' })
+      expect(error('a')).toBe(LAYER_ERROR_MESSAGE)
+      expect(error('b')).toBeUndefined()
+      // Events MapLibre fires for a failed source, or for tiles that did not load, are no recovery.
+      fake.fire('sourcedata', { sourceId: 'src-raster-a', sourceDataType: 'visibility', isSourceLoaded: true })
+      fake.fire('sourcedata', { sourceId: 'src-raster-a', sourceDataType: 'content', isSourceLoaded: true })
+      fake.fire('sourcedata', { sourceId: 'src-raster-a', isSourceLoaded: false, tile: { state: 'errored' } })
+      tileLoaded('src-raster-b') // a tile of another layer
+      vi.advanceTimersByTime(10_000)
+      expect(error('a')).toBe(LAYER_ERROR_MESSAGE)
+      // Fails again, and a tile of its own loads right after: the failure is recent, so not yet.
+      fake.fire('error', { sourceId: 'src-raster-a' })
+      tileLoaded('src-raster-a')
+      expect(error('a')).toBe(LAYER_ERROR_MESSAGE)
+      // No timer needed from the outside: the layer looks again after the quiet period.
+      vi.advanceTimersByTime(RECOVERY_QUIET_MS + 100)
+      expect(error('a')).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps the error while some tiles of the source keep failing, however many others load', () => {
+    vi.useFakeTimers()
+    try {
+      const { fake, api } = setup(true)
+      api.addRaster(rasterMeta('a'))
+      for (let i = 0; i < 6; i++) {
+        fake.fire('error', { sourceId: 'src-raster-a' })
+        fake.fire('sourcedata', { sourceId: 'src-raster-a', isSourceLoaded: false, tile: { state: 'loaded' } })
+        fake.fire('sourcedata', { sourceId: 'src-raster-a', isSourceLoaded: false, tile: { state: 'loaded' } })
+        vi.advanceTimersByTime(RECOVERY_QUIET_MS / 2)
+        expect(api.layers.value[0].error).toBe(LAYER_ERROR_MESSAGE)
+      }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('ignores errors without a source id (those belong to the basemap)', () => {
