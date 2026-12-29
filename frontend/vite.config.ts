@@ -28,12 +28,7 @@ export default defineConfig({
     proxy: {
       // 127.0.0.1 instead of localhost: Node may resolve localhost to ::1 first.
       // In Docker the backend is another container, so compose.yaml sets VITE_API_PROXY_TARGET.
-      '/api': {
-        target: process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8000',
-        // No time limit for slow uploads of large files.
-        timeout: 0,
-        proxyTimeout: 0,
-      },
+      '/api': process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8000',
     },
   },
   test: {

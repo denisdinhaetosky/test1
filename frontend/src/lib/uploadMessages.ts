@@ -14,7 +14,8 @@ export const FILE_OVER_LIMIT_MESSAGE = `File vượt quá giới hạn ${formatB
 
 /** User-facing upload error messages, keyed by backend error code. */
 const MESSAGES: Record<string, string> = {
-  INVALID_FILE_TYPE: 'Chỉ hỗ trợ file .tif hoặc .tiff.',
+  // Raster and vector uploads both return this code, and the legacy gallery shows it too, so no format list here.
+  INVALID_FILE_TYPE: 'Loại file không được hỗ trợ.',
   INVALID_RASTER: 'File không phải TIFF/GeoTIFF hợp lệ.',
   // The backend limit can be changed by env, so its 413 does not name a number.
   FILE_TOO_LARGE: 'File vượt quá giới hạn dung lượng.',

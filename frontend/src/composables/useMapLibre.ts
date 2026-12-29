@@ -51,7 +51,7 @@ export function useMapLibre(container: Ref<HTMLElement | null>) {
     })
     // A basemap source that loads after an error (slow network, transient failure) clears the banner.
     instance.on('sourcedata', (event) => {
-      if (event.sourceDataType === 'content' && event.isSourceLoaded && !isOverlaySource(event.sourceId)) basemapError.value = false
+      if (event.tile?.state === 'loaded' && !isOverlaySource(event.sourceId)) basemapError.value = false
     })
     // If the style itself cannot be fetched, 'load' never fires.
     loadTimer = setTimeout(() => {

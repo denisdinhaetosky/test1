@@ -44,7 +44,15 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     const instance = liveMap()
     if (!instance) return
     listen(instance)
-    for (const definition of pending) addToMap(instance, definition)
+    for (const definition of pending) {
+      addToMap(instance, definition)
+      // Visibility and opacity may have changed while the map was not ready; the definition has the defaults.
+      const layer = find(definition.layer.id)
+      if (layer) {
+        applyVisibility(instance, layer)
+        applyOpacity(instance, layer)
+      }
+    }
     pending = []
     applyOrder(instance, layers.value)
   }
@@ -58,8 +66,9 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
       if (sourceId) layers.value = setErrorBySource(layers.value, sourceId, LAYER_ERROR_MESSAGE)
     })
     instance.on('sourcedata', (event) => {
-      // Only real content clears the error: a failed source also fires 'sourcedata' (visibility) as 'loaded'.
-      if (event.sourceId && event.sourceDataType === 'content' && event.isSourceLoaded) layers.value = setErrorBySource(layers.value, event.sourceId, undefined)
+      // A tile that loads is the sign of recovery. Source-level events are no use: a failed source also reports
+      // 'content'/'visibility' as loaded, and later tile loads carry no sourceDataType at all.
+      if (event.sourceId && event.tile?.state === 'loaded') layers.value = setErrorBySource(layers.value, event.sourceId, undefined)
     })
   }
 

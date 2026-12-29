@@ -15,7 +15,7 @@ import {
 
 describe('uploadErrorMessage', () => {
   it('maps every documented upload code', () => {
-    expect(uploadErrorMessage('INVALID_FILE_TYPE')).toBe('Chỉ hỗ trợ file .tif hoặc .tiff.')
+    expect(uploadErrorMessage('INVALID_FILE_TYPE')).toBe('Loại file không được hỗ trợ.')
     expect(uploadErrorMessage('INVALID_RASTER')).toBe('File không phải TIFF/GeoTIFF hợp lệ.')
     expect(uploadErrorMessage('FILE_TOO_LARGE')).toBe('File vượt quá giới hạn dung lượng.')
     expect(uploadErrorMessage('RASTER_TOO_LARGE')).toBe('Kích thước ảnh vượt quá giới hạn cho phép.')

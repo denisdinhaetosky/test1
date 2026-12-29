@@ -12,6 +12,7 @@ function fakeMap() {
   const layers: string[] = []
   const handlers: Record<string, Handler[]> = {}
   const flies: unknown[] = []
+  const calls: unknown[][] = []
   const map = {
     getSource: (id: string) => (sources.has(id) ? {} : undefined),
     addSource: (id: string) => sources.add(id),
@@ -23,14 +24,14 @@ function fakeMap() {
     removeLayer: (id: string) => layers.splice(layers.indexOf(id), 1),
     removeSource: (id: string) => sources.delete(id),
     getLayer: (id: string) => (layers.includes(id) ? {} : undefined),
-    setLayoutProperty: () => undefined,
-    setPaintProperty: () => undefined,
+    setLayoutProperty: (...args: unknown[]) => calls.push(['setLayoutProperty', ...args]),
+    setPaintProperty: (...args: unknown[]) => calls.push(['setPaintProperty', ...args]),
     fitBounds: (...args: unknown[]) => flies.push(args),
     flyTo: (...args: unknown[]) => flies.push(args),
     on: (type: string, handler: Handler) => (handlers[type] ??= []).push(handler),
   }
   const fire = (type: string, event: Record<string, unknown>) => handlers[type]?.forEach((h) => h(event))
-  return { map: map as unknown as MapLibreMap, sources, layers, fire, flies, listeners: handlers }
+  return { map: map as unknown as MapLibreMap, sources, layers, fire, flies, calls, listeners: handlers }
 }
 
 const rasterMeta = (id: string, displayable = true) =>
@@ -96,6 +97,18 @@ describe('useLayers', () => {
     expect(fake.sources.has('src-vector-v1')).toBe(true)
   })
 
+  it('applies visibility and opacity changed before the map was ready', async () => {
+    const { fake, ready, api } = setup(false)
+    api.addVector(vectorMeta('v1'))
+    api.setVisible('layer-vector-v1', false)
+    api.setOpacity('layer-vector-v1', 0.5)
+    ready.value = true
+    await nextTick()
+    expect(fake.calls).toContainEqual(['setLayoutProperty', 'layer-vector-v1-fill', 'visibility', 'none'])
+    expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-v1-fill', 'fill-opacity', 0.125])
+    expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-v1-line', 'line-opacity', 0.5])
+  })
+
   it('does not add a layer that was removed before the map became ready', async () => {
     const { fake, ready, api } = setup(false)
     api.addVector(vectorMeta('v1'))
@@ -134,17 +147,22 @@ describe('useLayers', () => {
     expect(fake.layers).toEqual(['layer-raster-b-raster', 'layer-raster-a-raster'])
   })
 
-  it('records a source error on its layer only and clears it when content loads', () => {
+  it('records a source error on its layer only and clears it when one of its tiles loads', () => {
     const { fake, api } = setup(true)
     api.addRaster(rasterMeta('a'))
     api.addRaster(rasterMeta('b'))
     fake.fire('error', { sourceId: 'src-raster-a' })
     expect(api.layers.value.find((l) => l.datasetId === 'a')?.error).toBe(LAYER_ERROR_MESSAGE)
     expect(api.layers.value.find((l) => l.datasetId === 'b')?.error).toBeUndefined()
-    // A failed source also reports itself "loaded" (visibility); that is not a recovery.
+    // Events MapLibre fires for a failed source or a tile that is not loaded are no recovery.
     fake.fire('sourcedata', { sourceId: 'src-raster-a', sourceDataType: 'visibility', isSourceLoaded: true })
-    expect(api.layers.value.find((l) => l.datasetId === 'a')?.error).toBe(LAYER_ERROR_MESSAGE)
     fake.fire('sourcedata', { sourceId: 'src-raster-a', sourceDataType: 'content', isSourceLoaded: true })
+    fake.fire('sourcedata', { sourceId: 'src-raster-a', isSourceLoaded: false, tile: { state: 'errored' } })
+    expect(api.layers.value.find((l) => l.datasetId === 'a')?.error).toBe(LAYER_ERROR_MESSAGE)
+    // A tile of another layer does not clear it either. This is the shape MapLibre fires for a loaded tile.
+    fake.fire('sourcedata', { sourceId: 'src-raster-b', isSourceLoaded: false, tile: { state: 'loaded' } })
+    expect(api.layers.value.find((l) => l.datasetId === 'a')?.error).toBe(LAYER_ERROR_MESSAGE)
+    fake.fire('sourcedata', { sourceId: 'src-raster-a', isSourceLoaded: false, tile: { state: 'loaded' } })
     expect(api.layers.value.find((l) => l.datasetId === 'a')?.error).toBeUndefined()
   })
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { ApiError, type RasterMetadata, type VectorMetadata } from '../lib/api'
 import {
   checkFileBeforeUpload,
@@ -23,6 +23,10 @@ const state = ref<State>('idle')
 const filename = ref('')
 const progress = ref<UploadProgress>({ phase: 'uploading', loaded: 0, total: 0 })
 const message = ref('')
+// Changes on every error so the alert is a new element and is read again, also for the same text twice.
+const errorKey = ref(0)
+const fileInput = ref<HTMLInputElement | null>(null)
+const cancelButton = ref<HTMLButtonElement | null>(null)
 let controller: AbortController | null = null
 
 const busy = computed(() => state.value === 'uploading' || state.value === 'processing')
@@ -34,6 +38,17 @@ const statusText = computed(() => {
   if (state.value === 'canceled') return message.value
   return ''
 })
+// What a screen reader is told. The byte count changes with every progress event, so it is not announced.
+const announcement = computed(() => {
+  if (state.value === 'uploading') return 'Đang tải lên.'
+  return state.value === 'error' ? '' : statusText.value
+})
+
+function fail(text: string) {
+  state.value = 'error'
+  message.value = text
+  errorKey.value++
+}
 
 async function onChange(event: Event) {
   const input = event.target as HTMLInputElement
@@ -45,8 +60,7 @@ async function onChange(event: Event) {
   const problem = checkFileBeforeUpload(file)
   if (problem) {
     // Refused here, before any data is sent.
-    state.value = 'error'
-    message.value = problem
+    fail(problem)
     return
   }
 
@@ -54,6 +68,8 @@ async function onChange(event: Event) {
   controller = new AbortController()
   progress.value = { phase: 'uploading', loaded: 0, total: file.size }
   state.value = 'uploading'
+  // The input is disabled now and loses focus; the keyboard user's next action is Cancel.
+  void nextTick(() => cancelButton.value?.focus())
   const options = {
     signal: controller.signal,
     onProgress: (p: UploadProgress) => {
@@ -74,11 +90,12 @@ async function onChange(event: Event) {
           ? 'Đã hủy. Nếu máy chủ đã nhận đủ file, dataset vẫn có thể xuất hiện trong danh sách.'
           : 'Đã hủy tải lên.'
     } else {
-      state.value = 'error'
-      message.value = e instanceof ApiError ? uploadErrorMessage(e.code) : UPLOAD_FAILED_MESSAGE
+      fail(e instanceof ApiError ? uploadErrorMessage(e.code) : UPLOAD_FAILED_MESSAGE)
     }
   } finally {
     controller = null
+    // The Cancel button is gone and the input is enabled again: give focus back to it.
+    void nextTick(() => fileInput.value?.focus())
   }
 }
 
@@ -94,6 +111,7 @@ onBeforeUnmount(() => controller?.abort())
     <label for="map-upload-file" class="mb-1 block text-sm font-medium">Tải GeoTIFF hoặc GeoJSON</label>
     <input
       id="map-upload-file"
+      ref="fileInput"
       type="file"
       accept=".tif,.tiff,.geojson,.json"
       :disabled="busy"
@@ -122,6 +140,7 @@ onBeforeUnmount(() => controller?.abort())
         <div v-else class="h-full w-1/3 animate-pulse rounded bg-blue-600" />
       </div>
       <button
+        ref="cancelButton"
         type="button"
         class="mt-2 rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100"
         @click="cancel"
@@ -130,9 +149,8 @@ onBeforeUnmount(() => controller?.abort())
       </button>
     </div>
 
-    <p aria-live="polite" class="mt-2 text-sm text-gray-700">
-      <template v-if="state !== 'error'">{{ statusText }}</template>
-    </p>
-    <p v-if="state === 'error'" role="alert" class="mt-2 text-sm text-red-600">{{ message }}</p>
+    <p v-if="state !== 'error'" class="mt-2 text-sm text-gray-700" aria-hidden="true">{{ statusText }}</p>
+    <p class="sr-only" aria-live="polite">{{ announcement }}</p>
+    <p v-if="state === 'error'" :key="errorKey" role="alert" class="mt-2 text-sm text-red-600">{{ message }}</p>
   </div>
 </template>

@@ -161,9 +161,24 @@ Kiểm tra Manual bằng script `playwright-core` + Chrome trên máy (cài ngo�
   - Chặn request `data.geojson`: lỗi ghi vào layer, banner basemap không bật.
   - Không có lỗi console ngoài request bị chặn có chủ ý.
 - Chưa kiểm: hành vi khi mạng chậm/đứt giữa lúc tải tile raster (chỉ kiểm lỗi GeoJSON); hiệu năng với nhiều raster lớn cùng lúc (BE-07/INT-02).
-- Phát hiện khi làm: sau lỗi tải, MapLibre vẫn phát `sourcedata` (`sourceDataType: 'visibility'`, `isSourceLoaded: true`). Chỉ xóa lỗi khi `sourceDataType === 'content'`, nếu không lỗi bị xóa ngay.
+- Phát hiện khi làm: sau lỗi tải, MapLibre vẫn phát `sourcedata` (`sourceDataType: 'visibility'`, `isSourceLoaded: true`), nên không dùng được làm dấu hiệu hồi phục. **Sửa lại sau nghiệm thu (2026-12-29):** cách `sourceDataType === 'content'` cũng sai, vì tile tải xong phát `sourcedata` có `tile.state === 'loaded'` và không có `sourceDataType`; lỗi không bao giờ được xóa. Nay xóa lỗi khi tile của chính source đó tải xong. Đã kiểm bằng Chrome: tile 500 → layer có lỗi; tile tải lại → lỗi mất. Lỗi GeoJSON (tải dữ liệu thất bại) không tự hồi phục, vì MapLibre không thử lại; lỗi giữ đến khi gỡ và thêm lại layer.
 
 ### Xử lý các mục chuyển từ review
 
-- **Banner basemap:** lỗi chỉ tính là của overlay khi `sourceId` bắt đầu bằng `src-raster-` hoặc `src-vector-`; mọi lỗi khác (kể cả không có `sourceId`) là lỗi basemap, nên không còn id `openmaptiles` ghi cứng. Banner tắt khi `load` chạy hoặc khi một source basemap tải được nội dung. Chưa kiểm bằng Chrome (cần giả lập lỗi style/tile basemap).
+- **Banner basemap:** lỗi chỉ tính là của overlay khi `sourceId` bắt đầu bằng `src-raster-` hoặc `src-vector-`; mọi lỗi khác (kể cả không có `sourceId`) là lỗi basemap, nên không còn id `openmaptiles` ghi cứng. Banner tắt khi `load` chạy hoặc khi một tile basemap tải xong. Đã kiểm bằng Chrome sau nghiệm thu: tile basemap 500 → banner bật; pan sang vùng có tile mới tải được → banner tắt (tile đã lỗi không tự tải lại nếu vùng nhìn không đổi).
 - **maxZoom lệch cấu hình:** không đổi code. Chuyển sang INT-02 để ghi vào README (đổi `MAP_MAX_ZOOM` chỉ có hiệu lực với raster upload sau đó).
+
+### Sửa sau nghiệm thu FE-09/FE-10 (2026-12-29)
+
+Reviewer độc lập + kiểm tra trên bản production tìm 7 lỗi, đã sửa cả 7:
+
+1. Lỗi layer và banner basemap không tự tắt: sửa như trên (tile \`loaded\`); test đổi sang đúng dạng sự kiện của MapLibre.
+2. Mất focus bàn phím khi upload: focus chuyển sang nút Hủy khi bắt đầu, và về ô chọn file khi xong, lỗi hoặc hủy.
+3. Vùng \`aria-live\` đọc theo từng tick tiến độ: nay chỉ thông báo khi đổi giai đoạn ("Đang tải lên.", "Đang xử lý…", thành công, đã hủy); chữ hiển thị (số byte, %) vẫn có trên màn hình và trên progressbar.
+4. \`setVisible\`/\`setOpacity\` trước khi map sẵn sàng: \`flush()\` nay áp lại visibility và opacity; có test.
+5. \`timeout: 0\`/\`proxyTimeout: 0\` của proxy Vite không có tác dụng: đã bỏ.
+6. Cùng một file lỗi chọn hai lần không được đọc lại: \`role="alert"\` đổi \`key\` theo từng lần lỗi.
+7. Thông báo \`INVALID_FILE_TYPE\` chỉ nhắc .tif: đổi thành "Loại file không được hỗ trợ." vì cả raster, vector và gallery cũ cùng dùng mã này.
+
+Kết quả: Vitest 130 pass, \`vue-tsc\` và build sạch; Chrome 12/12 (lỗi tile → có lỗi → tile tải lại → hết lỗi; banner basemap bật rồi tắt; focus ở nút Hủy khi upload, về ô chọn file sau hủy/lỗi/thành công; live region chỉ đổi 1 lần trong upload 100 MB giới hạn 2 MB/s; cùng file lỗi hai lần → alert tạo lại; không lỗi trang).
+Chưa kiểm: trình đọc màn hình thật; không có test component cho \`MapUploadPanel\` (repo chưa có jsdom, kiểm bằng Chrome).

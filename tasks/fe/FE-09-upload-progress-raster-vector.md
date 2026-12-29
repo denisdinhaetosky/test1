@@ -127,7 +127,7 @@ Ngày 2026-12-29. Tất cả đạt.
 - **TC-FE09-08 / AC8 (đo thật, upload chậm qua Vite dev):** file 363 MB gửi bằng `curl --limit-rate 1m` (~6 phút) qua hai dev server cùng lúc:
   - Cấu hình cũ (không có plugin): **bị ngắt sau 330 s, HTTP 408** (Node `server.requestTimeout` = 300 s).
   - Cấu hình mới: **201 sau 350 s**.
-  - Cách sửa trong `vite.config.ts`: plugin `no-request-timeout` đặt `httpServer.requestTimeout = 0`, và `proxy['/api']` dạng object với `timeout: 0`, `proxyTimeout: 0`. Chưa thử đủ file 2 GB; cơ chế timeout không phụ thuộc dung lượng.
+  - Cách sửa trong `vite.config.ts`: plugin `no-request-timeout` đặt `httpServer.requestTimeout = 0`. (Ban đầu có thêm `timeout: 0` và `proxyTimeout: 0` cho proxy; nghiệm thu thấy http-proxy của Vite bỏ qua giá trị 0 nên đã bỏ.) Chưa thử đủ file 2 GB; cơ chế timeout không phụ thuộc dung lượng.
 - **Chưa kiểm bằng trình duyệt:** hủy ở giai đoạn xử lý (thông báo "Nếu máy chủ đã nhận đủ file…"). Giai đoạn này quá ngắn với file nhỏ để bấm kịp. Logic có trong `MapUploadPanel.vue` (nhánh `AbortError` khi `progress.phase === 'processing'`).
 - Việc thêm dataset lên map sau upload thuộc FE-11; panel chỉ phát sự kiện `uploaded` với `{ kind, metadata }`.
 - Đã xóa mọi raster, vector và file mẫu 363 MB do mình tạo khi test; `storage/` về đúng như trước.
