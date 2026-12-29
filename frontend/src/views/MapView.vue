@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { ref } from 'vue'
+import MapUploadPanel from '../components/MapUploadPanel.vue'
 import { useMapLibre } from '../composables/useMapLibre'
 
 const mapContainer = ref<HTMLElement | null>(null)
@@ -15,7 +16,7 @@ const { basemapError } = useMapLibre(mapContainer)
 
       <section class="mt-4" aria-labelledby="panel-upload">
         <h2 id="panel-upload" class="text-sm font-semibold text-gray-700">Upload</h2>
-        <p class="text-sm text-gray-500">Sẽ có ở bước tiếp theo.</p>
+        <MapUploadPanel />
       </section>
       <section class="mt-4" aria-labelledby="panel-datasets">
         <h2 id="panel-datasets" class="text-sm font-semibold text-gray-700">Dataset đã lưu</h2>

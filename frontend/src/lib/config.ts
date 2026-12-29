@@ -10,11 +10,13 @@ export const PRELOAD_RING = 1
 /** Detail viewer: a tile that enters the loading area waits this long before its request starts. */
 export const TILE_LOAD_DELAY_MS = 100
 /**
- * Upload size limit shown to the user and checked before sending (CR-02). Keep it equal to the
- * default MAX_UPLOAD_BYTES of the backend (backend/app/config.py). If that env var is changed,
+ * Upload size limits shown to the user and checked before sending (CR-02, CR-04). Keep them equal to the
+ * defaults MAX_UPLOAD_BYTES and MAX_VECTOR_BYTES of the backend (backend/app/config.py). If an env var is changed,
  * change this too; otherwise the backend still refuses a bigger file, but only after the upload.
  */
-export const MAX_UPLOAD_BYTES = 750 * 1024 * 1024
+export const MAX_UPLOAD_BYTES = 5 * 1024 ** 3
+/** GeoJSON upload limit (CR-04). */
+export const MAX_VECTOR_UPLOAD_BYTES = 50 * 1024 ** 2
 
 /**
  * Basemap style of the map viewer (CR-04). Build-time variable: changing it needs a new build.

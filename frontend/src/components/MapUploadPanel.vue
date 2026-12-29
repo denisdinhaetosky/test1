@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { ApiError, type RasterMetadata, type VectorMetadata } from '../lib/api'
+import {
+  checkFileBeforeUpload,
+  classifyFile,
+  MAP_UPLOAD_NOTE,
+  UPLOAD_FAILED_MESSAGE,
+  uploadErrorMessage,
+} from '../lib/uploadMessages'
+import { progressPercent, uploadingLabel } from '../lib/uploadProgress'
+import { uploadRasterWithProgress, uploadVectorWithProgress, type UploadProgress } from '../lib/uploadRequest'
+
+export type UploadedDataset =
+  | { kind: 'raster'; metadata: RasterMetadata }
+  | { kind: 'vector'; metadata: VectorMetadata }
+
+const emit = defineEmits<{ uploaded: [dataset: UploadedDataset] }>()
+
+type State = 'idle' | 'uploading' | 'processing' | 'success' | 'error' | 'canceled'
+
+const state = ref<State>('idle')
+const filename = ref('')
+const progress = ref<UploadProgress>({ phase: 'uploading', loaded: 0, total: 0 })
+const message = ref('')
+let controller: AbortController | null = null
+
+const busy = computed(() => state.value === 'uploading' || state.value === 'processing')
+const percent = computed(() => progressPercent(progress.value.loaded, progress.value.total))
+const statusText = computed(() => {
+  if (state.value === 'uploading') return uploadingLabel(progress.value.loaded, progress.value.total)
+  if (state.value === 'processing') return 'Đang xử lý trên máy chủ…'
+  if (state.value === 'success') return `Đã tải lên ${filename.value}.`
+  if (state.value === 'canceled') return message.value
+  return ''
+})
+
+async function onChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // the same file can be picked again
+  if (!file || busy.value) return
+
+  filename.value = file.name
+  const problem = checkFileBeforeUpload(file)
+  if (problem) {
+    // Refused here, before any data is sent.
+    state.value = 'error'
+    message.value = problem
+    return
+  }
+
+  const kind = classifyFile(file.name)!
+  controller = new AbortController()
+  progress.value = { phase: 'uploading', loaded: 0, total: file.size }
+  state.value = 'uploading'
+  const options = {
+    signal: controller.signal,
+    onProgress: (p: UploadProgress) => {
+      progress.value = p
+      state.value = p.phase
+    },
+  }
+  try {
+    if (kind === 'raster') emit('uploaded', { kind, metadata: await uploadRasterWithProgress(file, options) })
+    else emit('uploaded', { kind, metadata: await uploadVectorWithProgress(file, options) })
+    state.value = 'success'
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') {
+      // Canceled while the server was working: it may still finish and keep the dataset.
+      state.value = 'canceled'
+      message.value =
+        progress.value.phase === 'processing'
+          ? 'Đã hủy. Nếu máy chủ đã nhận đủ file, dataset vẫn có thể xuất hiện trong danh sách.'
+          : 'Đã hủy tải lên.'
+    } else {
+      state.value = 'error'
+      message.value = e instanceof ApiError ? uploadErrorMessage(e.code) : UPLOAD_FAILED_MESSAGE
+    }
+  } finally {
+    controller = null
+  }
+}
+
+function cancel() {
+  controller?.abort()
+}
+
+onBeforeUnmount(() => controller?.abort())
+</script>
+
+<template>
+  <div>
+    <label for="map-upload-file" class="mb-1 block text-sm font-medium">Tải GeoTIFF hoặc GeoJSON</label>
+    <input
+      id="map-upload-file"
+      type="file"
+      accept=".tif,.tiff,.geojson,.json"
+      :disabled="busy"
+      aria-describedby="map-upload-note"
+      class="block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-white disabled:cursor-not-allowed disabled:opacity-50"
+      @change="onChange"
+    />
+    <p id="map-upload-note" class="mt-1 text-xs text-gray-600">{{ MAP_UPLOAD_NOTE }}</p>
+
+    <div v-if="busy" class="mt-3">
+      <p class="mb-1 truncate text-sm font-medium" :title="filename">{{ filename }}</p>
+      <div
+        role="progressbar"
+        aria-label="Tiến độ tải lên"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-valuenow="state === 'uploading' && percent !== null ? percent : undefined"
+        :aria-valuetext="state === 'processing' ? 'Đang xử lý trên máy chủ' : statusText"
+        class="h-2 w-full overflow-hidden rounded bg-gray-200"
+      >
+        <div
+          v-if="state === 'uploading'"
+          class="h-full bg-blue-600 transition-[width]"
+          :style="{ width: `${percent ?? 0}%` }"
+        />
+        <div v-else class="h-full w-1/3 animate-pulse rounded bg-blue-600" />
+      </div>
+      <button
+        type="button"
+        class="mt-2 rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100"
+        @click="cancel"
+      >
+        Hủy
+      </button>
+    </div>
+
+    <p aria-live="polite" class="mt-2 text-sm text-gray-700">
+      <template v-if="state !== 'error'">{{ statusText }}</template>
+    </p>
+    <p v-if="state === 'error'" role="alert" class="mt-2 text-sm text-red-600">{{ message }}</p>
+  </div>
+</template>

@@ -78,15 +78,15 @@ Bối cảnh:
 
 ## Acceptance Criteria
 
-- [ ] AC1: Chọn GeoTIFF → thanh % tăng dần trong lúc gửi, chuyển sang "Đang xử lý…" khi gửi xong, kết thúc ở `success` với metadata raster.
-- [ ] AC2: Chọn GeoJSON → upload tới `/api/vectors`, kết thúc ở `success` với metadata vector.
-- [ ] AC3: Đuôi file không hỗ trợ hoặc vượt giới hạn theo loại → báo lỗi ngay, không gửi request.
-- [ ] AC4: Lỗi từ server (ví dụ `INVALID_GEOJSON`, `UNSUPPORTED_GEOJSON`, `EMPTY_GEOJSON`, `INVALID_RASTER`, `FILE_TOO_LARGE`) → thông báo tiếng Việt đúng mã; lỗi mạng → thông báo riêng.
-- [ ] AC5: Bấm Hủy khi đang gửi → request bị hủy, trạng thái `canceled`, chọn file mới được ngay.
-- [ ] AC6: Ghi chú legacy trong gallery hiện "tối đa 5 GB"; upload legacy vẫn hoạt động.
-- [ ] AC7: Thanh tiến độ và trạng thái đọc được bằng trình đọc màn hình (role và aria đúng); thao tác được bằng bàn phím.
-- [ ] AC8: Upload khoảng 2 GB qua Vite dev không bị ngắt sau 5 phút (hoặc đã cấu hình để không bị ngắt).
-- [ ] AC9: Vitest có test cho `uploadProgress`, nhận dạng loại file, giới hạn theo loại, thông báo theo mã, và `uploadWithProgress` (XHR giả: progress, thành công, lỗi 4xx có JSON, lỗi body không phải JSON, lỗi mạng, abort).
+- [x] AC1: Chọn GeoTIFF → thanh % tăng dần trong lúc gửi, chuyển sang "Đang xử lý…" khi gửi xong, kết thúc ở `success` với metadata raster.
+- [x] AC2: Chọn GeoJSON → upload tới `/api/vectors`, kết thúc ở `success` với metadata vector.
+- [x] AC3: Đuôi file không hỗ trợ hoặc vượt giới hạn theo loại → báo lỗi ngay, không gửi request.
+- [x] AC4: Lỗi từ server (ví dụ `INVALID_GEOJSON`, `UNSUPPORTED_GEOJSON`, `EMPTY_GEOJSON`, `INVALID_RASTER`, `FILE_TOO_LARGE`) → thông báo tiếng Việt đúng mã; lỗi mạng → thông báo riêng.
+- [x] AC5: Bấm Hủy khi đang gửi → request bị hủy, trạng thái `canceled`, chọn file mới được ngay.
+- [x] AC6: Ghi chú legacy trong gallery hiện "tối đa 5 GB"; upload legacy vẫn hoạt động.
+- [x] AC7: Thanh tiến độ và trạng thái đọc được bằng trình đọc màn hình (role và aria đúng); thao tác được bằng bàn phím.
+- [x] AC8: Upload khoảng 2 GB qua Vite dev không bị ngắt sau 5 phút (hoặc đã cấu hình để không bị ngắt).
+- [x] AC9: Vitest có test cho `uploadProgress`, nhận dạng loại file, giới hạn theo loại, thông báo theo mã, và `uploadWithProgress` (XHR giả: progress, thành công, lỗi 4xx có JSON, lỗi body không phải JSON, lỗi mạng, abort).
 
 ## Test cases
 
@@ -112,4 +112,22 @@ Bối cảnh:
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-29. Tất cả đạt.
+
+- `npm run test`: **94 passed** (trước FE-09: 74; thêm `uploadProgress.spec.ts`, `uploadRequest.spec.ts` và các test mới trong `uploadMessages.spec.ts`; cập nhật test cũ sang 5 GB và `NETWORK_ERROR` có thông báo riêng). `npm run build` pass, không có warning. TC-FE09-01..04 và TC-FE09-11 pass.
+- Mã nguồn: `lib/uploadProgress.ts` (định dạng byte kiểu vi-VN, % làm tròn xuống), `lib/uploadRequest.ts` (XHR, nhận `createXhr` giả để test), `lib/uploadMessages.ts` (nhận dạng loại file, giới hạn theo loại, thông báo vector và lỗi mạng), `components/MapUploadPanel.vue` (gắn vào vùng Upload của `MapView`), kiểu `VectorMetadata` và các field map của `RasterMetadata` trong `lib/api.ts`. `UploadForm.vue` legacy không đổi, chỉ ghi chú giới hạn thành "tối đa 5 GB" qua hằng số dùng chung.
+- **Kiểm tra bằng Chrome thật** (script `playwright-core` trong thư mục tạm ngoài repo, đã xóa; dev server + backend Docker): **23/23 đạt**:
+  - Upload GeoTIFF và GeoJSON thành công (đúng endpoint `/api/rasters` và `/api/vectors`).
+  - Thông báo đúng cho `INVALID_GEOJSON`, `UNSUPPORTED_GEOJSON` (CRS 3857, tọa độ UTM, GeometryCollection), `EMPTY_GEOJSON`, `INVALID_RASTER`.
+  - File `.png` và file `.geojson` 60 MB bị chặn ngay, không có request nào gửi đi.
+  - Mạng giới hạn 6 MB/s với file 108 MB: `aria-valuenow` tăng đều từ 0 đến 99 (116 mẫu), nhãn "Đang tải lên … / … (n%)", sau đó chuyển sang giai đoạn xử lý (không có `aria-valuenow`, có `aria-valuetext`), rồi thành công.
+  - Hủy khi đang gửi (focus nút Hủy bằng bàn phím + Enter): thanh biến mất, thông báo "Đã hủy tải lên.", chọn file mới được ngay; ô chọn file bị tắt trong lúc upload.
+  - Ô chọn file có `<label>` và `aria-describedby`; dòng trạng thái nằm trong `aria-live="polite"`, lỗi dùng `role="alert"`.
+  - Gallery legacy: ghi chú "tối đa 5 GB", upload TIFF vẫn hoạt động. Không có lỗi console.
+- **TC-FE09-08 / AC8 (đo thật, upload chậm qua Vite dev):** file 363 MB gửi bằng `curl --limit-rate 1m` (~6 phút) qua hai dev server cùng lúc:
+  - Cấu hình cũ (không có plugin): **bị ngắt sau 330 s, HTTP 408** (Node `server.requestTimeout` = 300 s).
+  - Cấu hình mới: **201 sau 350 s**.
+  - Cách sửa trong `vite.config.ts`: plugin `no-request-timeout` đặt `httpServer.requestTimeout = 0`, và `proxy['/api']` dạng object với `timeout: 0`, `proxyTimeout: 0`. Chưa thử đủ file 2 GB; cơ chế timeout không phụ thuộc dung lượng.
+- **Chưa kiểm bằng trình duyệt:** hủy ở giai đoạn xử lý (thông báo "Nếu máy chủ đã nhận đủ file…"). Giai đoạn này quá ngắn với file nhỏ để bấm kịp. Logic có trong `MapUploadPanel.vue` (nhánh `AbortError` khi `progress.phase === 'processing'`).
+- Việc thêm dataset lên map sau upload thuộc FE-11; panel chỉ phát sự kiện `uploaded` với `{ kind, metadata }`.
+- Đã xóa mọi raster, vector và file mẫu 363 MB do mình tạo khi test; `storage/` về đúng như trước.
