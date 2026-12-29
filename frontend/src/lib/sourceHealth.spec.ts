@@ -73,4 +73,27 @@ describe('createSourceHealth', () => {
     health.loaded('b')
     expect(health.recovered()).toEqual(['b'])
   })
+
+  it('tells when the next recovery can happen, or null when nothing loaded since the failure', () => {
+    const { health, advance } = setup()
+    health.fail('a')
+    expect(health.nextCheckIn()).toBeNull()
+    health.loaded('a')
+    expect(health.nextCheckIn()).toBe(1000)
+    advance(400)
+    expect(health.nextCheckIn()).toBe(600)
+    advance(2000)
+    expect(health.nextCheckIn()).toBe(0)
+  })
+
+  it('forgets a source', () => {
+    const { health, advance } = setup()
+    health.fail('a')
+    health.loaded('a')
+    health.forget('a')
+    advance(5000)
+    expect(health.waiting()).toBe(false)
+    expect(health.nextCheckIn()).toBeNull()
+    expect(health.recovered()).toEqual([])
+  })
 })

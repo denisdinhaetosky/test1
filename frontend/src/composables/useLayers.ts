@@ -13,7 +13,7 @@ import {
   setVisible,
   type LogicalLayer,
 } from '../lib/layerStack'
-import { createSourceHealth, RECOVERY_QUIET_MS } from '../lib/sourceHealth'
+import { createSourceHealth } from '../lib/sourceHealth'
 import { rasterDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
 import { addToMap, applyOpacity, applyOrder, applyVisibility, removeFromMap, zoomToLayer } from '../map/layerSync'
 
@@ -35,11 +35,12 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   const health = createSourceHealth()
   let recheck: ReturnType<typeof setTimeout> | undefined
 
-  /** Clears the error of sources that recovered; while some have not, looks again once failures have been quiet. */
+  /** Clears the error of sources that recovered, and looks again when the next one could have. */
   function checkRecovery(): void {
     for (const sourceId of health.recovered()) layers.value = setErrorBySource(layers.value, sourceId, undefined)
     clearTimeout(recheck)
-    if (health.waiting()) recheck = setTimeout(checkRecovery, RECOVERY_QUIET_MS / 2)
+    const wait = health.nextCheckIn()
+    if (wait !== null) recheck = setTimeout(checkRecovery, wait + 1)
   }
   if (getCurrentScope()) onScopeDispose(() => clearTimeout(recheck))
 
@@ -113,6 +114,8 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     if (!layer) return
     layers.value = removeLayer(layers.value, id)
     pending = pending.filter((d) => d.layer.id !== id)
+    health.forget(layer.sourceId)
+    checkRecovery()
     const instance = liveMap()
     if (instance) removeFromMap(instance, layer)
   }

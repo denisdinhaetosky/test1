@@ -194,3 +194,13 @@ Reviewer độc lập và Chrome trên production tìm 3 vấn đề do chính b
 Kết quả: Vitest 137 pass, \`vue-tsc\` và build sạch; Chrome trên production (demo, cổng 8001) đạt: tile 500 → lỗi → tile tải lại → hết lỗi; nửa số tile lỗi → lỗi đổi 2 lần thay vì 26; banner basemap bật rồi tắt; focus ở lại bản đồ khi người dùng đã chuyển sang; focus về ô chọn file sau hủy và lỗi server; gallery cũ báo đúng câu cũ.
 
 **Giới hạn đã biết:** MapLibre không phát sự kiện nào cho tile đã lỗi nằm trong cache và không được tải lại, nên khi lỗi đã dừng và còn tile khác tải được, chỉ báo lỗi sẽ tắt dù vùng nhìn vẫn còn "lỗ". Với banner basemap có một lần bật/tắt cho mỗi thao tác pan/zoom cách nhau hơn 2,5 s (4 lần đổi qua 3 thao tác), không còn nhấp nháy theo tile. Lỗi tải GeoJSON không tự hồi phục (MapLibre không thử lại).
+
+### Nghiệm thu commit e407fd7 và sửa (2026-12-29)
+
+- **M1 (Medium): banner basemap không hiện khi tile nền lỗi ngay từ lúc mở trang.** MapLibre coi tile lỗi là "xong", nên \`load\` đến sau các lỗi và xóa banner (bật ở ~486 ms, tắt ở ~495 ms). Nay \`load\` chỉ tắt banner khi không có source nào đang lỗi. Logic banner tách ra \`src/lib/basemapStatus.ts\` để test được (8 test).
+- **L1:** hẹn giờ kiểm tra hồi phục không còn chạy mãi: chỉ đặt khi có source đã tải được tile sau lần lỗi (\`sourceHealth.nextCheckIn\`); \`remove()\` gọi \`health.forget\`.
+- **L2:** hẹn giờ của banner được dừng sau \`map.remove()\` (\`dispose\`), nên sự kiện phát ra khi gỡ map không tạo hẹn giờ mới.
+
+Kết quả: Vitest 149 pass, \`vue-tsc\` và build sạch. Chrome trên production: tile nền lỗi hết từ đầu → banner bật và giữ; tile tải lại sau pan/zoom → tắt; mở trang bình thường → không có banner; lỗi giữa phiên → bật rồi tắt; lỗi layer → hồi phục khi có tile mới; gỡ layer đang lỗi, rời trang rồi quay lại → không lỗi trang.
+
+**Giới hạn (đã biết, thấy rõ hơn khi đo):** khi chỉ một phần tile nền lỗi lúc mở trang, banner có thể tắt sau ~2,7 s nếu sự kiện cuối của lần tải đầu là một tile tải được (MapLibre không thử lại tile đã lỗi, nên không còn lỗi mới). Lần đo: 2/4 lần banner tắt, 2/4 lần giữ. Tương tự, lỗi của layer chỉ hết khi có tile mới của layer đó được request (quay lại đúng vùng các tile đã lỗi trong cache thì không có request nào).

@@ -195,6 +195,36 @@ describe('useLayers', () => {
     }
   })
 
+  it('stops tracking a removed layer: no timer left, a re-added layer starts clean', () => {
+    vi.useFakeTimers()
+    try {
+      const { fake, api } = setup(true)
+      api.addRaster(rasterMeta('a'))
+      fake.fire('error', { sourceId: 'src-raster-a' })
+      fake.fire('sourcedata', { sourceId: 'src-raster-a', isSourceLoaded: false, tile: { state: 'loaded' } })
+      expect(vi.getTimerCount()).toBe(1)
+      api.remove('layer-raster-a')
+      expect(vi.getTimerCount()).toBe(0)
+      api.addRaster(rasterMeta('a'))
+      expect(api.layers.value[0].error).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('sets no timer for a source that failed and never loaded a tile (e.g. GeoJSON data)', () => {
+    vi.useFakeTimers()
+    try {
+      const { fake, api } = setup(true)
+      api.addVector(vectorMeta('v'))
+      fake.fire('error', { sourceId: 'src-vector-v' })
+      expect(api.layers.value[0].error).toBe(LAYER_ERROR_MESSAGE)
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('ignores errors without a source id (those belong to the basemap)', () => {
     const { fake, api } = setup(true)
     api.addRaster(rasterMeta('a'))

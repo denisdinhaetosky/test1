@@ -11,6 +11,13 @@ export interface SourceHealth {
   recovered(): string[]
   /** True while some failed source has not recovered yet. */
   waiting(): boolean
+  /**
+   * Milliseconds until the next source can be judged recovered, or null when no failed source has loaded a
+   * tile since its failure (nothing can change until a tile event comes, so no timer is needed).
+   */
+  nextCheckIn(): number | null
+  /** Stops tracking a source, e.g. a layer the user removed. */
+  forget(id: string): void
 }
 
 export const RECOVERY_QUIET_MS = 2500
@@ -38,5 +45,17 @@ export function createSourceHealth(quietMs: number = RECOVERY_QUIET_MS, now: () 
       return ids
     },
     waiting: () => lastFail.size > 0,
+    nextCheckIn() {
+      let next: number | null = null
+      for (const id of loadedSince) {
+        const wait = Math.max(0, lastFail.get(id)! + quietMs - now())
+        if (next === null || wait < next) next = wait
+      }
+      return next
+    },
+    forget(id) {
+      lastFail.delete(id)
+      loadedSince.delete(id)
+    },
   }
 }
