@@ -36,6 +36,13 @@ RESAMPLING = {
 
 EMPTY_ETAG = '"empty-256"'
 
+# A raster that is already in Web Mercator is read without a warp, and GDAL then averages every source pixel of the
+# window, including the empty area around a small raster. The cost grows four-fold per zoom level below the native
+# one: 0.15 s at 5 levels, 2 s at 7, 40 s at 9 and hours at zoom 0 (measured on a 1024 px raster). Rasters in other
+# CRSs go through a warp and stay fast. Beyond this many levels nearest is read instead (the external overviews of
+# large rasters keep it smooth).
+MAX_AVERAGED_LEVELS = 5
+
 
 def _empty_png() -> bytes:
     buffer = io.BytesIO()
@@ -75,6 +82,12 @@ def render_map_tile_png(original: Path, metadata: dict[str, Any], z: int, x: int
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # NoOverviewWarning
             with Reader(str(original)) as src:
+                if (
+                    resampling == "average"
+                    and src.dataset.crs == src.tms.rasterio_crs
+                    and src.maxzoom - z > MAX_AVERAGED_LEVELS
+                ):
+                    resampling = "nearest"
                 image = src.tile(
                     x, y, z,
                     tilesize=TILE_SIZE,

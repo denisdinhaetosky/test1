@@ -301,3 +301,29 @@ def test_global_raster_tiles_are_fully_covered(client: TestClient, global_4326_t
     # Tiles on the clipped north and south edges of a deeper level are covered too, with no seam to the next tile.
     north, south = fetch(client, raster_id, 2, 1, 0).convert("RGBA"), fetch(client, raster_id, 2, 2, 3).convert("RGBA")
     assert north.getextrema()[3] == (255, 255) and south.getextrema()[3] == (255, 255)
+
+
+# Review finding (INT-02): averaging a huge window of a Web Mercator raster took minutes at low zoom.
+@pytest.mark.parametrize("fixture", ["geotiff_3857_tif", "geotiff_utm_tif", "geotiff_rgb_tif"])
+def test_low_zoom_tiles_are_fast_in_every_crs(request: pytest.FixtureRequest, client: TestClient, fixture: str) -> None:
+    import time
+
+    raster_id = upload_id(client, request.getfixturevalue(fixture))
+    info = meta(client, raster_id)
+    west, south, east, north = info["map"]["bounds"]
+    for z in (0, 1, 2, 3, 4, 6):
+        _, x, y, _, _ = tile_and_pixel((west + east) / 2, (south + north) / 2, z)
+        started = time.monotonic()
+        image = fetch(client, raster_id, z, x, y)
+        assert time.monotonic() - started < 3, f"z={z} took too long"
+        assert image.size == (256, 256)
+
+
+def test_raster_still_visible_just_beyond_the_averaged_levels(client: TestClient, geotiff_3857_tif: Path) -> None:
+    raster_id = upload_id(client, geotiff_3857_tif)
+    native = meta(client, raster_id)["map"]["maxZoom"]
+    west, south, east, north = meta(client, raster_id)["map"]["bounds"]
+    for z in (native - 5, native - 6, native - 7):  # averaged, nearest, nearest
+        _, x, y, px, py = tile_and_pixel((west + east) / 2, (south + north) / 2, z)
+        pixels = np.asarray(fetch(client, raster_id, z, x, y).convert("RGBA"))
+        assert pixels[..., 3].max() == 255, f"the raster is not visible at z={z}"
