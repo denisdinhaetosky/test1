@@ -5,12 +5,12 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | Thứ tự tổng | Xong | ID | Task | Ước lượng | Phụ thuộc |
 |---|---|---|---|---|---|
 | 11 | [x] | [INT-01](INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | 45m | SH-01, BE-01..04, FE-01..05 |
-| 23 | [ ] | [INT-02](INT-02-map-viewer-regression-readme-acceptance.md) | Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04) | 120m | SH-02, BE-05..08, FE-08..11 |
+| 23 | [x] | [INT-02](INT-02-map-viewer-regression-readme-acceptance.md) | Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04) | 120m | SH-02, BE-05..08, FE-08..11 |
 
 ## Checklist
 
 - [x] **INT-01** — Serve build, Docker demo, README, nghiệm thu
-- [ ] **INT-02** — Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04)
+- [x] **INT-02** — Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04)
 
 ## Nghiệm thu cuối (§10 của spec)
 
@@ -34,22 +34,22 @@ Chạy trên bản demo Docker trong INT-01 (TC-INT01-09). Đánh dấu khi đ�
 
 Chạy trên bản demo Docker trong INT-02. Đánh dấu khi đạt:
 
-- [ ] 1. Homepage MapLibre + OpenFreeMap; zoom/pan; attribution còn.
-- [ ] 2. Raster Viewer cũ ở route riêng; upload, thumbnail, hover 128, detail 512 cùng vùng, cache tile vẫn hoạt động.
-- [ ] 3. TIFF không CRS xem được ở legacy, không lên map sai vị trí.
-- [ ] 4. GeoTIFF EPSG:3857 và ít nhất một CRS khác nằm đúng vị trí.
-- [ ] 5. MapLibre request XYZ; PNG 256 × 256 đúng phạm vi, không seam rõ.
-- [ ] 6. Tile một phần ngoài raster, NoData, mask/alpha trong suốt; tile ngoài raster không lỗi.
-- [ ] 7. Min/max zoom hợp lý; overzoom không sinh tile vô hạn.
-- [ ] 8. 1 band, RGB, dữ liệu nhiều bit render nhất quán hoặc báo không hỗ trợ rõ.
-- [ ] 9. GeoJSON point/line/polygon/multi đúng vị trí; nhiều kiểu trong một file; lỗi có feedback.
-- [ ] 10. ≥ 2 raster + 1 vector; Move Up/Down đúng giữa các loại; nhóm vector không tách; basemap dưới cùng.
-- [ ] 11. Visibility, opacity, zoom-to-layer, remove; remove không xóa dataset; không trùng source/layer.
-- [ ] 12. Upload, metadata, cache, dữ liệu còn sau restart.
-- [ ] 13. Cache hit tái sử dụng PNG; cache legacy và XYZ tách biệt; ghi cache không hỏng khi đồng thời.
-- [ ] 14. ID, z/x/y sai, file lỗi, quá giới hạn được validate; không mở path tùy ý.
-- [ ] 15. Dev/build; direct navigation và refresh đúng route trên demo; README đủ.
-- [ ] 16. Test tự động tối thiểu cho metadata/CRS/bounds, tile matrix, reprojection, tile biên trong suốt, cache hit, vector, regression pixel tile.
+- [x] 1. Homepage MapLibre + OpenFreeMap; zoom/pan; attribution còn.
+- [x] 2. Raster Viewer cũ ở route riêng; upload, thumbnail, hover 128, detail 512 cùng vùng, cache tile vẫn hoạt động.
+- [x] 3. TIFF không CRS xem được ở legacy, không lên map sai vị trí.
+- [x] 4. GeoTIFF EPSG:3857 và ít nhất một CRS khác nằm đúng vị trí.
+- [x] 5. MapLibre request XYZ; PNG 256 × 256 đúng phạm vi, không seam rõ.
+- [x] 6. Tile một phần ngoài raster, NoData, mask/alpha trong suốt; tile ngoài raster không lỗi.
+- [x] 7. Min/max zoom hợp lý; overzoom không sinh tile vô hạn.
+- [x] 8. 1 band, RGB, dữ liệu nhiều bit render nhất quán hoặc báo không hỗ trợ rõ.
+- [x] 9. GeoJSON point/line/polygon/multi đúng vị trí; nhiều kiểu trong một file; lỗi có feedback.
+- [x] 10. ≥ 2 raster + 1 vector; Move Up/Down đúng giữa các loại; nhóm vector không tách; basemap dưới cùng.
+- [x] 11. Visibility, opacity, zoom-to-layer, remove; remove không xóa dataset; không trùng source/layer.
+- [x] 12. Upload, metadata, cache, dữ liệu còn sau restart.
+- [x] 13. Cache hit tái sử dụng PNG; cache legacy và XYZ tách biệt; ghi cache không hỏng khi đồng thời.
+- [x] 14. ID, z/x/y sai, file lỗi, quá giới hạn được validate; không mở path tùy ý.
+- [x] 15. Dev/build; direct navigation và refresh đúng route trên demo; README đủ.
+- [x] 16. Test tự động tối thiểu cho metadata/CRS/bounds, tile matrix, reprojection, tile biên trong suốt, cache hit, vector, regression pixel tile.
 
 ## Ghi chú
 
@@ -68,3 +68,6 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
   - 12: README đủ các mục. 13: có test cho tile window, tile biên, upload/metadata, render, cache hit.
 - Chưa kiểm tra: cách chạy backend không cần Docker (venv + pip) trong README, vì máy không có Python trong PATH.
 - 2026-12-28 — CR-04 (Map Viewer): thêm INT-02 và checklist §13. Xem [tasks/README.md §7.3](../README.md#73-cr-04--map-viewer).
+- 2026-12-29 — INT-02 xong: nghiệm thu 16/16 tiêu chí §13 trên bản demo Docker của bản sao sạch (cổng 18001); pytest 224, Vitest 161, build sạch. Chi tiết và bằng chứng từng tiêu chí trong [INT-02](INT-02-map-viewer-regression-readme-acceptance.md).
+  - Tìm và sửa 2 lỗi: tile zoom thấp của raster EPSG:3857 treo hàng phút (nay dưới 0,1 s); `REPROJECTION_FAILED` bị lưu vĩnh viễn cả khi lỗi đọc file chỉ tạm thời.
+  - Chưa kiểm tra: HiDPI, trình đọc màn hình thật, Chrome có cửa sổ.

@@ -1,20 +1,42 @@
-# Raster Viewer MVP
+# Map Viewer và Raster Viewer
 
-Ứng dụng web để upload file TIFF/GeoTIFF, xem trước từng tile bằng cách di chuột lên thumbnail, và xem chi tiết ở độ phân giải gốc.
+Ứng dụng web gồm hai phần độc lập:
 
-- Yêu cầu: [specs/raster-viewer-spec.md](specs/raster-viewer-spec.md)
+- **Map Viewer** (trang chủ `/`): bản đồ MapLibre với basemap OpenFreeMap. Upload GeoTIFF có định vị (hiển thị đúng vị trí bằng tile XYZ 256 px sinh theo yêu cầu) và GeoJSON; quản lý layer (thứ tự, ẩn/hiện, độ đục, zoom tới, gỡ).
+- **Raster Viewer** (`/raster-viewer`, bản đầu tiên của dự án): upload TIFF/GeoTIFF, xem trước từng tile 128 px bằng cách di chuột lên thumbnail, và xem chi tiết tile ở độ phân giải gốc. Không phụ thuộc vào định vị, nên xem được cả TIFF không có CRS.
+
+- Yêu cầu: [specs/raster-viewer-spec.md](specs/raster-viewer-spec.md) (Raster Viewer), [specs/map-viewer-upgrade-spec.md](specs/map-viewer-upgrade-spec.md) (Map Viewer)
 - API: [docs/api-contract.md](docs/api-contract.md)
 - Kế hoạch và kết quả nghiệm thu: [tasks/README.md](tasks/README.md)
 
 ## Cách hoạt động
 
 ```text
-Trình duyệt (Vue 3 + Vite + Tailwind)  ──/api──▶  FastAPI + Rasterio  ──▶  storage/ (đĩa cục bộ)
+Trình duyệt (Vue 3 + Vite + Tailwind + MapLibre)  ──/api──▶  FastAPI + Rasterio + rio-tiler  ──▶  storage/ (đĩa cục bộ)
+        └── tile basemap ──▶ OpenFreeMap (bên thứ ba, trực tiếp từ trình duyệt)
 ```
 
+Hai loại tile độc lập, có cache riêng:
+
+| | Raster Viewer (`/raster-viewer`) | Map Viewer (`/`) |
+|---|---|---|
+| Lưới tile | Lưới pixel của raster, `TILE_SIZE` = 512 px gốc | Lưới XYZ `WebMercatorQuad`, 256 px |
+| API | `/api/rasters/{id}/tiles/{x}/{y}.png?size=128\|512` | `/api/rasters/{id}/map-tiles/{z}/{x}/{y}.png?v=…` |
+| Điều kiện | Mọi TIFF render được | Raster có CRS + affine transform và reproject được (`mapDisplayable`) |
+| Cache | `storage/{id}/cache/tiles/` | `storage/{id}/cache/map-tiles/` |
+
+### Map Viewer
+
+1. **Upload:** panel bên trái nhận `.tif/.tiff` (tối đa 5 GB) và `.geojson/.json` (tối đa 50 MB), có thanh tiến độ và nút Hủy. Dữ liệu đúng loại và đủ điều kiện được thêm lên bản đồ và zoom tới ngay.
+2. **Dataset đã lưu:** danh sách raster và vector, mới nhất trước. Mở trang không tự thêm layer nào. Raster không hiển thị được trên bản đồ (không CRS, GCP, qua kinh tuyến 180°, ngoài vĩ độ ±85,05°…) có nút tắt và lý do.
+3. **Layer:** layer mới nằm trên cùng; Lên/Xuống đổi thứ tự vẽ giữa raster và vector, bản đồ nền luôn ở dưới. Gỡ layer không xóa dataset. Layer chỉ tồn tại trong phiên: tải lại trang thì danh sách layer trống.
+4. **Tile bản đồ:** rio-tiler chỉ đọc và reproject vùng của tile; màu lấy từ cùng quy tắc render và stretch P2–P98 của thumbnail, nên tile liền nhau không lệch màu và khớp với Raster Viewer. Vùng ngoài raster, NoData và alpha trong suốt. URL tile có `?v=r{render.version}-m{MAP_RENDER_VERSION}`: đúng version thì trình duyệt cache `immutable`.
+5. **Overview ngoài:** raster chưa có overview và cạnh dài hơn 1024 px được tạo `original.tif.ovr` khi upload (file gốc không đổi), để tile zoom thấp không phải đọc cả file.
+
+### Raster Viewer
 1. **Upload:** backend lưu file gốc, đọc metadata, tạo thumbnail (cạnh dài nhất 512 px) và tính thang giá trị hiển thị (stretch P2–P98 từng band).
 2. **Gallery:** hiển thị thumbnail. Di chuột lên thumbnail thì ảnh preview 128 px của tile dưới con trỏ hiện trong popover. Click vào tile trên thumbnail, click ảnh preview hoặc bấm nút **View** đều mở trang chi tiết của tile đó ở tab mới.
-3. **View:** mở tab mới `/rasters/{id}/tiles/{x}/{y}`. Trang này là khung nhìn trên **toàn bộ raster ở tỷ lệ 1:1**: tile đã chọn nằm giữa và có viền vàng. Chỉ các tile trong khung nhìn (cộng 1 vòng xung quanh) được tải; cuộn, kéo chuột hoặc dùng phím mũi tên thì các tile mới lọt vào khung nhìn được tải tiếp.
+3. **View:** mở tab mới `/raster-viewer/rasters/{id}/tiles/{x}/{y}` (URL cũ `/rasters/{id}/tiles/{x}/{y}` tự chuyển hướng sang URL mới). Trang này là khung nhìn trên **toàn bộ raster ở tỷ lệ 1:1**: tile đã chọn nằm giữa và có viền vàng. Chỉ các tile trong khung nhìn (cộng 1 vòng xung quanh) được tải; cuộn, kéo chuột hoặc dùng phím mũi tên thì các tile mới lọt vào khung nhìn được tải tiếp.
 4. **Tile:** backend đọc đúng cửa sổ pixel của tile từ file gốc, render PNG và lưu cache trên đĩa. Không bao giờ chuyển cả raster sang ảnh lớn.
 
 ## Cấu trúc thư mục
@@ -29,7 +51,18 @@ storage/    Dữ liệu chạy thật (file gốc, metadata, thumbnail, cache); 
 Dockerfile, compose.yaml
 ```
 
-Mỗi raster nằm trong `storage/{id}/`: `original.tif`, `metadata.json`, `thumbnail.png`, `cache/tiles/v{renderVersion}/{x}_{y}/{size}.png`.
+Mỗi raster nằm trong `storage/{id}/`:
+
+```text
+original.tif                 file gốc, không bao giờ bị sửa
+original.tif.ovr             overview ngoài (chỉ khi upload raster lớn chưa có overview)
+metadata.json
+thumbnail.png
+cache/tiles/v{renderVersion}/{x}_{y}/{size}.png          tile Raster Viewer
+cache/map-tiles/r{render}-m{mapRender}/{z}/{x}/{y}.png   tile Map Viewer
+```
+
+Vector nằm trong `storage/vectors/{id}/`: `original.geojson` (file gốc), `data.geojson` (bản đã chuẩn hóa, là thứ bản đồ tải) và `metadata.json`.
 
 ## Yêu cầu
 
@@ -44,7 +77,9 @@ Một image duy nhất: FastAPI phục vụ cả API lẫn bản build của fro
 docker compose --profile demo up --build demo
 ```
 
-Mở http://localhost:8000. Container có healthcheck gọi `GET /api/health`; kiểm tra bằng `docker compose --profile demo ps` (trạng thái `healthy`).
+Mở http://localhost:8000 (Map Viewer; Raster Viewer ở http://localhost:8000/raster-viewer). Container có healthcheck gọi `GET /api/health`; kiểm tra bằng `docker compose --profile demo ps` (trạng thái `healthy`).
+
+Basemap cố định lúc build (xem mục Basemap): muốn đổi, đặt biến `VITE_BASEMAP_STYLE_URL` rồi build lại (`VITE_BASEMAP_STYLE_URL=https://… docker compose --profile demo up --build demo`).
 
 Dừng demo: `docker compose --profile demo down`. Dữ liệu nằm trong `./storage` nên vẫn còn khi dừng hoặc khởi động lại container.
 
@@ -113,37 +148,93 @@ Giao diện được kiểm tra thủ công theo checklist trong từng task ở
 | `TILE_SIZE` | `512` | Cạnh của một tile, tính bằng pixel của raster gốc |
 | `THUMBNAIL_MAX_SIZE` | `512` | Cạnh dài nhất của thumbnail (px) |
 | `TILE_OUTPUT_SIZES` | `128,512` | Các kích thước ảnh tile được phép yêu cầu (`size=`) |
-| `MAX_UPLOAD_BYTES` | `786432000` (750 MB) | Dung lượng file upload tối đa. Frontend ghi cứng cùng giá trị trong `frontend/src/lib/config.ts` để chặn file quá lớn ngay trước khi gửi: nếu đổi biến này thì sửa cả hằng số đó, nếu không backend vẫn từ chối nhưng chỉ sau khi upload xong |
-| `MAX_RASTER_DIMENSION` | `50000` | Số pixel tối đa mỗi chiều của raster |
+| `MAX_UPLOAD_BYTES` | `5368709120` (5 GB) | Dung lượng raster upload tối đa. Frontend ghi cứng cùng giá trị trong `frontend/src/lib/config.ts` (`MAX_UPLOAD_BYTES`, `MAX_VECTOR_UPLOAD_BYTES`) để chặn file quá lớn ngay trước khi gửi: nếu đổi biến này thì sửa cả hằng số đó, nếu không backend vẫn từ chối nhưng chỉ sau khi nhận hết file |
+| `MAX_RASTER_DIMENSION` | `0` | Số pixel tối đa mỗi chiều của raster; `0` = không giới hạn |
+| `MAP_MAX_ZOOM` | `22` | Zoom tối đa của tile bản đồ (API trả 404 `TILE_OUT_OF_RANGE` ngoài `0..MAP_MAX_ZOOM`). `map.maxZoom` của từng raster được lưu lúc upload hoặc lúc tính bù, nên đổi biến này chỉ có hiệu lực với raster upload sau đó; muốn áp dụng cho raster cũ thì xóa field `mapDisplayable` trong `metadata.json` của raster (backend sẽ tính lại) hoặc upload lại |
+| `MAX_VECTOR_BYTES` | `52428800` (50 MB) | Dung lượng GeoJSON tối đa |
+| `MAX_VECTOR_FEATURES` | `100000` | Số feature tối đa của một GeoJSON |
+| `MAX_VECTOR_POSITIONS` | `1000000` | Số tọa độ tối đa của một GeoJSON |
+| `VITE_BASEMAP_STYLE_URL` | OpenFreeMap Positron | **Lúc build frontend** (không phải lúc chạy): URL style MapLibre của basemap. Đổi thì build lại. Với Docker demo là build arg cùng tên |
 | `FRONTEND_DIST_DIR` | trống | Thư mục bản build frontend. Có giá trị (và có `index.html`) thì FastAPI phục vụ frontend. Image demo đã đặt sẵn |
 
 Trang detail hiển thị ở tỷ lệ 1:1 chỉ khi `TILE_SIZE` có trong `TILE_OUTPUT_SIZES` (mặc định 512). Nếu đặt `TILE_SIZE` lớn hơn kích thước tile lớn nhất, mỗi tile bị thu nhỏ và mất chi tiết, dù vị trí các tile vẫn khớp nhau.
 
-## File raster mẫu
+## File mẫu
 
-Sinh file TIFF/GeoTIFF tổng hợp (RGB, GeoTIFF có overview, uint16 có NoData, file khoảng 100 MB, file hỏng) vào `storage/samples/`:
+Sinh file mẫu tổng hợp vào `storage/samples/`:
 
 ```bash
 docker compose run --rm backend python scripts/make_samples.py
 ```
 
-Mỗi tile 512 px của file mẫu RGB có màu riêng và viền tối 3 px ở cạnh trên/trái, để dễ kiểm tra vị trí tile.
+- Raster: RGB không CRS, RGB có overview, uint16 có NoData, file khoảng 100 MB, file hỏng, và **GeoTIFF EPSG:3857** (`geotiff_rgb_3857_1024.tif`).
+- GeoJSON: `vector_mixed.geojson` (point, line, polygon và các kiểu Multi), `vector_polygon_legacy_crs84.geojson`, và các file lỗi (JSON cắt cụt, `GeometryCollection`, rỗng, CRS EPSG:3857, tọa độ UTM không có `crs`).
+- Mỗi tile 512 px của file mẫu RGB có màu riêng và viền tối 3 px ở cạnh trên/trái, để dễ kiểm tra vị trí tile.
+
+Bounds WGS84 đã biết (tính độc lập bằng `rasterio.warp.transform_bounds`), dùng để kiểm tra overlay nằm đúng chỗ:
+
+| File | CRS | [west, south, east, north] |
+|---|---|---|
+| `geotiff_rgb_3857_1024.tif` | EPSG:3857 | [105.6419, 21.0641, 105.8259, 21.2357] (Hà Nội) |
+| `geotiff_rgb_2048_overviews.tif` | EPSG:4326 | [103.6, 1.2652, 103.8048, 1.47] (Singapore) |
+| `geotiff_uint16_nodata_2048x1536.tif` | EPSG:32648 | [105.0, 13.4295, 105.1893, 13.5685] (Campuchia) |
+| `vector_mixed.geojson` | WGS84 | [103.6, 1.36, 105.8, 21.3] |
+
+## Basemap
+
+Basemap là OpenFreeMap Positron, tải **trực tiếp từ trình duyệt** tới `tiles.openfreemap.org`, nên cần internet. Bên thứ ba (OpenFreeMap) thấy vùng bản đồ đang xem và địa chỉ IP của người dùng. Vì vậy, với cấu hình mặc định, không dùng dữ liệu nhạy cảm; cần thì đổi sang nguồn tự quản qua `VITE_BASEMAP_STYLE_URL` (lúc build). Thông tin ghi công (OpenFreeMap, OpenMapTiles, OpenStreetMap) luôn hiển thị trên bản đồ.
 
 ## Giới hạn đã biết
 
 - Gallery chỉ hỗ trợ hover bằng chuột (chưa hỗ trợ bàn phím hoặc cảm ứng). Trang detail cuộn được bằng bàn phím khi khung nhìn có focus.
 - Trang detail chỉ có một mức zoom 1:1. Không xem toàn cảnh ảnh lớn trong viewer (dùng thumbnail ở gallery). Màn hình độ phân giải cao trông hơi mềm vì một pixel gốc được vẽ bằng một điểm CSS.
 - Không có API xoá hay đổi tên raster. Muốn xoá, dừng ứng dụng và xoá thư mục `storage/{id}/` tương ứng.
-- Upload và tạo thumbnail chạy đồng bộ: file lớn không có overview sẽ xử lý chậm. Giao diện từ chối ngay file lớn hơn 750 MB trước khi gửi; nếu request vượt giới hạn mà không đi qua giao diện, backend nhận hết file rồi mới trả lỗi 413. File khoảng 900 MB (20 000 × 20 000, không có overview) mất khoảng 33 giây trên máy cục bộ.
+- Upload và tạo thumbnail chạy đồng bộ: file lớn không có overview sẽ xử lý chậm. Giao diện từ chối ngay file lớn hơn giới hạn (5 GB cho raster, 50 MB cho GeoJSON) trước khi gửi; nếu request vượt giới hạn mà không đi qua giao diện, backend nhận hết file rồi mới trả lỗi 413. Khi upload một raster, ổ đĩa tạm thời cần khoảng 2 lần dung lượng file, cộng file `.ovr`. Ví dụ đo trên máy cục bộ (Docker): raster 12 000 × 12 000 (432 MB, chưa có overview) upload và xử lý xong trong 8 giây.
 - TIFF dạng strip lớn đọc từng tile chậm; lần đầu mở trang detail, backend phải render khoảng 20–30 tile chưa có cache.
 - Không có xác thực hay phân quyền.
-- Cache tile trên đĩa không có TTL (không tự xoá). Trình duyệt cache ảnh 1 ngày (`Cache-Control: max-age=86400`).
+- Cache tile trên đĩa không có TTL và không giới hạn dung lượng (không tự xoá). Raster legacy: trình duyệt cache ảnh 1 ngày (`Cache-Control: max-age=86400`). Tile bản đồ: `immutable` khi URL có đúng `?v=`.
+- Cache tile bản đồ nhận `z` tới `MAP_MAX_ZOOM` (22): các request tự động trong vùng của một raster có thể làm đầy đĩa. Dọn bằng cách xóa thư mục `cache/map-tiles/` (xem mục Rollback).
 - Thang giá trị P2–P98 là xấp xỉ, tính trên thumbnail chứ không phải toàn bộ pixel.
 - Raster có nhiều band không có thông tin R/G/B được hiển thị bằng band 1 ở dạng xám (`fallback-gray`); giao diện hiện nhãn "Chỉ hiển thị band 1 / N band". Chưa có cách chọn band khác.
+
+### Giới hạn riêng của Map Viewer
+
+- Raster lên được bản đồ khi có CRS và affine transform và reproject được. Không hỗ trợ: raster chỉ có GCP/RPC, dữ liệu vắt qua kinh tuyến 180°, dữ liệu nằm hoàn toàn ngoài vĩ độ ±85,051129°. Raster dùng kinh độ 0–360 (ví dụ 190–200°) nhận mã `CROSSES_ANTIMERIDIAN` dù không cắt kinh tuyến 180°; chỉ mã lý do gây hiểu nhầm.
+- GeoJSON: không hỗ trợ `GeometryCollection`; CRS khác WGS84 bị từ chối; không phát hiện được file bị đảo lon/lat khi kinh độ nằm trong ±90 (hiển thị sai vị trí mà không báo lỗi); không xử lý dữ liệu vắt qua kinh tuyến 180°.
+- Overlay vẽ trên toàn bộ basemap, kể cả nhãn, nên raster đục che nhãn.
+- Hủy upload ở giai đoạn "Đang xử lý" chỉ ngắt phía trình duyệt: server có thể xử lý xong và dataset vẫn xuất hiện (danh sách được làm mới một lần lúc hủy, nên có thể phải tải lại trang để thấy).
+- Layer không được lưu: tải lại trang thì map chỉ còn basemap.
+- Legacy có thể chậm hơn khi map đang tải nhiều tile.
+- Một raster đã ở EPSG:3857 được đọc bằng `nearest` khi zoom thấp hơn zoom gốc trên 5 mức (xem mục hiệu năng); raster ở CRS khác không bị ảnh hưởng.
+- Chưa kiểm tra trên màn hình HiDPI, và chưa kiểm tra trình đọc màn hình thật.
+
+## Hiệu năng
+
+Đo ngày 2026-12-29 trên bản demo Docker (máy cục bộ, Chrome/curl ở cùng máy, 3 tile mỗi mức zoom; ở zoom thấp chỉ tile chứa raster mới đọc dữ liệu, các tile còn lại trả PNG trong suốt ngay nên lấy giá trị lớn nhất của tile có dữ liệu). Raster có CRS, chưa có overview (backend tạo `.ovr` lúc upload), `maxZoom` = 14.
+
+| Raster | z | Cache miss (ms) | Cache hit (ms) |
+|---|---|---|---|
+| EPSG:4326, 12 000 × 12 000 (432 MB) | 3 | 63 | 6 |
+| | 6 | 47 | 5 |
+| | 9 | 62 | 10 |
+| | 11 | 57 | 10 |
+| | 13 | 187 | 14 |
+| | 14 (`maxZoom`) | 117 | 11 |
+| EPSG:3857, 8 000 × 8 000 (192 MB) | 3 | 60 | 5 |
+| | 6 | 49 | 4 |
+| | 9 | 45 | 10 |
+| | 11 | 46 | 13 |
+| | 13 | 40 | 10 |
+| | 14 (`maxZoom`) | 111 | 11 |
+
+Upload và xử lý (gồm tạo `.ovr`): 7,9 giây cho raster 432 MB, 3,9 giây cho raster 192 MB.
+
+Kích thước image Docker: backend dev 542 MB → 604 MB (+62 MB) sau khi thêm rio-tiler (đo ở SH-02); image demo hiện 587 MB.
 
 ## Rollback và reset
 
 - Dừng demo: `docker compose --profile demo down`.
 - Reset toàn bộ dữ liệu: dừng ứng dụng rồi xoá thư mục `storage/`.
-- Chỉ xoá cache tile: xoá thư mục `storage/{id}/cache/`. Cache được tạo lại khi cần; file gốc không bị ảnh hưởng.
+- Chỉ xoá cache tile: xoá thư mục `storage/{id}/cache/` (hoặc riêng `cache/tiles/`, `cache/map-tiles/`). Cache được tạo lại khi cần; file gốc không bị ảnh hưởng.
+- Quay về bản trước Map Viewer (CR-04): `git checkout 29de76a` (commit cuối trước CR-04). Dữ liệu trong `storage/` vẫn dùng được với Raster Viewer cũ (các field metadata mới bị bỏ qua). Nếu muốn dọn dấu vết của CR-04: xóa `storage/vectors/`, `storage/*/cache/map-tiles/` và các file `storage/*/original.tif.ovr`.
 - Khi đổi quy tắc render trong code, tăng `RENDER_VERSION` (`backend/app/services/render.py`); cache cũ sẽ không còn được dùng, xem [tasks/README.md §3.1](tasks/README.md#31-render-version-trong-cache).
