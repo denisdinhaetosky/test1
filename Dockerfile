@@ -25,8 +25,10 @@ RUN npm ci
 EXPOSE 5173
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
-# Demo, stage 1: build the frontend.
+# Demo, stage 1: build the frontend. The basemap style is fixed at build time (VITE_BASEMAP_STYLE_URL); empty = OpenFreeMap Positron.
 FROM frontend-dev AS frontend-build
+ARG VITE_BASEMAP_STYLE_URL=
+ENV VITE_BASEMAP_STYLE_URL=$VITE_BASEMAP_STYLE_URL
 COPY frontend/ ./
 RUN npm run build
 

@@ -14,6 +14,8 @@ CONTRACT_KEYS = {
     "id", "filename", "sizeBytes", "createdAt", "width", "height", "bandCount", "dtypes", "crs",
     "transform", "nodata", "colorInterp", "blockShapes", "overviews", "tileSize", "tileColumns",
     "tileRows", "outputSizes", "render", "thumbnailUrl", "thumbnailWidth", "thumbnailHeight",
+    "overviewsExternal", "sourceBounds", "geographicBounds", "scales", "offsets", "maskFlags",
+    "mapDisplayable", "mapReason", "map",
 }
 
 

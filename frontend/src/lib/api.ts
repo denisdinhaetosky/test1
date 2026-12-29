@@ -30,6 +30,43 @@ export interface RasterMetadata {
   thumbnailUrl: string
   thumbnailWidth: number
   thumbnailHeight: number
+  sourceBounds: number[] | null
+  geographicBounds: [number, number, number, number] | null
+  scales: number[]
+  offsets: number[]
+  maskFlags: string[][]
+  overviewsExternal: boolean
+  mapDisplayable: boolean
+  mapReason: MapReason | null
+  map: MapInfo | null
+}
+
+export interface MapReason {
+  code: string
+  detail: string
+}
+
+/** Map-related fields added by CR-04 (docs/api-contract.md, "Map Viewer"). */
+export interface MapInfo {
+  bounds: [number, number, number, number]
+  tileMatrixSet: 'WebMercatorQuad'
+  scheme: 'xyz'
+  tileSize: number
+  minZoom: number
+  maxZoom: number
+  renderVersion: string
+  tileUrlTemplate: string
+}
+
+export interface VectorMetadata {
+  id: string
+  filename: string
+  sizeBytes: number
+  createdAt: string
+  geometryTypes: string[]
+  featureCount: number
+  bounds: [number, number, number, number]
+  dataUrl: string
 }
 
 export class ApiError extends Error {
@@ -103,4 +140,13 @@ export async function getTileBlob(
   signal?: AbortSignal,
 ): Promise<Blob> {
   return (await send(tileUrl(id, x, y, size), { signal })).blob()
+}
+
+export async function listVectors(signal?: AbortSignal): Promise<VectorMetadata[]> {
+  const body = await request<{ items: VectorMetadata[] }>('/api/vectors', { signal })
+  return body.items
+}
+
+export function getVector(id: string, signal?: AbortSignal): Promise<VectorMetadata> {
+  return request<VectorMetadata>(`/api/vectors/${encodeURIComponent(id)}`, { signal })
 }

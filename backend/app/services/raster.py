@@ -34,7 +34,7 @@ def open_raster(path: Path, settings: Settings) -> rasterio.DatasetReader:
         if src.driver != "GTiff":
             raise AppError("INVALID_RASTER", 400, "The file is not a valid TIFF/GeoTIFF.")
         limit = settings.max_raster_dimension
-        if src.width > limit or src.height > limit:
+        if limit > 0 and (src.width > limit or src.height > limit):  # 0 = no limit
             raise AppError(
                 "RASTER_TOO_LARGE", 413,
                 f"Raster size {src.width} x {src.height} exceeds the limit of {limit} px per side.",

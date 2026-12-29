@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_UPLOAD_BYTES } from './config'
 import {
+  checkFileBeforeUpload,
+  classifyFile,
   FILE_OVER_LIMIT_MESSAGE,
   hasTiffExtension,
+  MAP_UPLOAD_NOTE,
+  UNSUPPORTED_FILE_MESSAGE,
   isWithinUploadLimit,
   UPLOAD_FAILED_MESSAGE,
   UPLOAD_NOTE,
@@ -19,7 +23,7 @@ describe('uploadErrorMessage', () => {
   })
 
   it('falls back to the generic message for any other code', () => {
-    for (const code of ['NETWORK_ERROR', 'INTERNAL_ERROR', 'INVALID_REQUEST', 'SOMETHING_NEW']) {
+    for (const code of ['INTERNAL_ERROR', 'INVALID_REQUEST', 'SOMETHING_NEW']) {
       expect(uploadErrorMessage(code)).toBe(UPLOAD_FAILED_MESSAGE)
     }
   })
@@ -43,20 +47,64 @@ describe('isWithinUploadLimit', () => {
     expect(isWithinUploadLimit(MAX_UPLOAD_BYTES + 1)).toBe(false)
   })
 
-  it('uses 750 MB, the same as the backend default (786432000 bytes)', () => {
-    expect(MAX_UPLOAD_BYTES).toBe(786_432_000)
+  it('uses 5 GB, the same as the backend default (5368709120 bytes)', () => {
+    expect(MAX_UPLOAD_BYTES).toBe(5_368_709_120)
   })
 })
 
 describe('UPLOAD_NOTE', () => {
   it('tells the format and the limit', () => {
     expect(UPLOAD_NOTE).toContain('.tif/.tiff')
-    expect(UPLOAD_NOTE).toContain('750 MB')
+    expect(UPLOAD_NOTE).toContain('5 GB')
   })
 })
 
 describe('FILE_OVER_LIMIT_MESSAGE', () => {
   it('names the limit, for the check in the browser', () => {
-    expect(FILE_OVER_LIMIT_MESSAGE).toBe('File vượt quá giới hạn 750 MB.')
+    expect(FILE_OVER_LIMIT_MESSAGE).toBe('File vượt quá giới hạn 5 GB.')
+  })
+})
+
+// TC-FE09-02, TC-FE09-03 (CR-04)
+describe('classifyFile and checkFileBeforeUpload', () => {
+  it('classifies by extension in any case', () => {
+    expect(classifyFile('a.TIF')).toBe('raster')
+    expect(classifyFile('scene.tiff')).toBe('raster')
+    expect(classifyFile('b.geojson')).toBe('vector')
+    expect(classifyFile('c.JSON')).toBe('vector')
+    expect(classifyFile('d.png')).toBeNull()
+    expect(classifyFile('geojson')).toBeNull()
+  })
+
+  it('applies the limit of each type: exactly the limit is accepted, one byte more is not', () => {
+    expect(checkFileBeforeUpload({ name: 'a.tif', size: 5 * 1024 ** 3 })).toBeNull()
+    expect(checkFileBeforeUpload({ name: 'a.tif', size: 5 * 1024 ** 3 + 1 })).toBe('File vượt quá giới hạn 5 GB.')
+    expect(checkFileBeforeUpload({ name: 'a.geojson', size: 50 * 1024 ** 2 })).toBeNull()
+    expect(checkFileBeforeUpload({ name: 'a.geojson', size: 50 * 1024 ** 2 + 1 })).toBe(
+      'File vượt quá giới hạn 50 MB.',
+    )
+  })
+
+  it('refuses an unsupported type before looking at the size', () => {
+    expect(checkFileBeforeUpload({ name: 'a.png', size: 1 })).toBe(UNSUPPORTED_FILE_MESSAGE)
+  })
+
+  it('a 60 MB .geojson is over the vector limit although a raster of that size is fine', () => {
+    expect(checkFileBeforeUpload({ name: 'a.geojson', size: 60 * 1024 ** 2 })).not.toBeNull()
+    expect(checkFileBeforeUpload({ name: 'a.tif', size: 60 * 1024 ** 2 })).toBeNull()
+  })
+})
+
+describe('vector and network error messages', () => {
+  it('has a specific Vietnamese message for each new code', () => {
+    for (const code of ['INVALID_GEOJSON', 'UNSUPPORTED_GEOJSON', 'EMPTY_GEOJSON', 'GEOJSON_TOO_COMPLEX', 'NETWORK_ERROR']) {
+      expect(uploadErrorMessage(code)).not.toBe(UPLOAD_FAILED_MESSAGE)
+    }
+    expect(uploadErrorMessage('EMPTY_GEOJSON')).toBe('GeoJSON không có hình học nào để hiển thị.')
+  })
+
+  it('the map upload note names both limits', () => {
+    expect(MAP_UPLOAD_NOTE).toContain('5 GB')
+    expect(MAP_UPLOAD_NOTE).toContain('50 MB')
   })
 })

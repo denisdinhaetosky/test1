@@ -6,6 +6,7 @@ path, so IDs such as ``../etc`` can never reach outside the storage directory.
 
 import json
 import os
+import re
 import shutil
 import tempfile
 import uuid
@@ -76,6 +77,19 @@ class Storage:
             / f"{int(size)}.png"
         )
 
+    def map_tile_path(self, raster_id: str, map_render_version: str, z: int, x: int, y: int) -> Path:
+        if not re.fullmatch(r"r\d+-m\d+", map_render_version):
+            raise ValueError("Invalid map render version.")
+        return (
+            self.raster_dir(raster_id)
+            / "cache"
+            / "map-tiles"
+            / map_render_version
+            / str(int(z))
+            / str(int(x))
+            / f"{int(y)}.png"
+        )
+
     def save_metadata(self, raster_id: str, metadata: dict[str, Any]) -> None:
         # allow_nan=False: NaN/Infinity are not valid JSON, so fail loudly instead of writing a broken file.
         data = json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8")
@@ -109,3 +123,49 @@ class Storage:
         except (OSError, ValueError):
             return None
         return data if isinstance(data, dict) else None
+
+
+class VectorStorage:
+    """``<storage>/vectors/<uuid>/``: original upload, normalised ``data.geojson`` and ``metadata.json``."""
+
+    def __init__(self, storage_root: Path) -> None:
+        self.root = Path(storage_root) / "vectors"
+
+    def vector_dir(self, vector_id: str) -> Path:
+        if not is_valid_id(vector_id):
+            raise ValueError("Invalid vector ID.")
+        return self.root / vector_id
+
+    def original_path(self, vector_id: str, extension: str) -> Path:
+        return self.vector_dir(vector_id) / f"original.{extension}"
+
+    def data_path(self, vector_id: str) -> Path:
+        return self.vector_dir(vector_id) / "data.geojson"
+
+    def metadata_path(self, vector_id: str) -> Path:
+        return self.vector_dir(vector_id) / "metadata.json"
+
+    def save_metadata(self, vector_id: str, metadata: dict[str, Any]) -> None:
+        data = json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8")
+        write_bytes_atomic(self.metadata_path(vector_id), data)
+
+    def load_metadata(self, vector_id: str) -> dict[str, Any] | None:
+        if not is_valid_id(vector_id):
+            return None
+        return Storage._read_metadata_file(self.metadata_path(vector_id))
+
+    def list_metadata(self) -> list[dict[str, Any]]:
+        if not self.root.is_dir():
+            return []
+        items = []
+        for child in self.root.iterdir():
+            if not child.is_dir() or not is_valid_id(child.name):
+                continue
+            metadata = Storage._read_metadata_file(child / "metadata.json")
+            if metadata is not None:
+                items.append(metadata)
+        items.sort(key=lambda m: str(m.get("createdAt", "")), reverse=True)
+        return items
+
+    def delete_vector(self, vector_id: str) -> None:
+        shutil.rmtree(self.vector_dir(vector_id), ignore_errors=True)

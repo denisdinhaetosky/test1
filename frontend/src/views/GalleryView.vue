@@ -29,6 +29,7 @@ onMounted(load)
 
 <template>
   <main class="mx-auto max-w-7xl p-4">
+    <RouterLink :to="{ name: 'map' }" class="text-sm text-blue-600 underline">← Map Viewer</RouterLink>
     <h1 class="mb-4 text-2xl font-semibold">Raster Viewer</h1>
 
     <UploadForm @uploaded="onUploaded" />

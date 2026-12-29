@@ -11,8 +11,12 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 10 | [x] | [FE-05](FE-05-detail-viewer-neighbor-tiles.md) | Detail viewer: tile lân cận, cuộn và kéo (CR-01) | 100m | FE-04, BE-04 |
 | 12 | [x] | [FE-06](FE-06-upload-limit-view-button-tile-click.md) | Giới hạn upload 750 MB, nút View nổi bật, click tile để mở (CR-02) | 60m | FE-02, FE-03, BE-01 |
 | 13 | [x] | [FE-07](FE-07-fallback-gray-notice.md) | Nhãn cảnh báo khi raster chỉ hiển thị band 1 (CR-03) | 20m | FE-02, FE-05, BE-02 |
+| 19 | [x] | [FE-08](FE-08-routes-maplibre-homepage.md) | Tách route legacy, trang chủ MapLibre + OpenFreeMap (CR-04) | 75m | SH-02 |
+| 20 | [x] | [FE-09](FE-09-upload-progress-raster-vector.md) | Upload raster + GeoJSON có thanh tiến độ và Hủy (CR-04) | 90m | FE-08, BE-05, BE-08 |
+| 21 | [x] | [FE-10](FE-10-layer-state-maplibre-sync.md) | Layer state + đồng bộ MapLibre cho raster và vector (CR-04) | 150m | FE-08, BE-06, BE-07, BE-08 |
+| 22 | [x] | [FE-11](FE-11-layer-panel-datasets.md) | Panel dataset đã lưu + Layer Manager (CR-04) | 90m | FE-09, FE-10 |
 
-Tổng nhóm: ~320 phút (140 + CR-01 100 + CR-02 60 + CR-03 20).
+Tổng nhóm: ~725 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405).
 
 ## Checklist
 
@@ -23,6 +27,10 @@ Tổng nhóm: ~320 phút (140 + CR-01 100 + CR-02 60 + CR-03 20).
 - [x] **FE-05** — Detail viewer: tile lân cận, cuộn và kéo (CR-01)
 - [x] **FE-06** — Giới hạn upload 750 MB, nút View nổi bật, click tile để mở (CR-02)
 - [x] **FE-07** — Nhãn cảnh báo khi raster chỉ hiển thị band 1 (CR-03)
+- [x] **FE-08** — Tách route legacy, trang chủ MapLibre + OpenFreeMap (CR-04)
+- [x] **FE-09** — Upload raster + GeoJSON có thanh tiến độ và Hủy (CR-04)
+- [x] **FE-10** — Layer state + đồng bộ MapLibre cho raster và vector (CR-04)
+- [x] **FE-11** — Panel dataset đã lưu + Layer Manager (CR-04)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -35,3 +43,5 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-28 — CR-02: thêm FE-06 (giới hạn upload 750 MB, nút View dạng button, click tile để mở). Xem [tasks/README.md §7.2](../README.md#72-cr-02--upload-file-nặng-nút-view-click-tile).
 - 2026-12-28 — FE-06 xong: Chrome thật điều khiển bằng script 8/8 mục đạt; pytest 112, Vitest 67 (xem FE-06).
 - 2026-12-28 — CR-03 / FE-07 xong: nhãn cảnh báo cho raster `fallback-gray`; Vitest 71, build pass, kiểm tra bằng Chrome headless (xem FE-07).
+- 2026-12-28 — CR-04 (Map Viewer): thêm FE-08..FE-11. Xem [tasks/README.md §7.3](../README.md#73-cr-04--map-viewer).
+- 2026-12-29 — FE-11 xong: panel dataset đã lưu + Layer Manager; Vitest 161, build sạch, Chrome thật 46/47 (mục còn lại là lỗi đếm của script, đã kiểm lại). Không có link từ Map Viewer sang legacy theo từng dataset (xem FE-11). Chi tiết trong [FE-11](FE-11-layer-panel-datasets.md).

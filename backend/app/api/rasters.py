@@ -4,9 +4,11 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 
-from app.api.responses import png_file_response
+from app.api.responses import png_bytes_response, png_file_response
 from app.config import Settings, get_settings
 from app.errors import AppError
+from app.services.geo import ensure_map_metadata
+from app.services.map_tile import EMPTY_ETAG, EMPTY_PNG, get_map_tile_path
 from app.services.storage import Storage
 from app.services.tile import get_tile_path
 from app.services.upload import process_upload
@@ -33,16 +35,20 @@ def upload_raster(
 
 
 @router.get("")
-def list_rasters(storage: Storage = Depends(get_storage)) -> dict[str, Any]:
-    return {"items": storage.list_metadata()}
+def list_rasters(
+    storage: Storage = Depends(get_storage), settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
+    return {"items": [ensure_map_metadata(storage, item, settings) for item in storage.list_metadata()]}
 
 
 @router.get("/{raster_id}")
-def get_raster(raster_id: str, storage: Storage = Depends(get_storage)) -> dict[str, Any]:
+def get_raster(
+    raster_id: str, storage: Storage = Depends(get_storage), settings: Settings = Depends(get_settings)
+) -> dict[str, Any]:
     metadata = storage.load_metadata(raster_id)
     if metadata is None:
         raise _not_found(raster_id)
-    return metadata
+    return ensure_map_metadata(storage, metadata, settings)
 
 
 @router.get("/{raster_id}/thumbnail.png")
@@ -68,3 +74,31 @@ def get_tile(
     if metadata is None:
         raise _not_found(raster_id)
     return png_file_response(get_tile_path(storage, metadata, x, y, size), request)
+
+
+MAP_TILE_IMMUTABLE = "public, max-age=31536000, immutable"
+MAP_TILE_REVALIDATE = "no-cache"
+
+
+@router.get("/{raster_id}/map-tiles/{z}/{x}/{y}.png")
+def get_map_tile(
+    raster_id: str,
+    z: int,
+    x: int,
+    y: int,
+    request: Request,
+    v: str | None = Query(None),
+    storage: Storage = Depends(get_storage),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    metadata = storage.load_metadata(raster_id)
+    if metadata is None:
+        raise _not_found(raster_id)
+    metadata = ensure_map_metadata(storage, metadata, settings)
+    path = get_map_tile_path(storage, metadata, z, x, y, settings)
+    # A URL that carries the current map render version never changes content; otherwise revalidate.
+    current = metadata["map"]["renderVersion"]
+    cache_control = MAP_TILE_IMMUTABLE if v == current else MAP_TILE_REVALIDATE
+    if path is None:
+        return png_bytes_response(EMPTY_PNG, EMPTY_ETAG, request, cache_control)
+    return png_file_response(path, request, cache_control)
