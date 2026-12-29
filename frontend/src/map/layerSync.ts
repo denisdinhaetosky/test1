@@ -1,0 +1,65 @@
+/**
+ * Applies the layer state to a MapLibre map (CR-04). Only overlay layers are touched, never the basemap.
+ * `MapLike` is the small part of the map used here, so tests can pass a fake that records calls.
+ */
+import type { LayerSpecification, SourceSpecification } from 'maplibre-gl'
+import { renderOrder, type LogicalLayer } from '../lib/layerStack'
+import { DEFAULT_VECTOR_ZOOM, opacityPaint, SINGLE_POINT_ZOOM, type LayerDefinition } from '../lib/layerStyles'
+
+export interface MapLike {
+  getSource(id: string): unknown
+  addSource(id: string, source: SourceSpecification): unknown
+  addLayer(layer: LayerSpecification): unknown
+  moveLayer(id: string): unknown
+  removeLayer(id: string): unknown
+  removeSource(id: string): unknown
+  getLayer(id: string): unknown
+  setLayoutProperty(id: string, name: string, value: unknown): unknown
+  setPaintProperty(id: string, name: string, value: unknown): unknown
+  fitBounds(bounds: [[number, number], [number, number]], options: { padding: number; maxZoom: number }): unknown
+  flyTo(options: { center: [number, number]; zoom: number }): unknown
+}
+
+/** Adds the source and style-layers on top of everything (no `beforeId`). A source already on the map is kept. */
+export function addToMap(map: MapLike, definition: LayerDefinition): void {
+  if (map.getSource(definition.layer.sourceId)) return
+  map.addSource(definition.layer.sourceId, definition.source)
+  for (const styleLayer of definition.styleLayers) map.addLayer(styleLayer)
+}
+
+/** Puts the overlay style-layers in panel order, all above the basemap: each one is moved to the top, bottom first. */
+export function applyOrder(map: MapLike, layers: LogicalLayer[]): void {
+  for (const id of renderOrder(layers)) if (map.getLayer(id)) map.moveLayer(id)
+}
+
+export function applyVisibility(map: MapLike, layer: LogicalLayer): void {
+  const value = layer.visible ? 'visible' : 'none'
+  for (const id of layer.styleLayerIds) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', value)
+}
+
+export function applyOpacity(map: MapLike, layer: LogicalLayer): void {
+  for (const change of opacityPaint(layer)) {
+    if (map.getLayer(change.styleLayerId)) map.setPaintProperty(change.styleLayerId, change.property, change.value)
+  }
+}
+
+/** Removes every style-layer first, then the source (a source in use cannot be removed). */
+export function removeFromMap(map: MapLike, layer: LogicalLayer): void {
+  for (const id of layer.styleLayerIds) if (map.getLayer(id)) map.removeLayer(id)
+  if (map.getSource(layer.sourceId)) map.removeSource(layer.sourceId)
+}
+
+export function zoomToLayer(map: MapLike, layer: LogicalLayer): void {
+  const [west, south, east, north] = layer.bounds
+  if (west === east && south === north) {
+    map.flyTo({ center: [west, south], zoom: SINGLE_POINT_ZOOM })
+    return
+  }
+  map.fitBounds(
+    [
+      [west, south],
+      [east, north],
+    ],
+    { padding: 40, maxZoom: layer.maxZoom ?? DEFAULT_VECTOR_ZOOM },
+  )
+}

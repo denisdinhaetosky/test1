@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { ref } from 'vue'
+import { provide, ref } from 'vue'
 import MapUploadPanel from '../components/MapUploadPanel.vue'
+import { layersKey } from '../composables/layersKey'
+import { useLayers } from '../composables/useLayers'
 import { useMapLibre } from '../composables/useMapLibre'
 
 const mapContainer = ref<HTMLElement | null>(null)
-const { basemapError } = useMapLibre(mapContainer)
+const { map, ready, basemapError } = useMapLibre(mapContainer)
+provide(layersKey, useLayers(map, ready))
 </script>
 
 <template>

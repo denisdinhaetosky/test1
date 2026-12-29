@@ -1,0 +1,144 @@
+/** Pure builders of MapLibre sources and style-layers for rasters and vectors (CR-04). */
+import type { LayerSpecification, SourceSpecification } from 'maplibre-gl'
+import type { RasterMetadata, VectorMetadata } from './api'
+import { layerIdOf, sourceIdOf, type LogicalLayer } from './layerStack'
+
+export interface LayerDefinition {
+  layer: LogicalLayer
+  source: SourceSpecification
+  styleLayers: LayerSpecification[]
+}
+
+export interface PaintChange {
+  styleLayerId: string
+  property: string
+  value: number
+}
+
+export const VECTOR_FILL_RATIO = 0.25
+export const DEFAULT_VECTOR_ZOOM = 16
+export const SINGLE_POINT_ZOOM = 14
+
+/**
+ * MapLibre loads tiles in a web worker, where a relative URL may resolve wrongly, so URLs are absolute.
+ * Plain concatenation on purpose: `new URL()` would turn {z} into %7Bz%7D and MapLibre could not fill it in.
+ */
+export function absoluteUrl(path: string, origin: string = window.location.origin): string {
+  return path.startsWith('/') ? origin + path : path
+}
+
+export function rasterDefinition(meta: RasterMetadata, origin?: string): LayerDefinition {
+  const map = meta.map
+  if (!meta.mapDisplayable || !map) throw new Error(`Raster ${meta.id} cannot be shown on the map.`)
+  const id = layerIdOf('raster', meta.id)
+  const sourceId = sourceIdOf('raster', meta.id)
+  const styleLayerId = `${id}-raster`
+  return {
+    layer: {
+      id,
+      datasetId: meta.id,
+      kind: 'raster',
+      name: meta.filename,
+      sourceId,
+      styleLayerIds: [styleLayerId],
+      visible: true,
+      opacity: 1,
+      bounds: map.bounds,
+      maxZoom: map.maxZoom,
+    },
+    source: {
+      type: 'raster',
+      tiles: [absoluteUrl(map.tileUrlTemplate, origin)],
+      scheme: 'xyz',
+      tileSize: map.tileSize,
+      bounds: map.bounds,
+      minzoom: map.minZoom,
+      maxzoom: map.maxZoom,
+    },
+    styleLayers: [
+      {
+        id: styleLayerId,
+        type: 'raster',
+        source: sourceId,
+        paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 },
+      },
+    ],
+  }
+}
+
+const POLYGON_FILTER = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true, false]
+const LINE_FILTER = ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false]
+const POINT_FILTER = ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false]
+
+export function vectorDefinition(meta: VectorMetadata, color: string, origin?: string): LayerDefinition {
+  const id = layerIdOf('vector', meta.id)
+  const sourceId = sourceIdOf('vector', meta.id)
+  const ids = { fill: `${id}-fill`, outline: `${id}-outline`, line: `${id}-line`, circle: `${id}-circle` }
+  // Bottom to top. All four are always created; a filter that matches nothing draws nothing.
+  const styleLayers = [
+    {
+      id: ids.fill,
+      type: 'fill',
+      source: sourceId,
+      filter: POLYGON_FILTER,
+      paint: { 'fill-color': color, 'fill-opacity': VECTOR_FILL_RATIO },
+    },
+    {
+      id: ids.outline,
+      type: 'line',
+      source: sourceId,
+      filter: POLYGON_FILTER,
+      paint: { 'line-color': color, 'line-width': 1.5, 'line-opacity': 1 },
+    },
+    {
+      id: ids.line,
+      type: 'line',
+      source: sourceId,
+      filter: LINE_FILTER,
+      paint: { 'line-color': color, 'line-width': 2, 'line-opacity': 1 },
+    },
+    {
+      id: ids.circle,
+      type: 'circle',
+      source: sourceId,
+      filter: POINT_FILTER,
+      paint: {
+        'circle-color': color,
+        'circle-radius': 5,
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 1,
+        'circle-opacity': 1,
+        'circle-stroke-opacity': 1,
+      },
+    },
+  ] as LayerSpecification[]
+  return {
+    layer: {
+      id,
+      datasetId: meta.id,
+      kind: 'vector',
+      name: meta.filename,
+      sourceId,
+      styleLayerIds: styleLayers.map((l) => l.id),
+      visible: true,
+      opacity: 1,
+      bounds: meta.bounds,
+      color,
+    },
+    source: { type: 'geojson', data: absoluteUrl(meta.dataUrl, origin) },
+    styleLayers,
+  }
+}
+
+/** The paint properties that carry the opacity of a layer, with the value for `layer.opacity`. */
+export function opacityPaint(layer: Pick<LogicalLayer, 'id' | 'kind' | 'opacity'>): PaintChange[] {
+  const o = layer.opacity
+  if (layer.kind === 'raster') return [{ styleLayerId: `${layer.id}-raster`, property: 'raster-opacity', value: o }]
+  return [
+    { styleLayerId: `${layer.id}-fill`, property: 'fill-opacity', value: VECTOR_FILL_RATIO * o },
+    { styleLayerId: `${layer.id}-outline`, property: 'line-opacity', value: o },
+    { styleLayerId: `${layer.id}-line`, property: 'line-opacity', value: o },
+    { styleLayerId: `${layer.id}-circle`, property: 'circle-opacity', value: o },
+    { styleLayerId: `${layer.id}-circle`, property: 'circle-stroke-opacity', value: o },
+  ]
+}

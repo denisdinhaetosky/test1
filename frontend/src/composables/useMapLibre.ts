@@ -3,8 +3,13 @@ import { Map as MapLibreMap, NavigationControl, ScaleControl, setWorkerUrl } fro
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
 import { BASEMAP_LOAD_TIMEOUT_MS, BASEMAP_STYLE_URL } from '../lib/config'
+import { isOverlaySourceId } from '../lib/layerStack'
 
 setWorkerUrl(workerUrl)
+
+function isOverlaySource(sourceId: string | undefined): boolean {
+  return sourceId !== undefined && isOverlaySourceId(sourceId)
+}
 
 /**
  * Creates the map in `container` once it is mounted and removes it on unmount.
@@ -37,11 +42,16 @@ export function useMapLibre(container: Ref<HTMLElement | null>) {
     instance.on('load', () => {
       clearTimeout(loadTimer)
       ready.value = true
+      basemapError.value = false
     })
     instance.on('error', (event) => {
-      // Errors of overlay sources (added by later tasks) must not raise the basemap banner.
+      // Errors of overlay sources (src-*, see layerStack) belong to their layer, not to the basemap banner.
       const sourceId = (event as unknown as { sourceId?: string }).sourceId
-      if (sourceId === undefined || sourceId === 'openmaptiles') basemapError.value = true
+      if (!isOverlaySource(sourceId)) basemapError.value = true
+    })
+    // A basemap source that loads after an error (slow network, transient failure) clears the banner.
+    instance.on('sourcedata', (event) => {
+      if (event.sourceDataType === 'content' && event.isSourceLoaded && !isOverlaySource(event.sourceId)) basemapError.value = false
     })
     // If the style itself cannot be fetched, 'load' never fires.
     loadTimer = setTimeout(() => {

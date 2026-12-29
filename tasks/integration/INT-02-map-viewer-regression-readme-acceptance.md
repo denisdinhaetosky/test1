@@ -92,6 +92,8 @@ Bối cảnh: các task trước kiểm tra từng phần. Task này chạy toà
 - **Quyết định còn mở (BE-06):** tính bù hiện lưu vĩnh viễn `REPROJECTION_FAILED` kể cả khi lỗi chỉ là tạm thời (file bị khóa, hết file handle). Có thể chỉ lưu khi file thiếu hoặc hỏng, còn lỗi khác thì không ghi và thử lại lần sau.
 - **Chưa có test:** (a) dọn thư mục khi upload vector lỗi sau khi đã tạo thư mục (đã thêm `test_failed_save_leaves_no_dataset`); (b) render tile ở zoom thấp qua `.ovr` do backend tạo (palette, NoData); (c) render tile cho raster toàn cầu bị cắt bounds; (d) test lỗi tạo overview kiểm tra thêm sha256 file gốc không đổi.
 - **Ghi chú nhỏ:** raster dùng kinh độ 0–360 (ví dụ 190–200°) nhận mã `CROSSES_ANTIMERIDIAN` dù không cắt kinh tuyến 180°; chỉ mã lý do gây hiểu nhầm.
+- **README (từ FE-10):** `map.maxZoom` được lưu lúc upload hoặc tính bù, nên đổi `MAP_MAX_ZOOM` chỉ có hiệu lực với raster upload sau đó; muốn áp dụng cho raster cũ thì xóa field `map` trong `metadata.json` để tính bù lại.
+- **Chưa kiểm (từ FE-10):** banner basemap tắt khi style/tile basemap tải được lại sau lỗi (logic đã viết, chưa giả lập bằng Chrome).
 
 ## Kết quả test
 

@@ -13,7 +13,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 13 | [x] | [FE-07](FE-07-fallback-gray-notice.md) | Nhãn cảnh báo khi raster chỉ hiển thị band 1 (CR-03) | 20m | FE-02, FE-05, BE-02 |
 | 19 | [x] | [FE-08](FE-08-routes-maplibre-homepage.md) | Tách route legacy, trang chủ MapLibre + OpenFreeMap (CR-04) | 75m | SH-02 |
 | 20 | [x] | [FE-09](FE-09-upload-progress-raster-vector.md) | Upload raster + GeoJSON có thanh tiến độ và Hủy (CR-04) | 90m | FE-08, BE-05, BE-08 |
-| 21 | [ ] | [FE-10](FE-10-layer-state-maplibre-sync.md) | Layer state + đồng bộ MapLibre cho raster và vector (CR-04) | 150m | FE-08, BE-06, BE-07, BE-08 |
+| 21 | [x] | [FE-10](FE-10-layer-state-maplibre-sync.md) | Layer state + đồng bộ MapLibre cho raster và vector (CR-04) | 150m | FE-08, BE-06, BE-07, BE-08 |
 | 22 | [ ] | [FE-11](FE-11-layer-panel-datasets.md) | Panel dataset đã lưu + Layer Manager (CR-04) | 90m | FE-09, FE-10 |
 
 Tổng nhóm: ~725 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405).
@@ -29,7 +29,7 @@ Tổng nhóm: ~725 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405).
 - [x] **FE-07** — Nhãn cảnh báo khi raster chỉ hiển thị band 1 (CR-03)
 - [x] **FE-08** — Tách route legacy, trang chủ MapLibre + OpenFreeMap (CR-04)
 - [x] **FE-09** — Upload raster + GeoJSON có thanh tiến độ và Hủy (CR-04)
-- [ ] **FE-10** — Layer state + đồng bộ MapLibre cho raster và vector (CR-04)
+- [x] **FE-10** — Layer state + đồng bộ MapLibre cho raster và vector (CR-04)
 - [ ] **FE-11** — Panel dataset đã lưu + Layer Manager (CR-04)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.

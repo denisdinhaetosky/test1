@@ -141,3 +141,12 @@ export async function getTileBlob(
 ): Promise<Blob> {
   return (await send(tileUrl(id, x, y, size), { signal })).blob()
 }
+
+export async function listVectors(signal?: AbortSignal): Promise<VectorMetadata[]> {
+  const body = await request<{ items: VectorMetadata[] }>('/api/vectors', { signal })
+  return body.items
+}
+
+export function getVector(id: string, signal?: AbortSignal): Promise<VectorMetadata> {
+  return request<VectorMetadata>(`/api/vectors/${encodeURIComponent(id)}`, { signal })
+}

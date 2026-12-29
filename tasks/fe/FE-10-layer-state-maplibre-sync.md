@@ -106,15 +106,15 @@ Các hàm (trả state mới, không sửa tại chỗ, để dễ test):
 
 ## Acceptance Criteria
 
-- [ ] AC1: Thêm raster có CRS → tile XYZ được request khi pan/zoom; overlay nằm đúng vị trí trên basemap; không request tile ngoài `bounds` hoặc trên `maxzoom` của source (zoom sâu hơn thì MapLibre phóng to tile ở `maxzoom`).
-- [ ] AC2: Thêm GeoJSON hỗn hợp → điểm, đường, polygon (có lỗ) và các kiểu Multi hiển thị đúng vị trí với đúng kiểu style.
-- [ ] AC3: Thêm lại cùng dataset không tạo thêm source hay style-layer.
-- [ ] AC4: Với 2 raster + 1 vector, `moveUp`/`moveDown` đổi đúng thứ tự vẽ giữa các loại; 4 style-layer của vector luôn liền nhau và đúng thứ tự bên trong; basemap luôn ở dưới.
-- [ ] AC5: `setVisible` và `setOpacity` áp cho cả nhóm style-layer; vector giữ tỷ lệ 0,25 cho fill.
-- [ ] AC6: `remove` gỡ mọi style-layer rồi mới gỡ source; không có lỗi console; dataset trên server không bị xóa.
-- [ ] AC7: `zoomTo` đưa map về đúng vùng dữ liệu; vector chỉ có một điểm không gây lỗi.
-- [ ] AC8: Overlay lỗi tải tile/dữ liệu được ghi vào state của layer, không bật banner basemap.
-- [ ] AC9: Vitest bao phủ `layerStack` và `layerStyles`; `layerSync` được test với map giả (ghi lại các lời gọi).
+- [x] AC1: Thêm raster có CRS → tile XYZ được request khi pan/zoom; overlay nằm đúng vị trí trên basemap; không request tile ngoài `bounds` hoặc trên `maxzoom` của source (zoom sâu hơn thì MapLibre phóng to tile ở `maxzoom`).
+- [x] AC2: Thêm GeoJSON hỗn hợp → điểm, đường, polygon (có lỗ) và các kiểu Multi hiển thị đúng vị trí với đúng kiểu style.
+- [x] AC3: Thêm lại cùng dataset không tạo thêm source hay style-layer.
+- [x] AC4: Với 2 raster + 1 vector, `moveUp`/`moveDown` đổi đúng thứ tự vẽ giữa các loại; 4 style-layer của vector luôn liền nhau và đúng thứ tự bên trong; basemap luôn ở dưới.
+- [x] AC5: `setVisible` và `setOpacity` áp cho cả nhóm style-layer; vector giữ tỷ lệ 0,25 cho fill.
+- [x] AC6: `remove` gỡ mọi style-layer rồi mới gỡ source; không có lỗi console; dataset trên server không bị xóa.
+- [x] AC7: `zoomTo` đưa map về đúng vùng dữ liệu; vector chỉ có một điểm không gây lỗi.
+- [x] AC8: Overlay lỗi tải tile/dữ liệu được ghi vào state của layer, không bật banner basemap.
+- [x] AC9: Vitest bao phủ `layerStack` và `layerStyles`; `layerSync` được test với map giả (ghi lại các lời gọi).
 
 ## Test cases
 
@@ -149,4 +149,21 @@ Kiểm tra Manual bằng script `playwright-core` + Chrome trên máy (cài ngo�
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**2026-12-29.**
+
+- `npm run test`: 129 pass (13 file). Mới: `layerStack.spec`, `layerStyles.spec`, `layerSync.spec` (map giả ghi lời gọi), `useLayers.spec` (hàng đợi trước khi map sẵn sàng, lỗi source ghi vào layer). `npm run build` và `vue-tsc -b` sạch (TC-FE10-01..08, 13).
+- Chrome thật (playwright-core + SwiftShader, 22/22 đạt; TC-FE10-09..12). Cách gọi: lấy `useLayers` và `map` qua nội bộ Vue của bản dev, không thêm hook hay nút tạm vào app.
+  - Ba raster mẫu (4326 Singapore, 3857 Hà Nội, UTM Campuchia): mọi tile request nằm trong `bounds`, tâm bản đồ sau `zoomTo` nằm trong vùng dữ liệu; ảnh chụp ở zoom 3 cho thấy cả ba đúng thành phố.
+  - Zoom 22 trên raster có `maxZoom` 14: request tile lớn nhất z = 14.
+  - `vector_mixed.geojson`: `queryRenderedFeatures` có fill 3, outline 3, line 2, circle 2. Hai vector khác màu.
+  - Thứ tự trong `getStyle().layers` = thứ tự panel đảo ngược, nhóm vector liền nhau; mọi layer basemap nằm dưới mọi overlay (55 layer nền, rồi overlay); ẩn, opacity (raster 0,4; vector fill 0,2 và line 0,8), gỡ (mất cả style-layer lẫn source), thêm lại đều đúng; layer ẩn vẫn ẩn sau khi đổi thứ tự.
+  - Layer thêm trước khi map sẵn sàng xuất hiện khi map sẵn sàng.
+  - Chặn request `data.geojson`: lỗi ghi vào layer, banner basemap không bật.
+  - Không có lỗi console ngoài request bị chặn có chủ ý.
+- Chưa kiểm: hành vi khi mạng chậm/đứt giữa lúc tải tile raster (chỉ kiểm lỗi GeoJSON); hiệu năng với nhiều raster lớn cùng lúc (BE-07/INT-02).
+- Phát hiện khi làm: sau lỗi tải, MapLibre vẫn phát `sourcedata` (`sourceDataType: 'visibility'`, `isSourceLoaded: true`). Chỉ xóa lỗi khi `sourceDataType === 'content'`, nếu không lỗi bị xóa ngay.
+
+### Xử lý các mục chuyển từ review
+
+- **Banner basemap:** lỗi chỉ tính là của overlay khi `sourceId` bắt đầu bằng `src-raster-` hoặc `src-vector-`; mọi lỗi khác (kể cả không có `sourceId`) là lỗi basemap, nên không còn id `openmaptiles` ghi cứng. Banner tắt khi `load` chạy hoặc khi một source basemap tải được nội dung. Chưa kiểm bằng Chrome (cần giả lập lỗi style/tile basemap).
+- **maxZoom lệch cấu hình:** không đổi code. Chuyển sang INT-02 để ghi vào README (đổi `MAP_MAX_ZOOM` chỉ có hiệu lực với raster upload sau đó).
