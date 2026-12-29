@@ -149,5 +149,7 @@ const BUTTON = 'rounded border border-gray-400 px-2 py-0.5 text-xs hover:bg-gray
       </ul>
       <p class="mt-1 text-xs text-gray-500">Bản đồ nền luôn ở dưới cùng.</p>
     </template>
+    <!-- The basemap is always below every layer, so its picker closes the Layer section (CR-05). -->
+    <slot />
   </section>
 </template>

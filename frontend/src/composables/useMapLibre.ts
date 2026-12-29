@@ -66,7 +66,8 @@ export function useMapLibre(container: Ref<HTMLElement | null>) {
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      attributionControl: { compact: true },
+      // Always expanded: the attribution must stay readable for every basemap (OSM tile policy).
+      attributionControl: { compact: false },
     })
     instance.touchZoomRotate.disableRotation()
     instance.keyboard.disableRotation()

@@ -185,3 +185,19 @@ export function saveBasemapId(storage: WritableStorage | null, id: string): void
     // Ignored on purpose.
   }
 }
+
+export interface PickerGroups {
+  vector: Basemap[]
+  raster: Basemap[]
+  /** "Không nền": last, outside the groups. */
+  none: Basemap[]
+}
+
+/** The catalog split for the picker: Vector and Raster groups, then "Không nền", each in catalog order. */
+export function groupForPicker(catalog: Basemap[]): PickerGroups {
+  return {
+    vector: catalog.filter((b) => b.kind === 'vector'),
+    raster: catalog.filter((b) => b.kind === 'raster'),
+    none: catalog.filter((b) => b.kind === 'none'),
+  }
+}

@@ -3,6 +3,7 @@ import {
   BASEMAP_STORAGE_KEY,
   buildCatalog,
   defaultBasemapId,
+  groupForPicker,
   loadBasemapId,
   saveBasemapId,
   toStyle,
@@ -169,5 +170,19 @@ describe('remembered choice', () => {
     expect(loadBasemapId(blocked, catalog)).toBe('positron')
     expect(() => saveBasemapId(blocked, 'osm')).not.toThrow()
     expect(() => saveBasemapId(null, 'osm')).not.toThrow()
+  })
+})
+
+describe('groupForPicker', () => {
+  it('splits Vector and Raster, keeps "Không nền" apart and last (TC-FE14-01)', () => {
+    const groups = groupForPicker(buildCatalog(''))
+    expect(groups.vector.map((b) => b.id)).toEqual(['positron', 'liberty', 'bright', 'dark'])
+    expect(groups.raster.map((b) => b.id)).toEqual(['osm'])
+    expect(groups.none.map((b) => b.id)).toEqual(['none'])
+  })
+
+  it('lists "Nền cấu hình" first among the vector entries when configured', () => {
+    const groups = groupForPicker(buildCatalog('https://x/s.json'))
+    expect(groups.vector.map((b) => b.id)).toEqual(['configured', 'positron', 'liberty', 'bright', 'dark'])
   })
 })

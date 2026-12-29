@@ -42,13 +42,13 @@ Bối cảnh: FE-13 đã có `catalog`, `basemapId`, `basemapLoading`, `basemapE
 
 ## Acceptance Criteria
 
-- [ ] AC1: Ô chọn liệt kê đúng danh mục, đúng nhóm và thứ tự; có "Nền cấu hình" khi đặt `VITE_BASEMAP_STYLE_URL`; giá trị ban đầu là nền đang hiện.
-- [ ] AC2: Chọn một nền → bản đồ đổi nền, ô chọn giữ giá trị; khi FE-13 tự chuyển "Không nền", ô chọn hiện "Không nền".
-- [ ] AC3: "Đang tải bản đồ nền…" hiện khi đang tải và tắt khi xong.
-- [ ] AC4: Banner đúng câu theo hai loại lỗi, có tên nền; tắt khi người dùng chọn nền khác.
-- [ ] AC5: Attribution luôn hiện đầy đủ và đổi theo nền (OpenFreeMap/OpenMapTiles/OSM cho vector, "© OpenStreetMap contributors" cho OSM, không có gì cho "Không nền").
-- [ ] AC6: Dùng được bằng bàn phím (Tab tới ô chọn, mũi tên/Enter để đổi); nhãn được đọc đúng; không có control nào bị che ở 1366×768 và 1920×1080.
-- [ ] AC7: Vitest và build pass; Layer panel, upload, dataset list hoạt động như cũ.
+- [x] AC1: Ô chọn liệt kê đúng danh mục, đúng nhóm và thứ tự; có "Nền cấu hình" khi đặt `VITE_BASEMAP_STYLE_URL`; giá trị ban đầu là nền đang hiện.
+- [x] AC2: Chọn một nền → bản đồ đổi nền, ô chọn giữ giá trị; khi FE-13 tự chuyển "Không nền", ô chọn hiện "Không nền".
+- [x] AC3: "Đang tải bản đồ nền…" hiện khi đang tải và tắt khi xong.
+- [x] AC4: Banner đúng câu theo hai loại lỗi, có tên nền; tắt khi người dùng chọn nền khác.
+- [x] AC5: Attribution luôn hiện đầy đủ và đổi theo nền (OpenFreeMap/OpenMapTiles/OSM cho vector, "© OpenStreetMap contributors" cho OSM, không có gì cho "Không nền").
+- [x] AC6: Dùng được bằng bàn phím (Tab tới ô chọn, mũi tên/Enter để đổi); nhãn được đọc đúng; không có control nào bị che ở 1366×768 và 1920×1080.
+- [x] AC7: Vitest và build pass; Layer panel, upload, dataset list hoạt động như cũ.
 
 ## Test cases
 
@@ -72,4 +72,20 @@ Bối cảnh: FE-13 đã có `catalog`, `basemapId`, `basemapLoading`, `basemapE
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+
+**2026-12-29.**
+
+- `npm run test`: 195 pass (20 file); mới: `basemapMessages.spec` (hai câu banner, `null` → rỗng), `basemaps.spec` (`groupForPicker`, có/không `configured`). `npm run build` (gồm `vue-tsc -b`) sạch (TC-FE14-01, 02, 10).
+- Chrome thật (playwright-core + SwiftShader), backend Docker cổng 18000 (container riêng), Vite cổng 15173, 2 raster + 1 vector trên map, **34/34 kiểm tra đạt** (TC-FE14-03..09):
+  - Ô chọn nhãn "Bản đồ nền", mặc định Positron; nhóm Vector (Positron, Liberty, Bright, Dark), Raster (OpenStreetMap), "Không nền" cuối, ngoài nhóm. Nằm cuối mục Layer, trên danh sách dataset, hiện cả khi chưa có layer.
+  - Đổi lần lượt Liberty → OSM → Không nền → Dark → Bright → Positron: ô chọn giữ giá trị; 6 style-layer overlay giữ nguyên thứ tự; mọi layer của nền nằm dưới overlay; camera (tâm, zoom) không đổi; không banner. OSM dùng source `basemap-raster`; "Không nền" chỉ có layer `basemap-background`.
+  - Ẩn layer vector và opacity 50% của một raster giữ nguyên sau khi đổi nền (so sánh `layout`/`paint` trước và sau).
+  - Attribution: OpenFreeMap / OpenMapTiles / OpenStreetMap cho vector, "© OpenStreetMap contributors" cho OSM, ẩn cho "Không nền"; luôn không thu gọn (không có `maplibregl-compact`).
+  - Làm chậm style Liberty 2,5 s: dòng "Đang tải bản đồ nền…" hiện rồi tắt.
+  - Chặn `tiles.openfreemap.org`, chọn Bright: tự chuyển "Không nền", ô chọn hiện "Không nền", banner `Không tải được bản đồ nền "Bright". Đang hiển thị không nền.`, 5 style-layer overlay còn nguyên, `localStorage` vẫn giữ `bright` (không ghi lựa chọn tự động). Chọn OSM thì banner tắt.
+  - Chặn `tile.openstreetmap.org`, chọn OSM: banner `…"OpenStreetMap". Kiểm tra kết nối mạng.`, ô chọn vẫn OSM, không tự chuyển nền.
+  - Bàn phím: `ArrowUp` trên ô chọn đổi nền (Dark → Bright); `getByLabel('Bản đồ nền')` tìm đúng 1 control; viền focus thấy rõ.
+  - 1366 × 768 và 1920 × 1080: attribution không che thước tỉ lệ, không che nút điều hướng; ảnh chụp đã xem.
+  - Không có lỗi console ngoài request bị chặn có chủ ý.
+- Lưu ý khi viết script: khi không có attribution, MapLibre chỉ thêm class `maplibregl-attrib-empty` (ẩn bằng CSS) và để nguyên chữ cũ trong DOM; đọc `textContent` sẽ thấy chữ của nền trước. Không phải lỗi app (người dùng không thấy gì).
+- Chưa kiểm: trình đọc màn hình thật; Chrome có giao diện (headed); HiDPI.
