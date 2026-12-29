@@ -14,7 +14,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 19 | [x] | [FE-08](FE-08-routes-maplibre-homepage.md) | Tách route legacy, trang chủ MapLibre + OpenFreeMap (CR-04) | 75m | SH-02 |
 | 20 | [x] | [FE-09](FE-09-upload-progress-raster-vector.md) | Upload raster + GeoJSON có thanh tiến độ và Hủy (CR-04) | 90m | FE-08, BE-05, BE-08 |
 | 21 | [x] | [FE-10](FE-10-layer-state-maplibre-sync.md) | Layer state + đồng bộ MapLibre cho raster và vector (CR-04) | 150m | FE-08, BE-06, BE-07, BE-08 |
-| 22 | [ ] | [FE-11](FE-11-layer-panel-datasets.md) | Panel dataset đã lưu + Layer Manager (CR-04) | 90m | FE-09, FE-10 |
+| 22 | [x] | [FE-11](FE-11-layer-panel-datasets.md) | Panel dataset đã lưu + Layer Manager (CR-04) | 90m | FE-09, FE-10 |
 
 Tổng nhóm: ~725 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405).
 
@@ -30,7 +30,7 @@ Tổng nhóm: ~725 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405).
 - [x] **FE-08** — Tách route legacy, trang chủ MapLibre + OpenFreeMap (CR-04)
 - [x] **FE-09** — Upload raster + GeoJSON có thanh tiến độ và Hủy (CR-04)
 - [x] **FE-10** — Layer state + đồng bộ MapLibre cho raster và vector (CR-04)
-- [ ] **FE-11** — Panel dataset đã lưu + Layer Manager (CR-04)
+- [x] **FE-11** — Panel dataset đã lưu + Layer Manager (CR-04)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -44,3 +44,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-28 — FE-06 xong: Chrome thật điều khiển bằng script 8/8 mục đạt; pytest 112, Vitest 67 (xem FE-06).
 - 2026-12-28 — CR-03 / FE-07 xong: nhãn cảnh báo cho raster `fallback-gray`; Vitest 71, build pass, kiểm tra bằng Chrome headless (xem FE-07).
 - 2026-12-28 — CR-04 (Map Viewer): thêm FE-08..FE-11. Xem [tasks/README.md §7.3](../README.md#73-cr-04--map-viewer).
+- 2026-12-29 — FE-11 xong: panel dataset đã lưu + Layer Manager; Vitest 161, build sạch, Chrome thật 46/47 (mục còn lại là lỗi đếm của script, đã kiểm lại). Không có link từ Map Viewer sang legacy theo từng dataset (xem FE-11). Chi tiết trong [FE-11](FE-11-layer-panel-datasets.md).

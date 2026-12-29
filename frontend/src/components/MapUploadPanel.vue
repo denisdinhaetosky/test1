@@ -15,7 +15,9 @@ export type UploadedDataset =
   | { kind: 'raster'; metadata: RasterMetadata }
   | { kind: 'vector'; metadata: VectorMetadata }
 
-const emit = defineEmits<{ uploaded: [dataset: UploadedDataset] }>()
+// `started`: a file was picked, so the result of the previous upload is out of date. `canceled`: the user canceled while
+// the server was working, so the dataset may still appear.
+const emit = defineEmits<{ uploaded: [dataset: UploadedDataset]; canceled: []; started: [] }>()
 
 type State = 'idle' | 'uploading' | 'processing' | 'success' | 'error' | 'canceled'
 
@@ -57,6 +59,7 @@ async function onChange(event: Event) {
   if (!file || busy.value) return
 
   filename.value = file.name
+  emit('started')
   const problem = checkFileBeforeUpload(file)
   if (problem) {
     // Refused here, before any data is sent.
@@ -85,10 +88,11 @@ async function onChange(event: Event) {
     if (e instanceof DOMException && e.name === 'AbortError') {
       // Canceled while the server was working: it may still finish and keep the dataset.
       state.value = 'canceled'
-      message.value =
-        progress.value.phase === 'processing'
-          ? 'Đã hủy. Nếu máy chủ đã nhận đủ file, dataset vẫn có thể xuất hiện trong danh sách.'
-          : 'Đã hủy tải lên.'
+      const processing = progress.value.phase === 'processing'
+      message.value = processing
+        ? 'Đã hủy. Nếu máy chủ đã nhận đủ file, dataset vẫn có thể xuất hiện trong danh sách.'
+        : 'Đã hủy tải lên.'
+      if (processing) emit('canceled')
     } else {
       fail(e instanceof ApiError ? uploadErrorMessage(e.code) : UPLOAD_FAILED_MESSAGE)
     }

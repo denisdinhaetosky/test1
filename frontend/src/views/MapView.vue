@@ -1,14 +1,45 @@
 <script setup lang="ts">
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { provide, ref } from 'vue'
-import MapUploadPanel from '../components/MapUploadPanel.vue'
+import DatasetList from '../components/DatasetList.vue'
+import LayerPanel from '../components/LayerPanel.vue'
+import MapUploadPanel, { type UploadedDataset } from '../components/MapUploadPanel.vue'
 import { layersKey } from '../composables/layersKey'
 import { useLayers } from '../composables/useLayers'
 import { useMapLibre } from '../composables/useMapLibre'
+import { layerIdOf } from '../lib/layerStack'
+import { UPLOADED_AND_ADDED_MESSAGE, uploadedNotDisplayableMessage } from '../lib/mapReasonMessages'
 
 const mapContainer = ref<HTMLElement | null>(null)
 const { map, ready, basemapError } = useMapLibre(mapContainer)
-provide(layersKey, useLayers(map, ready))
+const layersApi = useLayers(map, ready)
+provide(layersKey, layersApi)
+
+const datasets = ref<InstanceType<typeof DatasetList> | null>(null)
+const uploadNotice = ref('')
+
+/** A new dataset goes onto the map and the view moves to it; a raster the map cannot show is only reported. */
+function onUploaded(dataset: UploadedDataset): void {
+  void datasets.value?.refresh()
+  if (dataset.kind === 'vector') {
+    layersApi.addVector(dataset.metadata)
+    layersApi.zoomTo(layerIdOf('vector', dataset.metadata.id))
+    uploadNotice.value = UPLOADED_AND_ADDED_MESSAGE
+    return
+  }
+  const meta = dataset.metadata
+  if (layersApi.addRaster(meta) === 'not-displayable') {
+    uploadNotice.value = uploadedNotDisplayableMessage(meta.mapReason?.code)
+    return
+  }
+  layersApi.zoomTo(layerIdOf('raster', meta.id))
+  uploadNotice.value = UPLOADED_AND_ADDED_MESSAGE
+}
+
+function onUploadCanceled(): void {
+  uploadNotice.value = ''
+  void datasets.value?.refresh()
+}
 </script>
 
 <template>
@@ -19,16 +50,11 @@ provide(layersKey, useLayers(map, ready))
 
       <section class="mt-4" aria-labelledby="panel-upload">
         <h2 id="panel-upload" class="text-sm font-semibold text-gray-700">Upload</h2>
-        <MapUploadPanel />
+        <MapUploadPanel @started="uploadNotice = ''" @uploaded="onUploaded" @canceled="onUploadCanceled" />
+        <p v-if="uploadNotice" role="status" class="mt-2 text-sm text-gray-700">{{ uploadNotice }}</p>
       </section>
-      <section class="mt-4" aria-labelledby="panel-datasets">
-        <h2 id="panel-datasets" class="text-sm font-semibold text-gray-700">Dataset đã lưu</h2>
-        <p class="text-sm text-gray-500">Sẽ có ở bước tiếp theo.</p>
-      </section>
-      <section class="mt-4" aria-labelledby="panel-layers">
-        <h2 id="panel-layers" class="text-sm font-semibold text-gray-700">Layer</h2>
-        <p class="text-sm text-gray-500">Chưa có layer.</p>
-      </section>
+      <DatasetList ref="datasets" />
+      <LayerPanel />
     </aside>
 
     <main class="relative flex-1">
