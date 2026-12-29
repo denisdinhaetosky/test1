@@ -22,7 +22,7 @@ Bối cảnh: mỗi component hiện tự viết class nút (ví dụ hằng `BU
    - `frontend/src/lib/rovingFocus.ts`: chỉ số kế tiếp cho ←/→/↑/↓/Home/End, bỏ qua mục disabled, quay vòng (dùng cho Tabs và Menu).
    - `frontend/src/lib/toasts.ts`: hàng đợi toast (thêm, cập nhật theo id, đóng, tự tắt sau 5 s cho `info`/`success`, tạm dừng/tiếp tục đếm, giới hạn số toast hiện cùng lúc là 4: bỏ toast tự tắt cũ nhất trước). Thời gian qua tham số để test với fake timers.
 3. Composable `frontend/src/composables/useToasts.ts` (provide/inject từ `MapView`, giống `layersKey`).
-4. Icon: import từng icon từ `lucide-vue-next`, `aria-hidden="true"` trên icon trang trí.
+4. Icon: import từng icon từ `@lucide/vue`, `aria-hidden="true"` trên icon trang trí.
 5. Vitest cho `rovingFocus.ts` và `toasts.ts`.
 6. Cập nhật `frontend/CLAUDE.md`: tên và props chính của từng component, biến thể, cách dùng `useToasts`; bỏ các ghi chú "có từ FE-16".
 

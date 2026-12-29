@@ -81,7 +81,7 @@ Danh sách color ramp ở mục 4.3 là **đề xuất**, được duyệt cùng
 | `viridis` | Viridis | Tuần tự | Mặc định của mode Color ramp; đọc được với người mù màu | matplotlib (CC0) |
 | `inferno` | Inferno | Tuần tự | Nhiệt độ, cường độ | matplotlib (CC0) |
 | `terrain` | Terrain | Tuần tự | DEM, độ cao | matplotlib (license matplotlib) |
-| `spectral` | Spectral | Phân kỳ | Dữ liệu có điểm giữa | ColorBrewer (Apache 2.0) |
+| `spectral` | Spectral | Phân kỳ | Dữ liệu có điểm giữa. Chiều: min = đỏ, max = xanh dương (thứ tự ColorBrewer/QGIS, chốt 29/12/2026) | ColorBrewer (Apache 2.0) |
 | `rdylgn` | RdYlGn | Phân kỳ | NDVI, chỉ số thực vật | ColorBrewer (Apache 2.0) |
 
 - Mỗi ramp khai báo bằng các điểm màu (stop) trong một module backend duy nhất. Backend nội suy thành bảng 256 màu. Frontend lấy danh sách và stop qua API để vẽ dải xem trước, không chép lại giá trị.

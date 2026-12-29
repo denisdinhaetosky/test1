@@ -42,7 +42,7 @@ Tài liệu này bổ sung [`map-viewer-upgrade-spec.md`](map-viewer-upgrade-spe
 | 3 | Branding | Không. Tên "Map Viewer" |
 | 4 | Theme | Sáng/tối đổi qua lại; mặc định **tối** cho lần mở đầu; ghi nhớ trong `localStorage`. Không theo cài đặt hệ điều hành |
 | 5 | Theme và basemap | Độc lập. Logic basemap mặc định của CR-05 không đổi |
-| 6 | Dependency | Được thêm `lucide-vue-next` (icon) và `@fontsource-variable/inter` (font, tự host trong bundle) |
+| 6 | Dependency | Được thêm `@lucide/vue` (icon; thay `lucide-vue-next` vì gói này đã deprecated, quyết định 29/12/2026) và `@fontsource-variable/inter` (font, tự host trong bundle) |
 | 7 | Ngôn ngữ | Tiếng Việt, giữ thuật ngữ GIS tiếng Anh (Layer, Dataset, Basemap, Upload, Zoom, Opacity), dùng thống nhất |
 | 8 | Ảnh xem trước basemap | Ảnh tĩnh chụp một lần, commit vào repo (webp nhỏ). "Nền cấu hình" và "Không nền" dùng icon |
 | 9 | Duyệt mockup | Có. HTML mockup được người dùng duyệt trước khi bắt đầu FE-16 |
@@ -78,13 +78,13 @@ Thay thế: quyết định §17.8 #8 của CR-05 (`<select>` gốc cuối mục
 - Panel: cách mép 12 px, rộng 360 px, cao tối đa bằng viewport trừ lề. **Chỉ phần nội dung tab cuộn**; header, tabs, footer cố định. Không có thanh cuộn lồng nhau.
 - Thu gọn: panel ẩn, còn nút nổi "Mở panel" ở góc trái trên (focus chuyển sang nút này). Mở lại thì focus về nút thu gọn. Trạng thái thu gọn không ghi nhớ (mỗi lần mở trang panel mở).
 - Góc phải trên: nút Basemap, dưới đó là nút zoom của MapLibre. Góc phải dưới: thước tỉ lệ và attribution (không thu gọn, như CR-05).
-- Toast: giữa phía dưới vùng map, trên attribution, rộng tối đa 420 px, xếp chồng (mới nhất ở dưới cùng).
+- Toast: giữa phía dưới vùng map **bên phải panel** (viewport khi panel thu gọn), trên attribution, rộng tối đa 420 px, xếp chồng (mới nhất ở dưới cùng).
 - Banner lỗi basemap: căn giữa vùng map **bên phải panel** khi panel mở, không che panel hay nút Basemap.
 
 ### 4.2. Màn hình 768–1023 px
 
 - Panel rộng 320 px, đè lên map (map vẫn toàn màn hình phía sau). Mặc định mở, thu gọn được như desktop.
-- Toast và banner căn giữa viewport, không che header của panel.
+- Toast và banner căn giữa vùng map bên phải panel như 4.1 (mockup SH-03 cho thấy căn giữa viewport làm toast 420 px đè lên thân panel); không che panel hay nút Basemap. Banner rộng tối đa 340 px ở khung này.
 
 ### 4.3. Dưới 768 px
 
@@ -99,23 +99,24 @@ Không tối ưu. Yêu cầu tối thiểu: mọi control vẫn dùng được (
 - `.mv-root` là phần tử gốc của `MapView`. Đặt thêm `color-scheme: dark | light` để thanh cuộn và control gốc khớp theme.
 - Font: import `@fontsource-variable/inter` trong `MapView` (chunk lazy của route `/`), `font-family` chỉ đặt trên `.mv-root`. Bộ ký tự `latin` + `latin-ext` + `vietnamese`.
 
-### 5.2. Màu theo vai trò (giá trị khởi điểm)
+### 5.2. Màu theo vai trò
 
-Giá trị dưới đây là điểm xuất phát; mockup (SH-03) chốt giá trị cuối, FE-15 kiểm tra tương phản và cập nhật bảng này nếu đổi.
+Giá trị chốt ở SH-03 (29/12/2026, mockup đã duyệt), đã đo tương phản trên nền map trắng, đen và xám với cả `surface` lẫn `surface-raised`: chữ ≥ 4.5:1, viền control và focus ring ≥ 3:1. FE-15 kiểm tra lại nếu đổi `surface`.
 
 | Token | Dùng cho | Dark | Light |
 |---|---|---|---|
 | `surface` | Nền panel, popover, toast | `rgb(15 23 42 / 0.92)` (slate-900) | `rgb(255 255 255 / 0.94)` |
-| `surface-raised` | Dòng hover, ô nhập, tab đang chọn | `#1e293b` (slate-800) | `#f1f5f9` (slate-100) |
+| `surface-raised` | Dòng hover, ô nhập, tab đang chọn (lớp phủ trong suốt lên `surface`, vì màu đặc gần trùng `surface` khi map nền sáng) | `rgb(255 255 255 / 0.07)` | `rgb(15 23 42 / 0.06)` |
+| `surface-raised-strong` | Hover trên nền đã raised, ô được chọn | `rgb(255 255 255 / 0.12)` | `rgb(15 23 42 / 0.11)` |
 | `border` | Viền panel, phân cách | `#334155` (slate-700) | `#e2e8f0` (slate-200) |
-| `border-strong` | Viền control (slider track, ô chọn) | `#64748b` (slate-500) | `#94a3b8` (slate-400) |
+| `border-strong` | Viền control (slider track, ô chọn) | `#8696ad` | `#64748b` (slate-500) |
 | `text` | Chữ chính | `#e2e8f0` (slate-200) | `#0f172a` (slate-900) |
 | `text-muted` | Chữ phụ, ghi chú | `#94a3b8` (slate-400) | `#475569` (slate-600) |
-| `accent` | Focus ring, tab chọn, trạng thái chọn | `#22d3ee` (cyan-400) | `#0e7490` (cyan-700) |
+| `accent` | Focus ring, tab chọn, trạng thái chọn | `#22d3ee` (cyan-400) | `#155e75` (cyan-800) |
 | `accent-solid` / `on-accent` | Nút primary | `#06b6d4` / `#020617` | `#0e7490` / `#ffffff` |
-| `danger` | Lỗi | `#f87171` (red-400) | `#b91c1c` (red-700) |
-| `warning` | Cảnh báo (raster không lên map được) | `#fbbf24` (amber-400) | `#b45309` (amber-700) |
-| `success` | Thành công | `#34d399` (emerald-400) | `#047857` (emerald-700) |
+| `danger` | Lỗi | `#fca5a5` (red-300) | `#b91c1c` (red-700) |
+| `warning` | Cảnh báo (raster không lên map được) | `#fbbf24` (amber-400) | `#92400e` (amber-800) |
+| `success` | Thành công | `#34d399` (emerald-400) | `#065f46` (emerald-800) |
 
 Yêu cầu tương phản (WCAG 2.2 AA), đo trên nền `surface` đã trộn với nền map sáng nhất và tối nhất có thể gặp:
 - Chữ thường ≥ 4.5:1; chữ ≥ 18.66 px đậm hoặc ≥ 24 px ≥ 3:1.
@@ -137,7 +138,7 @@ Yêu cầu tương phản (WCAG 2.2 AA), đo trên nền `surface` đã trộn v
 
 ## 6. Bộ component dùng chung
 
-Thư mục `frontend/src/components/ui/`, tiền tố `Ui`. Không dùng thư viện UI. Icon import từng cái từ `lucide-vue-next` (tree-shake). Logic có thể tách ra (điều hướng phím, hàng đợi toast) đặt trong `frontend/src/lib/` để test bằng Vitest.
+Thư mục `frontend/src/components/ui/`, tiền tố `Ui`. Không dùng thư viện UI. Icon import từng cái từ `@lucide/vue` (tree-shake). Logic có thể tách ra (điều hướng phím, hàng đợi toast) đặt trong `frontend/src/lib/` để test bằng Vitest.
 
 | Component | Biến thể / trạng thái | Yêu cầu truy cập |
 |---|---|---|

@@ -310,7 +310,7 @@ Tổng: ~3425 phút ≈ 57,1 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 1. Phương án B: map-first, panel nổi (tab Layer/Dataset), nút Basemap nổi, toast.
 2. Không branding; tên "Map Viewer".
 3. Theme sáng/tối, mặc định tối, ghi nhớ; độc lập với basemap.
-4. Thêm `lucide-vue-next` và `@fontsource-variable/inter`.
+4. Thêm `@lucide/vue` (thay `lucide-vue-next` đã deprecated) và `@fontsource-variable/inter`.
 5. Tiếng Việt, giữ thuật ngữ GIS tiếng Anh.
 6. Ảnh xem trước basemap chụp tĩnh, commit vào repo.
 7. Duyệt HTML mockup trước khi code component (sau SH-03).
