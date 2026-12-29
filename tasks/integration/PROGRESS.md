@@ -6,11 +6,13 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 |---|---|---|---|---|---|
 | 11 | [x] | [INT-01](INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | 45m | SH-01, BE-01..04, FE-01..05 |
 | 23 | [x] | [INT-02](INT-02-map-viewer-regression-readme-acceptance.md) | Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04) | 120m | SH-02, BE-05..08, FE-08..11 |
+| 27 | [ ] | [INT-03](INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | 120m | FE-12..14 |
 
 ## Checklist
 
 - [x] **INT-01** — Serve build, Docker demo, README, nghiệm thu
 - [x] **INT-02** — Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04)
+- [ ] **INT-03** — Kịch bản đổi basemap, README, nghiệm thu lại (CR-05)
 
 ## Nghiệm thu cuối (§10 của spec)
 
@@ -51,6 +53,37 @@ Chạy trên bản demo Docker trong INT-02. Đánh dấu khi đạt:
 - [x] 15. Dev/build; direct navigation và refresh đúng route trên demo; README đủ.
 - [x] 16. Test tự động tối thiểu cho metadata/CRS/bounds, tile matrix, reprojection, tile biên trong suốt, cache hit, vector, regression pixel tile.
 
+## Nghiệm thu đổi basemap (§17.7 của spec CR-05)
+
+Chạy trên bản demo Docker trong INT-03. Đánh dấu khi đạt:
+
+- [ ] 1. Ô chọn đúng danh mục §17.1 (có "Nền cấu hình" khi đặt `VITE_BASEMAP_STYLE_URL`); nền mặc định đúng.
+- [ ] 2. Đổi vector ↔ raster ↔ không nền: overlay giữ thứ tự, ẩn/hiện, opacity; basemap dưới cùng; camera giữ nguyên.
+- [ ] 3. Attribution đúng theo nền, luôn hiện đầy đủ.
+- [ ] 4. Lựa chọn được nhớ sau khi tải lại; id lạ hoặc `localStorage` bị chặn → nền mặc định.
+- [ ] 5. Lỗi style → tự chuyển "Không nền", overlay vẫn hiện, banner nêu tên, không ghi lựa chọn tự động; lỗi tile → chỉ banner.
+- [ ] 6. Kịch bản K1–K10 (§17.6) đạt; K11 đúng như mô tả.
+- [ ] 7. Basemap raster không request tile vượt `maxzoom`.
+- [ ] 8. Ô chọn có nhãn, dùng được bằng bàn phím; trạng thái tải và banner có `role`.
+- [ ] 9. Backend, API, storage không đổi; MVP §10 và Map Viewer §13 vẫn đạt.
+- [ ] 10. Test tự động cho danh mục, bộ điều khiển đổi nền, thêm lại overlay.
+
+### Kết quả kịch bản K1–K11 (điền trong INT-03)
+
+| # | Kịch bản | Kết quả (được / không được / không làm) | Bằng chứng |
+|---|---|---|---|
+| K1 | Đổi nền liên tục | | |
+| K2 | Đổi nền khi đang upload | | |
+| K3 | Upload xong lúc style đang đổi | | |
+| K4 | Sửa layer trong lúc đổi nền | | |
+| K5 | Style lỗi (lúc đổi, lúc mở trang) | | |
+| K6 | Lỗi tile | | |
+| K7 | Camera khi đổi nền | | |
+| K8 | OSM zoom 20–22 | | |
+| K9 | Tải lại, id lạ, `localStorage` bị chặn | | |
+| K10 | Chuyển trang legacy khi đang đổi | | |
+| K11 | Hai tab | | |
+
 ## Ghi chú
 
 _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đây._
@@ -77,3 +110,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
   - §13: vị trí overlay của EPSG:3857, hai raster UTM và EPSG:4326 khớp `map.project()` trong ±6 px (lệch thực tế không quá 2 px); màu tile bản đồ = màu thumbnail; tile zoom 0–8 của raster EPSG:3857 đều dưới 3 giây (kiểm lại bản sửa INT-02); giới hạn upload qua env nhỏ cho 413 đúng mã; dữ liệu, metadata, thumbnail và cache còn nguyên sau restart.
   - Ghi chú: popover preview của gallery legacy nằm sát bên phải tile đang hover nên che các tile bên phải trên thumbnail nhỏ; chuột đi chéo vào popover thì preview giữ tile cũ. Đây là thiết kế đã chốt ở FE-03 (không phải lỗi mới), chưa sửa.
   - Chưa kiểm tra: HiDPI, trình đọc màn hình thật, Chrome có cửa sổ.
+- 2026-12-29 — CR-05 (đổi basemap): thêm INT-03, checklist §17.7 và bảng kết quả K1–K11. Xem [tasks/README.md §7.4](../README.md#74-cr-05--đổi-basemap).

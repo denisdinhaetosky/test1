@@ -109,6 +109,7 @@ Giao diện legacy giữ upload TIFF/GeoTIFF, thumbnail, hover delay, preview v�
 - Basemap luôn nằm dưới các overlay; không tham gia Move Up/Down.
 - Giữ attribution của OpenFreeMap/OSM, xử lý lỗi mạng/basemap; không proxy/cache basemap tại FastAPI.
 - Style URL cấu hình được; mặc định Positron. Kiểm tra style endpoint hiện hành khi tích hợp.
+- CR-05: người dùng đổi được basemap (vector, raster, không nền) trên giao diện; xem §17.
 - Khởi tạo map sau khi DOM sẵn sàng, thao tác source/layer sau khi style load; giải phóng MapLibre instance và event listeners khi unmount.
 
 Không yêu cầu thiết kế UI chính xác tới từng pixel. Ưu tiên dễ sử dụng, ít thao tác, không làm lại toàn bộ ứng dụng chỉ để đổi giao diện.
@@ -405,7 +406,7 @@ Các quyết định dưới đây bổ sung hoặc thay thế mặc định ở
 
 | # | Chủ đề | Quyết định | Mục liên quan |
 | --- | --- | --- | --- |
-| 1 | Basemap | Dùng OpenFreeMap công khai, không tự host, không proxy. Demo không dùng dữ liệu nhạy cảm. Style URL cấu hình bằng biến build-time `VITE_BASEMAP_STYLE_URL` | §2, §5.2 |
+| 1 | Basemap | Dùng OpenFreeMap công khai, không tự host, không proxy. Demo không dùng dữ liệu nhạy cảm. Style URL cấu hình bằng biến build-time `VITE_BASEMAP_STYLE_URL`. CR-05 (29/12/2026) thêm bộ chọn basemap trên giao diện, biến này thành mục "Nền cấu hình" (§17) | §2, §5.2, §17 |
 | 2 | Giới hạn upload raster | `MAX_UPLOAD_BYTES` mặc định 5 GB (5 × 1024³ byte), thay mức 750 MB của CR-02. Bỏ giới hạn 50 000 px mỗi chiều: `MAX_RASTER_DIMENSION` mặc định `0` = không giới hạn, vẫn bật lại được qua env | §11 |
 | 3 | Tiến độ upload | Thanh tiến độ hai giai đoạn: % byte đã gửi (XHR `upload.onprogress`), sau đó trạng thái "Đang xử lý…" không có %. Có nút Hủy. Không thêm background job hay API mới | §5.2 |
 | 4 | Legacy | Chỉ giữ lại, không làm thêm. Chấp nhận legacy chậm khi map đang tải tile. Vẫn chạy test có sẵn để phát hiện hỏng code dùng chung | §1.6, §13 |
@@ -424,3 +425,109 @@ Các quyết định dưới đây bổ sung hoặc thay thế mặc định ở
 | 17 | Mặc định UI | Khung nhìn ban đầu toàn thế giới (zoom khoảng 1,5). Panel bên trái gồm upload, dataset đã lưu và layer. Upload thành công → tự thêm lên map và fit bounds. Raster không hiển thị được → nút "Thêm" bị tắt kèm lý do. Vector dùng bảng 6 màu xoay vòng | §5.2, §14 |
 | 18 | Kiểm thử | Logic layer tách thành module thuần để test bằng Vitest. Phần MapLibre kiểm bằng script `playwright-core` với Chrome trên máy, cài ngoài repo (không thêm E2E vào repo) | §13 |
 | 19 | Dependency | `rio-tiler~=9.6.1` (dry-run tương thích với các pin hiện tại), `maplibre-gl` 6.x | §7.2 |
+
+## 17. CR-05 — Đổi basemap (29/12/2026)
+
+Yêu cầu bị sót trong sprint 2: người dùng chọn được bản đồ nền trên giao diện, gồm cả basemap vector (style MapLibre) và raster (tile XYZ). Chỉ sửa frontend; backend, API contract và storage không đổi. Task: FE-12, FE-13, FE-14, INT-03 (xem `tasks/README.md` §7.4).
+
+### 17.1. Danh mục basemap
+
+Danh mục cố định trong code (`frontend/src/lib/basemaps.ts`). Ngày 29/12/2026 mọi URL dưới đây đều trả HTTP 200.
+
+| id | Tên hiển thị | Loại | Nguồn |
+| --- | --- | --- | --- |
+| `configured` | Nền cấu hình | vector | `VITE_BASEMAP_STYLE_URL`; chỉ có khi biến này được đặt, và khi đó là nền mặc định |
+| `positron` | Positron (sáng) | vector | `https://tiles.openfreemap.org/styles/positron`; mặc định khi không đặt biến |
+| `liberty` | Liberty | vector | `https://tiles.openfreemap.org/styles/liberty` |
+| `bright` | Bright | vector | `https://tiles.openfreemap.org/styles/bright` |
+| `dark` | Dark (tối) | vector | `https://tiles.openfreemap.org/styles/dark` |
+| `osm` | OpenStreetMap | raster | `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, 256 px, `maxzoom` 19, attribution "© OpenStreetMap contributors" (link tới `https://www.openstreetmap.org/copyright`) |
+| `none` | Không nền | none | Style chỉ có một layer `background` màu xám nhạt `#f3f4f6`, không request ra ngoài |
+
+Không đưa vào: Esri World Imagery và EOX Sentinel-2 cloudless (dùng thương mại cần license trả phí). OSM Standard chỉ dùng cho demo: chính sách tile của OSM cho phép xem tương tác từ trình duyệt nhưng cấm prefetch/offline, không có SLA và có thể chặn không báo trước. Mọi basemap công khai đều thấy vùng đang xem và IP người dùng; triển khai cho khách hàng thì dùng nguồn tự host (qua `VITE_BASEMAP_STYLE_URL`).
+
+### 17.2. Trường của một mục basemap
+
+| Trường | Áp dụng | Mặc định | Quy tắc |
+| --- | --- | --- | --- |
+| `id` | tất cả | — | Duy nhất trong danh mục |
+| `name` | tất cả | — | Tên hiển thị tiếng Việt |
+| `kind` | tất cả | — | `vector` \| `raster` \| `none` |
+| `styleUrl` | vector | — | URL `http`/`https`; mục có sẵn trong code dùng `https` |
+| `tiles` | raster | — | Mảng URL `https`, mỗi URL có `{z}`, `{x}`, `{y}` hoặc `{quadkey}`. MapLibre không hỗ trợ `{s}`: subdomain liệt kê thành nhiều URL |
+| `tileSize` | raster | 256 | 256 hoặc 512 |
+| `scheme` | raster | `xyz` | `xyz` hoặc `tms` |
+| `minzoom` / `maxzoom` | raster | 0 / 19 | Số nguyên, 0 ≤ `minzoom` ≤ `maxzoom` ≤ 22. Zoom sâu hơn `maxzoom` thì MapLibre phóng tile có sẵn, không request thêm |
+| `attribution` | raster | — | Bắt buộc, không rỗng |
+| `bounds` | raster | không có | `[west, south, east, north]` WGS84, tuỳ chọn |
+
+Basemap raster được dựng thành style JSON trong code: một source `basemap-raster` và một layer cùng tên. ID của source/layer basemap không được bắt đầu bằng `src-` (tiền tố dành cho overlay, xem `isOverlaySourceId`).
+
+### 17.3. Cơ chế đổi nền
+
+- Đổi nền bằng `map.setStyle(style, { diff: false })`. Khi có sự kiện `style.load`, app thêm lại mọi overlay từ state layer (source, style-layer, ẩn/hiện, opacity, thứ tự). Overlay luôn nằm trên toàn bộ basemap như §16 #15.
+- Không dùng `transformStyle`: với MapLibre 6.23.1, khi style trước chưa tải xong thì lần đổi sau chờ `style.load` của style đó (`src/ui/map.ts`, `_updateStyle`), nên một style lỗi làm treo mọi lần đổi sau.
+- `ready` của map chuyển `false` khi bắt đầu đổi nền và `true` khi có `style.load`. Thao tác layer trong lúc đó chỉ đổi state, được áp khi style mới tải xong. Thao tác camera (`zoomTo`) không cần style nên chạy ngay.
+- Chỉ nền được chọn sau cùng có hiệu lực: style cũ bị MapLibre gỡ ngay khi gọi `setStyle` mới, sự kiện của style đã gỡ không tới map.
+- Camera (tâm, zoom) giữ nguyên: MapLibre chỉ áp `center`/`zoom` của style khi camera chưa từng bị đổi, mà map được khởi tạo với `center`/`zoom` riêng.
+- Đổi nền không khoá upload, không khoá bộ chọn, không prefetch tile của nền chưa chọn.
+
+### 17.4. Lỗi, trạng thái và ghi nhớ
+
+- **Nền vector không tải được style** (lỗi không có `sourceId` trong lúc style chưa tải xong, hoặc quá `BASEMAP_LOAD_TIMEOUT_MS` = 15 s): tự chuyển sang `none` để overlay vẫn hiện. Banner: Không tải được bản đồ nền "{tên}". Đang hiển thị không nền. Bộ chọn hiện "Không nền". Lựa chọn tự động này **không** ghi vào `localStorage`, nên lần tải trang sau thử lại nền người dùng đã chọn. Áp dụng cả khi mở trang.
+- **Nền tải được style nhưng lỗi tile** (raster hoặc vector): giữ nền, chỉ hiện banner theo cơ chế hiện có (`basemapStatus`), banner ghi tên nền. Không tự chuyển nền.
+- Không tự quay về nền trước đó.
+- Mỗi lần người dùng đổi nền: xoá banner cũ, reset trạng thái lỗi và bộ hẹn giờ của basemap.
+- Trong lúc style đang tải: dòng trạng thái "Đang tải bản đồ nền…".
+- Lựa chọn của người dùng lưu trong `localStorage`, key `mapViewer.basemap`. Id không có trong danh mục, hoặc `localStorage` không dùng được → dùng nền mặc định, không báo lỗi. Hai tab không đồng bộ với nhau.
+- Attribution luôn hiện đầy đủ (`attributionControl: { compact: false }`) và đổi theo nền.
+
+### 17.5. Giao diện
+
+- Ô chọn `<select>` gốc có nhãn "Bản đồ nền", đặt cuối mục Layer trong sidebar (basemap luôn ở dưới cùng). Hai nhóm `<optgroup>` "Vector" và "Raster", mục "Không nền" nằm cuối, ngoài nhóm.
+- Đổi lựa chọn là đổi nền ngay, kể cả khi dùng phím mũi tên.
+- Trạng thái tải dùng `role="status"`; banner lỗi giữ `role="alert"` như hiện tại.
+- Bảng màu vector giữ nguyên (§16 #17). Nếu khó nhìn trên nền Dark hay OSM thì ghi vào README là giới hạn đã biết.
+
+### 17.6. Kịch bản phải kiểm tra
+
+| # | Kịch bản | Kết quả mong đợi |
+| --- | --- | --- |
+| K1 | Đổi nền liên tục (bấm nhanh, giữ phím mũi tên trên ô chọn) | Chỉ nền chọn sau cùng hiển thị; overlay đủ, đúng thứ tự; không lỗi console; banner không kẹt |
+| K2 | Đổi nền khi upload đang gửi và khi đang xử lý | Upload không bị ảnh hưởng; dataset mới được thêm lên map |
+| K3 | Upload xong đúng lúc style đang đổi | Layer mới xuất hiện khi style tải xong; map vẫn zoom tới dataset mới |
+| K4 | Ẩn/hiện, opacity, Lên/Xuống, gỡ layer trong lúc đổi nền | State cuối được áp đúng; layer đã gỡ không quay lại |
+| K5 | Nền vector có style lỗi (lúc đổi và lúc mở trang) | Tự chuyển "Không nền", overlay hiện, banner nêu tên nền; tải lại trang thì thử lại nền đã chọn |
+| K6 | Nền lỗi tile (chặn host tile) | Banner nêu tên nền; không tự chuyển nền; overlay không bị ảnh hưởng |
+| K7 | Đổi nền khi đang pan hoặc `flyTo` | Camera không nhảy về tâm hay zoom của style |
+| K8 | Nền OSM ở zoom 20–22 | Không có request tile z > 19; nền vẫn hiển thị (phóng tile) |
+| K9 | Tải lại trang; id đã lưu không còn; `localStorage` bị chặn | Nền đã chọn được khôi phục; hai trường hợp sau dùng nền mặc định, không lỗi |
+| K10 | Chuyển sang trang legacy trong lúc đổi nền, rồi quay lại | Không lỗi console, không còn timer/listener của map cũ |
+| K11 | Hai tab chọn hai nền khác nhau | Tab ghi sau thắng khi tải lại; chấp nhận, không đồng bộ |
+
+### 17.7. Tiêu chí nghiệm thu CR-05
+
+- [ ] 1. Ô chọn liệt kê đúng danh mục §17.1 (có "Nền cấu hình" khi đặt `VITE_BASEMAP_STYLE_URL`); nền mặc định đúng.
+- [ ] 2. Đổi qua lại vector ↔ raster ↔ không nền: nền đổi; overlay giữ thứ tự, ẩn/hiện, opacity; basemap dưới cùng; camera giữ nguyên.
+- [ ] 3. Attribution đúng theo nền, luôn hiện đầy đủ.
+- [ ] 4. Lựa chọn được nhớ sau khi tải lại trang; id không hợp lệ hoặc `localStorage` bị chặn → nền mặc định.
+- [ ] 5. Lỗi style → tự chuyển "Không nền", overlay vẫn hiện, banner nêu tên, không ghi lựa chọn tự động; lỗi tile → chỉ banner.
+- [ ] 6. Kịch bản K1–K10 (§17.6) đạt; K11 đúng như mô tả.
+- [ ] 7. Basemap raster không request tile vượt `maxzoom`.
+- [ ] 8. Ô chọn có nhãn, dùng được bằng bàn phím; trạng thái tải và banner được trình đọc màn hình đọc (`role`).
+- [ ] 9. Backend, API và storage không đổi; nghiệm thu lại MVP §10 và Map Viewer §13 vẫn đạt.
+- [ ] 10. Test tự động cho danh mục (kiểm tra hợp lệ, dựng style, đọc/ghi lựa chọn), bộ điều khiển đổi nền và việc thêm lại overlay.
+
+### 17.8. Quyết định đã chốt (29/12/2026)
+
+| # | Chủ đề | Quyết định |
+| --- | --- | --- |
+| 1 | Cơ chế | `setStyle(…, { diff: false })` + thêm lại overlay từ state khi `style.load` (phương án B); không dùng `transformStyle` |
+| 2 | Cấu hình danh mục | Cố định trong code; `VITE_BASEMAP_STYLE_URL` thành mục "Nền cấu hình" và là mặc định nếu được đặt. Không có endpoint cấu hình |
+| 3 | Nguồn | OpenFreeMap Positron/Liberty/Bright/Dark, OSM Standard (chỉ demo), "Không nền". Bỏ Esri và EOX |
+| 4 | Ghi nhớ | `localStorage`; lựa chọn tự động khi lỗi không được ghi |
+| 5 | Lỗi style | Tự chuyển "Không nền", cả lúc mở trang; không tự quay về nền trước |
+| 6 | Attribution | Luôn hiện đầy đủ (`compact: false`), theo chính sách tile của OSM |
+| 7 | Màu vector | Giữ bảng 6 màu; khó nhìn trên nền tối thì ghi vào giới hạn đã biết |
+| 8 | Giao diện | `<select>` gốc cuối mục Layer, nhóm Vector/Raster, "Không nền" cuối |
+| 9 | Không làm | Người dùng tự nhập URL nền, opacity của basemap, nhãn nằm trên overlay, đổi màu vector theo nền, đồng bộ giữa tab, khoá upload/bộ chọn khi đổi nền, prefetch |

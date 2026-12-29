@@ -3,6 +3,7 @@
 Nguồn yêu cầu:
 - MVP (SH-01..INT-01, CR-01..CR-03): [`../specs/raster-viewer-spec.md`](../specs/raster-viewer-spec.md). Ngân sách ban đầu **~7 giờ**.
 - Map Viewer (CR-04, SH-02..INT-02): [`../specs/map-viewer-upgrade-spec.md`](../specs/map-viewer-upgrade-spec.md), quyết định đã chốt ở §16 của spec. Ước lượng **~17 giờ** (xem §7.3).
+- Đổi basemap (CR-05, FE-12..FE-14, INT-03): spec Map Viewer §17. Ước lượng **~6,75 giờ** (xem §7.4).
 
 ## 1. Cấu trúc
 
@@ -45,8 +46,12 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 21 | [FE-10](fe/FE-10-layer-state-maplibre-sync.md) | Layer state + đồng bộ MapLibre cho raster và vector (CR-04) | fe | 150m | FE-08, BE-06, BE-07, BE-08 |
 | 22 | [FE-11](fe/FE-11-layer-panel-datasets.md) | Panel dataset đã lưu + Layer Manager (CR-04) | fe | 90m | FE-09, FE-10 |
 | 23 | [INT-02](integration/INT-02-map-viewer-regression-readme-acceptance.md) | Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04) | integration | 120m | tất cả task CR-04 |
+| 24 | [FE-12](fe/FE-12-basemap-catalog.md) | Danh mục basemap, dựng style, ghi nhớ lựa chọn (CR-05) | fe | 60m | FE-08 |
+| 25 | [FE-13](fe/FE-13-basemap-switch-mechanism.md) | Cơ chế đổi basemap, giữ overlay, xử lý lỗi (CR-05) | fe | 150m | FE-10, FE-12 |
+| 26 | [FE-14](fe/FE-14-basemap-picker-ui.md) | Ô chọn basemap, trạng thái tải, banner, attribution (CR-05) | fe | 75m | FE-11, FE-13 |
+| 27 | [INT-03](integration/INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | integration | 120m | FE-12..FE-14 |
 
-Tổng: ~1595 phút ≈ 26,6 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng). Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng: ~2000 phút ≈ 33,3 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ). Backend làm trước để frontend dùng API thật, không cần mock. Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -63,6 +68,7 @@ Tổng: ~1595 phút ≈ 26,6 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | Cache path | `storage/{id}/cache/tiles/v{renderVersion}/{x}_{y}/{size}.png`. Spec §6.1 dùng `cache/tiles/{x}_{y}/{size}.png`; thêm thư mục `v{renderVersion}` như §6.1 yêu cầu khi có cấu hình render. Chi tiết ở mục 3.1. Tile bản đồ (CR-04): `storage/{id}/cache/map-tiles/r{render.version}-m{MAP_RENDER_VERSION}/{z}/{x}/{y}.png`, tách khỏi cache legacy |
 | Test UI | Checklist thủ công. Không thêm Playwright/E2E vào repo. Được phép chạy script `playwright-core` + Chrome trên máy, cài trong thư mục tạm ngoài repo và xóa sau khi xong (đã duyệt 2026-12-28). CR-04: logic layer tách module thuần để test bằng Vitest |
 | Map Viewer (CR-04) | Toàn bộ quyết định ở [spec Map Viewer §16](../specs/map-viewer-upgrade-spec.md#16-quyết-định-đã-chốt-28122026); tóm tắt ở mục 7.3 |
+| Đổi basemap (CR-05) | Quyết định ở [spec Map Viewer §17.8](../specs/map-viewer-upgrade-spec.md#178-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.4 |
 
 ### 3.1. Render version trong cache
 
@@ -130,12 +136,28 @@ Tổng: ~1595 phút ≈ 26,6 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | 15 | Dev/build, deep link và refresh trên demo, README | FE-08, INT-02 | TC-FE08-02, TC-INT02-17 |
 | 16 | Test tự động: metadata/CRS/bounds, tile matrix, reprojection, tile biên trong suốt, cache hit, vector, regression pixel tile | BE-05..BE-08, FE-08..FE-11, INT-02 | Các TC `Auto`, TC-INT02-18 |
 
+### 5.2. Truy vết tiêu chí nghiệm thu đổi basemap (§17.7 của spec, CR-05)
+
+| # | Tiêu chí §17.7 | Task | Test case |
+|---|---|---|---|
+| 1 | Ô chọn đúng danh mục, có "Nền cấu hình" khi đặt env, mặc định đúng | FE-12, FE-14, INT-03 | TC-FE12-01, TC-FE12-02, TC-FE14-01, TC-FE14-03, TC-INT03-03 |
+| 2 | Đổi nền giữ overlay (thứ tự, ẩn/hiện, opacity), basemap dưới cùng, camera giữ | FE-13, INT-03 | TC-FE13-10, TC-FE13-15, TC-INT03-02 (K7) |
+| 3 | Attribution đúng theo nền, luôn hiện đầy đủ | FE-14 | TC-FE14-07 |
+| 4 | Ghi nhớ lựa chọn; id lạ hoặc `localStorage` bị chặn → mặc định | FE-12, FE-13, INT-03 | TC-FE12-07, TC-FE13-13, TC-INT03-02 (K9) |
+| 5 | Lỗi style → "Không nền", không ghi lựa chọn tự động; lỗi tile → chỉ banner | FE-13, FE-14, INT-03 | TC-FE13-03..07, TC-FE14-05, TC-FE14-06, TC-INT03-02 (K5, K6) |
+| 6 | Kịch bản K1–K11 | FE-13, INT-03 | TC-FE13-01, TC-FE13-11, TC-FE13-12, TC-INT03-02 |
+| 7 | Basemap raster không request tile vượt `maxzoom` | FE-12, INT-03 | TC-FE12-05, TC-INT03-02 (K8) |
+| 8 | Nhãn, bàn phím, `role` | FE-14 | TC-FE14-08, TC-FE14-09 |
+| 9 | Backend/API/storage không đổi; §10 và §13 vẫn đạt | INT-03 | TC-INT03-01, TC-INT03-04 |
+| 10 | Test tự động cho danh mục, bộ điều khiển đổi nền, thêm lại overlay | FE-12, FE-13, FE-14 | Các TC `Auto` |
+
 ## 6. Chiến lược test
 
 - **Backend:** pytest + `fastapi.testclient`. Dùng TIFF tổng hợp sinh bằng rasterio trong `conftest.py` (BE-01), không commit file TIFF nhị phân.
 - **Frontend:** Vitest cho logic thuần (`tileMath`). UI kiểm tra thủ công trên trình duyệt theo checklist trong từng task.
 - **Nghiệm thu cuối:** INT-01 chạy lại toàn bộ §10 trên bản build demo trong Docker.
 - **CR-04 (Map Viewer):** backend dùng fixture GeoTIFF có CRS sinh bằng rasterio (EPSG:4326, EPSG:3857, UTM và các ca lỗi), tính chỉ số tile bằng `morecantile` trong test. Frontend tách logic layer, style, tiến độ upload thành module thuần để test bằng Vitest; `layerSync` test với map giả. Phần MapLibre (vị trí overlay, thứ tự vẽ) kiểm bằng script `playwright-core` + Chrome trên máy, cần WebGL (cờ SwiftShader khi headless). INT-02 chạy lại toàn bộ §13 trên bản demo.
+- **CR-05 (đổi basemap):** danh mục và bộ điều khiển đổi nền là module thuần, test bằng Vitest với fake timers và storage giả; việc thêm lại overlay test với map giả trong `useLayers.spec.ts`. INT-03 chạy kịch bản K1–K11 (đổi liên tục, đổi khi upload, lỗi style/tile…) bằng script `playwright-core`, chặn và làm chậm mạng qua CDP, rồi nghiệm thu lại §10 và §13.
 
 ## 7. Change requests
 
@@ -145,6 +167,7 @@ Tổng: ~1595 phút ≈ 26,6 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | CR-02 | 2026-12-28 | Giới hạn upload 750 MB (ghi chú trên UI, chặn ngay ở trình duyệt); nút View dạng button; click tile/ảnh preview để mở | FE-06 | Xong (FE-06) |
 | CR-03 | 2026-12-28 | Nhãn cảnh báo "Chỉ hiển thị band 1 / N band" cho raster `fallback-gray` | FE-07 | Xong (FE-07) |
 | CR-04 | 2026-12-28 | Map Viewer: trang chủ MapLibre + OpenFreeMap, tile XYZ bằng rio-tiler, GeoJSON, Layer Manager; legacy chuyển sang `/raster-viewer`; upload 5 GB có thanh tiến độ | SH-02, BE-05..BE-08, FE-08..FE-11, INT-02 | Xong (SH-02, BE-05..BE-08, FE-08 xong 2026-12-28; FE-09..FE-11, INT-02 xong 2026-12-29), đã nghiệm thu ở INT-02 |
+| CR-05 | 2026-12-29 | Đổi basemap trên giao diện: 4 nền vector OpenFreeMap, OSM raster, "Không nền", "Nền cấu hình" từ env; giữ overlay khi đổi; tự chuyển "Không nền" khi style lỗi; ghi nhớ lựa chọn | FE-12..FE-14, INT-03 | Chưa làm |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 
@@ -204,3 +227,24 @@ Tổng: ~1595 phút ≈ 26,6 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 - Tài liệu: `docs/api-contract.md` (SH-02), `README.md` (INT-02).
 
 **Thứ tự:** SH-02 → BE-05 → BE-06 → BE-07 → BE-08 → FE-08 → FE-09 → FE-10 → FE-11 → INT-02. Ước lượng ~1005 phút (≈ 16,8 giờ), dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng.
+
+### 7.4. CR-05 — Đổi basemap
+
+**Yêu cầu:** [spec Map Viewer §17](../specs/map-viewer-upgrade-spec.md#17-cr-05--đổi-basemap-29122026). Yêu cầu bị sót trong sprint 2: người dùng chọn được bản đồ nền, gồm cả basemap vector và raster. Chỉ sửa frontend.
+
+**Quyết định đã chốt (2026-12-29):** đầy đủ ở spec §17.8. Tóm tắt:
+1. Đổi nền bằng `setStyle(…, { diff: false })`, thêm lại overlay từ state khi `style.load`. Không dùng `transformStyle` vì MapLibre 6.23.1 chờ style trước tải xong, nên style lỗi làm treo các lần đổi sau.
+2. Danh mục cố định trong code: OpenFreeMap Positron (mặc định), Liberty, Bright, Dark; OSM Standard (chỉ demo); "Không nền". `VITE_BASEMAP_STYLE_URL` thành mục "Nền cấu hình" và là mặc định nếu được đặt. Bỏ Esri và EOX (license thương mại).
+3. Trường của mục raster: `tiles`, `tileSize` (256), `scheme` (`xyz`), `minzoom`/`maxzoom` (0/19), `attribution` (bắt buộc), `bounds` (tuỳ chọn).
+4. Ghi nhớ lựa chọn trong `localStorage`; lựa chọn tự động khi lỗi không được ghi.
+5. Style lỗi (cả lúc mở trang) → tự chuyển "Không nền" để overlay vẫn hiện; lỗi tile → chỉ banner; không tự quay về nền trước.
+6. Attribution luôn hiện đầy đủ (`compact: false`). Bảng màu vector giữ nguyên.
+7. `<select>` gốc cuối mục Layer, nhóm Vector/Raster, "Không nền" cuối. Không khoá upload hay ô chọn khi đổi nền.
+8. INT-03 kiểm tra kịch bản K1–K11 (spec §17.6) và ghi kết quả được / không được / không làm.
+
+**Ảnh hưởng:**
+- Frontend: module mới `basemaps.ts`, `basemapSwitcher.ts`, `basemapMessages.ts`, component `BasemapPicker.vue`; sửa `config.ts`, `useMapLibre.ts`, `useLayers.ts`, `basemapStatus.ts`, `MapView.vue`.
+- Backend, API contract, storage: không đổi.
+- Tài liệu: spec §5.2, §16 #1, §17; `README.md` (INT-03).
+
+**Thứ tự:** FE-12 → FE-13 → FE-14 → INT-03. Ước lượng ~405 phút (≈ 6,75 giờ).
