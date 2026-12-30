@@ -1,7 +1,7 @@
 import type { DrawMode } from './drawRegions'
 
-/** Tools that Esc leaves (FE-26). The feature picker is left by its own control (FE-27). */
-const TOOLS: DrawMode[] = ['rectangle', 'polygon', 'edit']
+/** Tools that Esc leaves: the three drawing tools (FE-26) and picking a feature on the map (FE-27). */
+const TOOLS: DrawMode[] = ['rectangle', 'polygon', 'edit', 'pickFeature']
 
 export interface EscapeContext {
   key: string
@@ -21,4 +21,5 @@ export const TOOL_BUTTON_ID: Partial<Record<DrawMode, string>> = {
   rectangle: 'mv-draw-rectangle',
   polygon: 'mv-draw-polygon',
   edit: 'mv-draw-edit',
+  pickFeature: 'mv-pick-feature',
 }

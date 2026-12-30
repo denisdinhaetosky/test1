@@ -23,6 +23,12 @@ export const REGION_BASEMAP_BACKGROUNDS = ['#f2f3f0', '#f8f4f0', '#f2efe9', '#f3
 /** Layers terra-draw's MapLibre adapter adds (prefix `td`); they must stay above every overlay. */
 export const DRAW_LAYER_IDS = ['td-polygon', 'td-polygon-outline', 'td-linestring', 'td-point', 'td-point-marker']
 
+/** Layers of the polygon picked from a vector layer (FE-27): fill and outline of the selected feature, outline of the hovered one. */
+export const PICK_LAYER_IDS = { fill: 'pick-fill', outline: 'pick-outline', hover: 'pick-hover' } as const
+
+/** Everything that stays above the overlays, bottom to top: the picked feature, then the drawn regions. */
+export const TOP_LAYER_IDS = [PICK_LAYER_IDS.fill, PICK_LAYER_IDS.outline, PICK_LAYER_IDS.hover, ...DRAW_LAYER_IDS]
+
 const shape = {
   fillColor: REGION_COLOR,
   fillOpacity: REGION_FILL_OPACITY,

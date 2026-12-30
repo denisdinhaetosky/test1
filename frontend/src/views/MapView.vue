@@ -8,14 +8,17 @@ import DatasetList from '../components/DatasetList.vue'
 import DrawToolbar from '../components/DrawToolbar.vue'
 import LayerPanel from '../components/LayerPanel.vue'
 import MapUploadPanel from '../components/MapUploadPanel.vue'
+import VectorFeaturePicker from '../components/VectorFeaturePicker.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiPanel from '../components/ui/UiPanel.vue'
 import UiTabs from '../components/ui/UiTabs.vue'
 import UiToastRegion from '../components/ui/UiToastRegion.vue'
 import { drawKey } from '../composables/drawKey'
+import { pickKey } from '../composables/pickKey'
 import { layersKey } from '../composables/layersKey'
 import { toastsKey } from '../composables/toastsKey'
 import { useDraw } from '../composables/useDraw'
+import { usePickFeature } from '../composables/usePickFeature'
 import { useLayers } from '../composables/useLayers'
 import { useMapLibre } from '../composables/useMapLibre'
 import { useTheme } from '../composables/useTheme'
@@ -41,6 +44,8 @@ const draw = useDraw(map, ready, {
   onDraftDiscarded: () => toasts.show({ kind: 'info', title: DRAFT_DISCARDED_MESSAGE }),
 })
 provide(drawKey, draw)
+// After useLayers and useDraw: the picked feature is drawn above the overlays and below the drawn regions.
+provide(pickKey, usePickFeature(map, ready, layersApi, draw))
 
 const datasets = ref<InstanceType<typeof DatasetList> | null>(null)
 const uploadPanel = ref<InstanceType<typeof MapUploadPanel> | null>(null)
@@ -181,6 +186,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
           <!-- FE-28 replaces this with the analysis form; for now the tab only carries the drawing toolbar. -->
           <div class="px-3 pt-2 pb-3">
             <p class="text-sm text-muted">Chọn công cụ ở bên phải bản đồ để vẽ vùng.</p>
+            <!-- FE-27: the form of the feature source; FE-28 moves it into the analysis form. -->
+            <div class="mt-3 border-t border-border pt-3"><VectorFeaturePicker /></div>
           </div>
         </template>
       </UiTabs>

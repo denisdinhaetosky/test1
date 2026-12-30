@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, getRaster, listRasters, tileUrl, uploadRaster } from './api'
+import { ApiError, getRaster, getVectorFeatures, listRasters, tileUrl, uploadRaster } from './api'
 
 function mockFetch(body: BodyInit | null, status: number) {
   const fn = vi.fn().mockResolvedValue(new Response(body, { status }))
@@ -52,5 +52,16 @@ describe('api client', () => {
 
   it('builds the tile URL', () => {
     expect(tileUrl('abc', 4, 2, 128)).toBe('/api/rasters/abc/tiles/4/2.png?size=128')
+  })
+
+  it('getVectorFeatures asks for polygons only and returns the items', async () => {
+    const fn = mockFetch(JSON.stringify({ items: [{ fid: 0, label: 'A', geometryType: 'Polygon' }] }), 200)
+    await expect(getVectorFeatures('v 1')).resolves.toEqual([{ fid: 0, label: 'A', geometryType: 'Polygon' }])
+    expect(fn.mock.calls[0][0]).toBe('/api/vectors/v%201/features?geometry=polygon')
+  })
+
+  it('getVectorFeatures maps VECTOR_NOT_FOUND to an ApiError', async () => {
+    mockFetch(JSON.stringify({ detail: 'Vector not found.', code: 'VECTOR_NOT_FOUND' }), 404)
+    await expect(getVectorFeatures('x')).rejects.toMatchObject({ status: 404, code: 'VECTOR_NOT_FOUND' })
   })
 })

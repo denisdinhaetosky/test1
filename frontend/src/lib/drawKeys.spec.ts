@@ -6,12 +6,11 @@ const base = { key: 'Escape', defaultPrevented: false, insideOverlay: false, mod
 
 describe('shouldLeaveToolOnEscape', () => {
   it('leaves each drawing tool on Esc (TC-FE26-05)', () => {
-    for (const mode of ['rectangle', 'polygon', 'edit'] as const) expect(shouldLeaveToolOnEscape({ ...base, mode })).toBe(true)
+    for (const mode of ['rectangle', 'polygon', 'edit', 'pickFeature'] as const) expect(shouldLeaveToolOnEscape({ ...base, mode })).toBe(true)
   })
 
-  it('does nothing when no tool is on, or for the feature picker', () => {
+  it('does nothing when no tool is on', () => {
     expect(shouldLeaveToolOnEscape({ ...base, mode: 'idle' })).toBe(false)
-    expect(shouldLeaveToolOnEscape({ ...base, mode: 'pickFeature' })).toBe(false)
   })
 
   it('ignores other keys, a key already handled, and a key that closes a popover or menu', () => {
@@ -21,6 +20,6 @@ describe('shouldLeaveToolOnEscape', () => {
   })
 
   it('has a button id for each tool', () => {
-    expect(Object.keys(TOOL_BUTTON_ID).sort()).toEqual(['edit', 'polygon', 'rectangle'])
+    expect(Object.keys(TOOL_BUTTON_ID).sort()).toEqual(['edit', 'pickFeature', 'polygon', 'rectangle'])
   })
 })

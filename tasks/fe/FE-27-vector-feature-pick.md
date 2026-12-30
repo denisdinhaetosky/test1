@@ -27,11 +27,11 @@ As an analyst with field boundaries already uploaded, I want to pick one polygon
 
 ## Acceptance Criteria
 
-- [ ] AC1: Click polygon → đúng `fid` (so với `GET /features`), kể cả MultiPolygon, polygon có lỗ, dataset có `id` gốc trùng/chuỗi.
-- [ ] AC2: Chọn qua danh sách và qua ô `fid` cho cùng kết quả.
-- [ ] AC3: Feature đang chọn tô nổi, giữ khi đổi basemap, nằm trên overlay.
-- [ ] AC4: Chỉ layer đang hiện có polygon được liệt kê; trạng thái trống có câu hướng dẫn.
-- [ ] AC5: Vitest và build pass; bàn phím dùng được.
+- [x] AC1: Click polygon → đúng `fid` (so với `GET /features`), kể cả MultiPolygon, polygon có lỗ, dataset có `id` gốc trùng/chuỗi.
+- [x] AC2: Chọn qua danh sách và qua ô `fid` cho cùng kết quả.
+- [x] AC3: Feature đang chọn tô nổi, giữ khi đổi basemap, nằm trên overlay.
+- [x] AC4: Chỉ layer đang hiện có polygon được liệt kê; trạng thái trống có câu hướng dẫn.
+- [x] AC5: Vitest và build pass; bàn phím dùng được.
 
 ## Test cases
 

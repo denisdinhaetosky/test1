@@ -187,3 +187,15 @@ export async function listVectors(signal?: AbortSignal): Promise<VectorMetadata[
 export function getVector(id: string, signal?: AbortSignal): Promise<VectorMetadata> {
   return request<VectorMetadata>(`/api/vectors/${encodeURIComponent(id)}`, { signal })
 }
+
+/** A Polygon or MultiPolygon feature of a vector dataset (BE-11), identified by its permanent `fid`. */
+export interface VectorFeatureItem {
+  fid: number
+  label: string | null
+  geometryType: 'Polygon' | 'MultiPolygon'
+}
+
+export async function getVectorFeatures(id: string, signal?: AbortSignal): Promise<VectorFeatureItem[]> {
+  const body = await request<{ items: VectorFeatureItem[] }>(`/api/vectors/${encodeURIComponent(id)}/features?geometry=polygon`, { signal })
+  return body.items
+}

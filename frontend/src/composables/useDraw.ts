@@ -20,7 +20,7 @@ import {
   type DrawState,
   type SnapshotFeature,
 } from '../lib/drawRegions'
-import { DRAW_LAYER_IDS, DRAW_SELECT_STYLES, DRAW_SHAPE_STYLES, OUTLINE_DASH_EXPRESSION } from '../lib/drawStyle'
+import { DRAW_SELECT_STYLES, DRAW_SHAPE_STYLES, OUTLINE_DASH_EXPRESSION, TOP_LAYER_IDS } from '../lib/drawStyle'
 
 /** Names of the terra-draw modes. `view` selects a region by click but does not change it; `edit` moves vertices. */
 export const DRAW_MODES = { polygon: 'polygon', rectangle: 'rectangle', view: 'view', edit: 'edit', off: 'static' } as const
@@ -79,9 +79,12 @@ export function createTerraDraw(map: MapLibreMap): DrawEngine {
   return draw as unknown as DrawEngine
 }
 
-/** Puts the drawing layers above every overlay again (SH-04: `moveLayer` without `beforeId` keeps their order). */
+/**
+ * Puts the layers that stay on top above every overlay again: the picked feature (FE-27), then the drawing layers
+ * (SH-04: `moveLayer` without `beforeId` keeps their order).
+ */
 export function raiseDrawLayers(map: MapLibreMap): void {
-  for (const id of DRAW_LAYER_IDS) if (map.getLayer(id)) map.moveLayer(id)
+  for (const id of TOP_LAYER_IDS) if (map.getLayer(id)) map.moveLayer(id)
 }
 
 /** Makes the outline dashed for regions that are not selected. The paint property lives as long as the layer. */

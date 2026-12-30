@@ -15,7 +15,7 @@ import {
   type PolygonGeometry,
   type SnapshotFeature,
 } from './drawRegions'
-import { DRAW_LAYER_IDS, REGION_BASEMAP_BACKGROUNDS, REGION_COLOR, REGION_DASH, REGION_OUTLINE_WIDTH, REGION_SELECTED_OUTLINE_WIDTH } from './drawStyle'
+import { DRAW_LAYER_IDS, REGION_BASEMAP_BACKGROUNDS, REGION_COLOR, REGION_DASH, REGION_OUTLINE_WIDTH, REGION_SELECTED_OUTLINE_WIDTH, TOP_LAYER_IDS } from './drawStyle'
 
 const square = (x = 0, y = 0, size = 1): PolygonGeometry => ({
   type: 'Polygon',
@@ -183,5 +183,10 @@ describe('drawStyle', () => {
   it('lists the layers of terra-draw that are raised above the overlays', () => {
     expect(DRAW_LAYER_IDS).toContain('td-polygon')
     expect(DRAW_LAYER_IDS).toContain('td-polygon-outline')
+  })
+
+  it('keeps the picked feature below the drawn regions in the top layers', () => {
+    expect(TOP_LAYER_IDS.indexOf('pick-fill')).toBeLessThan(TOP_LAYER_IDS.indexOf('td-polygon'))
+    expect(TOP_LAYER_IDS.indexOf('pick-hover')).toBeLessThan(TOP_LAYER_IDS.indexOf('td-polygon'))
   })
 })
