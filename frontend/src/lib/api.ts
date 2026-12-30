@@ -39,6 +39,28 @@ export interface RasterMetadata {
   mapDisplayable: boolean
   mapReason: MapReason | null
   map: MapInfo | null
+  /** One entry per band (CR-09, BE-12). */
+  bandInfo: BandInfo[]
+  indexBandSuggestion: IndexBandSuggestion
+}
+
+export interface BandInfo {
+  /** 1-based. */
+  band: number
+  description: string | null
+  colorInterp: string
+  wavelengthUm: number | null
+  scale: number
+  offset: number
+}
+
+export type SuggestionSource = 'colorInterp' | 'description' | 'wavelength'
+
+/** What the file itself says about Red and NIR; never a guess from band numbers or codes. */
+export interface IndexBandSuggestion {
+  red: number | null
+  nir: number | null
+  source: { red: SuggestionSource | null; nir: SuggestionSource | null }
 }
 
 export interface MapReason {
@@ -186,4 +208,61 @@ export async function listVectors(signal?: AbortSignal): Promise<VectorMetadata[
 
 export function getVector(id: string, signal?: AbortSignal): Promise<VectorMetadata> {
   return request<VectorMetadata>(`/api/vectors/${encodeURIComponent(id)}`, { signal })
+}
+
+/** A Polygon or MultiPolygon feature of a vector dataset (BE-11), identified by its permanent `fid`. */
+export interface VectorFeatureItem {
+  fid: number
+  label: string | null
+  geometryType: 'Polygon' | 'MultiPolygon'
+  /** [west, south, east, north], WGS84 (BE-14): to list the rasters that cover the feature. */
+  bbox: [number, number, number, number]
+}
+
+export async function getVectorFeatures(id: string, signal?: AbortSignal): Promise<VectorFeatureItem[]> {
+  const body = await request<{ items: VectorFeatureItem[] }>(`/api/vectors/${encodeURIComponent(id)}/features?geometry=polygon`, { signal })
+  return body.items
+}
+
+/** Region of an index analysis (docs/api-contract.md `POST /api/rasters/{id}/analysis/index`). */
+export type AnalysisRegion =
+  | { type: 'geometry'; geometry: { type: 'Polygon'; coordinates: number[][][] } }
+  | { type: 'vectorFeature'; vectorId: string; fid: number }
+
+export interface BandScaling {
+  scale: number
+  offset: number
+}
+
+export interface AnalysisRequest {
+  index: 'ndvi'
+  bands: { red: number; nir: number }
+  /** Replaces the file's scale and offset for the band; sent only for the bands the user overrode. */
+  scaling?: { red?: BandScaling; nir?: BandScaling }
+  region: AnalysisRegion
+}
+
+export type NdviClassId = 'water' | 'bare' | 'sparse' | 'dense'
+
+export interface AnalysisResponse {
+  index: 'ndvi'
+  rasterId: string
+  bands: { red: number; nir: number }
+  scaling: { red: BandScaling & { source: 'file' | 'override' }; nir: BandScaling & { source: 'file' | 'override' } }
+  region: { type: 'geometry' | 'vectorFeature'; vectorId?: string; fid?: number; regionAreaM2: number; validAreaM2: number; coverage: number }
+  pixels: { inRegion: number; valid: number; nodata: number; zeroDenominator: number }
+  resolution: { pixelSizeX: number; pixelSizeY: number; unit: string; decimation: number; estimated: boolean }
+  stats: { min: number; max: number; mean: number; median: number; std: number; p10: number; p90: number }
+  outOfRange: number
+  histogram: { min: number; max: number; counts: number[] }
+  classes: { id: NdviClassId; min: number | null; max: number | null; count: number; percent: number }[]
+}
+
+export function analyseIndex(rasterId: string, body: AnalysisRequest, signal?: AbortSignal): Promise<AnalysisResponse> {
+  return request<AnalysisResponse>(`/api/rasters/${encodeURIComponent(rasterId)}/analysis/index`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
 }

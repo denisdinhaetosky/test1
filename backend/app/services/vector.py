@@ -5,6 +5,7 @@ library projects it, so nothing is reprojected here. See spec §8 and §16 #12-#
 """
 
 import json
+import logging
 import math
 from datetime import datetime, timezone
 from pathlib import PureWindowsPath
@@ -12,11 +13,15 @@ from typing import Any, BinaryIO
 
 from app.config import Settings
 from app.errors import AppError
-from app.services.storage import VectorStorage, new_id, write_bytes_atomic
+from app.services.storage import VectorStorage, new_id, path_lock, write_bytes_atomic
+
+logger = logging.getLogger(__name__)
 
 CHUNK_SIZE = 1024 * 1024
 ALLOWED_EXTENSIONS = (".geojson", ".json")
 GEOMETRY_TYPES = ("Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon")
+FEATURE_IDS_VERSION = "fid-v1"  # metadata `featureIds`, and the same member on the FeatureCollection in data.geojson
+LABEL_PROPERTIES = ("name", "Name", "NAME", "ten", "title")
 WGS84_NAMES = {
     "urn:ogc:def:crs:ogc:1.3:crs84", "urn:ogc:def:crs:ogc::crs84", "crs84", "epsg:4326",
     "urn:ogc:def:crs:epsg::4326", "urn:ogc:def:crs:epsg:4326", "wgs84",
@@ -232,6 +237,7 @@ def process_vector_upload(
         raise AppError("INVALID_FILE_TYPE", 400, "Only .geojson or .json files are supported.")
     raw = _read_limited(source, settings.max_vector_bytes)
     collection, info = parse_geojson(raw, settings)
+    collection = assign_feature_ids(collection)
     try:
         data = json.dumps(collection, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     except UnicodeEncodeError:
@@ -249,6 +255,7 @@ def process_vector_upload(
             "sizeBytes": len(raw),
             "createdAt": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
             **info,
+            "featureIds": FEATURE_IDS_VERSION,
             "dataUrl": f"/api/vectors/{vector_id}/data.geojson",
         }
         storage.save_metadata(vector_id, metadata)  # last: a dataset exists only once this is written
@@ -256,3 +263,103 @@ def process_vector_upload(
     except BaseException:
         storage.delete_vector(vector_id)
         raise
+
+
+def assign_feature_ids(collection: dict[str, Any]) -> dict[str, Any]:
+    """Give every feature a permanent integer `fid` in `id` (0, 1, 2... in file order).
+
+    The feature's own `id` (string, number, duplicated or missing) moves to the foreign member `sourceId`, so
+    nothing is lost and the ids no longer depend on the file. `properties` and `geometry` are untouched.
+    The collection gets `featureIds` so a file that already went through this is never numbered twice.
+    """
+    features = []
+    for fid, item in enumerate(collection["features"]):
+        feature = {"type": "Feature", "id": fid}
+        feature.update({key: value for key, value in item.items() if key not in ("type", "id")})
+        if "id" in item:
+            feature["sourceId"] = item["id"]
+        features.append(feature)
+    return {"type": "FeatureCollection", "featureIds": FEATURE_IDS_VERSION, "features": features}
+
+
+def ensure_feature_ids(storage: VectorStorage, metadata: dict[str, Any]) -> dict[str, Any]:
+    """Number the features of a dataset uploaded before CR-09, once, and record `featureIds` in its metadata.
+
+    Runs under a per-dataset lock, so concurrent requests number the file once. A file that is missing, not
+    readable or not valid JSON is left alone (a temporary failure is tried again on the next request). The data
+    file is replaced first and the metadata second; if the process stops between the two, the marker inside the
+    data file stops the next run from numbering the features again.
+    """
+    if metadata.get("featureIds") == FEATURE_IDS_VERSION:
+        return metadata
+    vector_id = metadata["id"]
+    data_path = storage.data_path(vector_id)
+    with path_lock(data_path):
+        current = storage.load_metadata(vector_id)
+        if current is None or current.get("featureIds") == FEATURE_IDS_VERSION:
+            return current or metadata
+        try:
+            collection = json.loads(data_path.read_text(encoding="utf-8"))
+            if collection.get("featureIds") != FEATURE_IDS_VERSION:
+                collection = assign_feature_ids(collection)
+                write_bytes_atomic(
+                    data_path, json.dumps(collection, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                )
+            updated = {**current, "featureIds": FEATURE_IDS_VERSION}
+            storage.save_metadata(vector_id, updated)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            logger.warning("Could not number the features of vector %s", vector_id, exc_info=True)
+            return current
+        return updated
+
+
+def _load_numbered_features(storage: VectorStorage, vector_id: str) -> list[dict[str, Any]]:
+    metadata = storage.load_metadata(vector_id)
+    if metadata is None:
+        raise AppError("VECTOR_NOT_FOUND", 404, f"Vector '{vector_id}' was not found.")
+    metadata = ensure_feature_ids(storage, metadata)
+    if metadata.get("featureIds") != FEATURE_IDS_VERSION:
+        raise AppError("INTERNAL_ERROR", 500, "The features of this vector could not be read. Try again.")
+    try:
+        return json.loads(storage.data_path(vector_id).read_text(encoding="utf-8"))["features"]
+    except (OSError, ValueError, KeyError, TypeError):
+        raise AppError("INTERNAL_ERROR", 500, "The features of this vector could not be read. Try again.") from None
+
+
+def load_feature(storage: VectorStorage, vector_id: str, fid: int) -> dict[str, Any]:
+    """The stored feature with this `fid`; `FEATURE_NOT_FOUND` (404) when there is none."""
+    for feature in _load_numbered_features(storage, vector_id):
+        if feature.get("id") == fid:
+            return feature
+    raise AppError("FEATURE_NOT_FOUND", 404, f"Feature {fid} was not found in vector '{vector_id}'.")
+
+
+def _label(properties: Any) -> str | None:
+    if not isinstance(properties, dict):
+        return None
+    for key in LABEL_PROPERTIES:
+        value = properties.get(key)
+        if isinstance(value, str) and value.strip():
+            return value
+    return None
+
+
+def _bbox(geometry: dict[str, Any]) -> list[float]:
+    """[west, south, east, north] of a Polygon or MultiPolygon (stored data is WGS84 lon/lat, already validated)."""
+    rings = geometry["coordinates"] if geometry["type"] == "Polygon" else [r for p in geometry["coordinates"] for r in p]
+    lons = [position[0] for ring in rings for position in ring]
+    lats = [position[1] for ring in rings for position in ring]
+    return [min(lons), min(lats), max(lons), max(lats)]
+
+
+def list_polygon_features(storage: VectorStorage, vector_id: str) -> list[dict[str, Any]]:
+    """`{fid, label, geometryType, bbox}` of every Polygon and MultiPolygon feature, in `fid` order."""
+    items = []
+    for feature in _load_numbered_features(storage, vector_id):
+        geometry = feature.get("geometry")
+        kind = geometry.get("type") if isinstance(geometry, dict) else None
+        if kind in ("Polygon", "MultiPolygon"):
+            items.append(
+                {"fid": feature["id"], "label": _label(feature.get("properties")), "geometryType": kind, "bbox": _bbox(geometry)}
+            )
+    return items

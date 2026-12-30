@@ -6,6 +6,7 @@ Nguồn yêu cầu:
 - Đổi basemap (CR-05, FE-12..FE-14, INT-03): spec Map Viewer §17. Ước lượng **~6,75 giờ** (xem §7.4).
 - Thiết kế lại giao diện Map Viewer (CR-06, SH-03, FE-15..FE-20, INT-04): [`../specs/map-viewer-redesign-spec.md`](../specs/map-viewer-redesign-spec.md). Ước lượng **~14,5 giờ** (xem §7.5).
 - Chỉnh hiển thị raster khi xem (CR-07, BE-09, BE-10, FE-21, FE-22; mở rộng SH-03, FE-16, INT-04): [`../specs/raster-style-control-spec.md`](../specs/raster-style-control-spec.md). Ước lượng **~9,25 giờ** (xem §7.6). Làm xen kẽ với CR-06.
+- Chọn vùng và tính NDVI (CR-09, SH-04, SH-05, BE-11..BE-14, FE-25..FE-30, INT-05): [`../specs/region-index-analysis-spec.md`](../specs/region-index-analysis-spec.md). Ước lượng **~26 giờ** (xem §7.8). Nhánh `sprint4`.
 
 ## 1. Cấu trúc
 
@@ -66,8 +67,21 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 39 | [FE-23](fe/FE-23-vector-style-state-sync.md) | State style của vector layer và áp lên map (CR-08) | fe | 60m | FE-18, FE-21 |
 | 40 | [FE-24](fe/FE-24-vector-style-panel.md) | Khối Style trong dòng vector layer (CR-08) | fe | 90m | FE-23 |
 | 41 | [INT-04](integration/INT-04-redesign-regression-acceptance.md) | Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08) | integration | 185m | SH-03, FE-15..FE-24, BE-09, BE-10 |
+| 42 | [SH-04](shared/SH-04-terra-draw-spike.md) | Chạy thử terra-draw với MapLibre 6, dependency — điểm dừng (CR-09) | shared | 90m | `sprint4` (INT-04 tạm dừng, không chặn) |
+| 43 | [BE-11](be/BE-11-vector-feature-ids.md) | `fid` cố định cho vector, bổ sung dataset cũ, danh sách feature (CR-09) | be | 120m | — |
+| 44 | [BE-12](be/BE-12-band-info-suggestion.md) | Thông tin band và gợi ý Red/NIR trong metadata (CR-09) | be | 75m | — |
+| 45 | [SH-05](shared/SH-05-analysis-mockup-samples.md) | Mockup toolbar vẽ + tab Phân tích, dữ liệu mẫu (CR-09) | shared | 105m | SH-04 |
+| 46 | [BE-13](be/BE-13-index-analysis-api.md) | Endpoint tính chỉ số trong vùng (NDVI) (CR-09) | be | 210m | BE-11, BE-12 |
+| 47 | [FE-25](fe/FE-25-draw-state-terra-draw.md) | `useDraw`: state vùng, terra-draw, đổi basemap, thứ tự lớp (CR-09) | fe | 180m | SH-04, mockup duyệt |
+| 48 | [FE-26](fe/FE-26-draw-toolbar.md) | Toolbar vẽ (CR-09) | fe | 120m | FE-25 |
+| 49 | [FE-27](fe/FE-27-vector-feature-pick.md) | Chọn polygon từ vector layer (CR-09) | fe | 120m | BE-11, FE-25 |
+| 50 | [FE-28](fe/FE-28-analysis-tab.md) | Tab Phân tích: raster, band, scale/offset, vùng, kết quả (CR-09) | fe | 210m | BE-13, FE-26, FE-27 |
+| 51 | [FE-29](fe/FE-29-save-region-dataset.md) | Lưu vùng đã vẽ thành Dataset (CR-09) | fe | 60m | FE-26 |
+| 52 | [INT-05](integration/INT-05-region-ndvi-acceptance.md) | Regression, README, nghiệm thu (CR-09) | integration | 150m | SH-04, SH-05, BE-11..BE-14, FE-25..FE-30 |
+| 53 | [BE-14](be/BE-14-feature-bbox.md) | `bbox` của từng feature trong danh sách feature (CR-09, bổ sung 30/12) | be | 45m | BE-11 |
+| 54 | [FE-30](fe/FE-30-rasters-for-region.md) | Danh sách raster theo vùng, tự chọn raster phủ vùng (CR-09, bổ sung 30/12) | fe | 90m | FE-28, BE-14 |
 
-Tổng: ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ) + CR-08 ~170 phút (≈ 2,8 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng: ~5035 phút ≈ 83,9 giờ = CR-09 ~1440 phút (≈ 24 giờ, chưa tính thời gian chờ duyệt mockup) + phần trước CR-09 ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ) + CR-08 ~170 phút (≈ 2,8 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -87,6 +101,7 @@ Tổng: ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | Đổi basemap (CR-05) | Quyết định ở [spec Map Viewer §17.8](../specs/map-viewer-upgrade-spec.md#178-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.4 |
 | Thiết kế lại giao diện (CR-06) | Quyết định ở [spec CR-06 §3](../specs/map-viewer-redesign-spec.md#3-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.5 |
 | Chỉnh hiển thị raster (CR-07) | Quyết định ở [spec CR-07 §3](../specs/raster-style-control-spec.md#3-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.6. Mặc định lúc upload (dòng Stretch, Chọn band ở trên) không đổi |
+| Chọn vùng và NDVI (CR-09) | Quyết định ở [spec CR-09 §3](../specs/region-index-analysis-spec.md#3-quyết-định-đã-chốt-30122026); tóm tắt ở mục 7.8. Thêm dependency `terra-draw`, `terra-draw-maplibre-gl-adapter` (sau khi SH-04 đạt) |
 
 ### 3.1. Render version trong cache
 
@@ -212,6 +227,7 @@ Tổng: ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 - **CR-06 (thiết kế lại giao diện):** Vitest chạy môi trường `node`, không có DOM, nên logic tách được (theme, điều hướng phím, hàng đợi toast, xử lý file thả, ảnh xem trước basemap, câu chữ) đặt trong module thuần để test. Tương tác component, bố cục, theme kiểm bằng script `playwright-core` + Chrome theo từng task. INT-04 chạy `axe-core` (thư mục tạm, không thêm vào repo), đo tương phản, đi luồng bàn phím, so ảnh chụp với mockup, rồi chạy lại K1–K11, §13, §10.
 - **CR-08 (chỉnh hiển thị vector):** chỉ frontend. `vectorStyle.ts` thuần test bằng Vitest (giá trị mặc định giống trước CR-08, kẹp giá trị, tương phản bảng màu), `useLayers.spec.ts` với map giả cho đổi paint và đổi basemap giữ style. Khối Style vector kiểm bằng script `playwright-core` + Chrome (đọc paint thật trên map). Nghiệm thu chung trong INT-04.
 - **CR-07 (chỉnh hiển thị raster):** backend test pixel từng mode trên fixture biết trước giá trị, test regression byte cho tile mặc định, test cache stats đồng thời. Frontend: `rasterStyle.ts` thuần test bằng Vitest (quy tắc preset, kẹp min/max, URL), `useLayers.spec.ts` với map giả cho debounce và đổi basemap giữ style. Khối Style kiểm bằng script `playwright-core` + Chrome (đếm request khi kéo slider, chặn `/stats` qua CDP). Nghiệm thu chung trong INT-04.
+- **CR-09 (chọn vùng và NDVI):** backend test NDVI trên raster tổng hợp biết trước giá trị (NoData, lỗ, vùng một phần ngoài raster, CRS khác WGS84, scale/offset từ file và ghi đè), bổ sung `fid` cho dataset cũ và request đồng thời. Frontend: logic vùng vẽ, chọn feature, dựng request, quy tắc "đã cũ", câu chữ là module thuần test bằng Vitest; `useDraw` với map giả cho đổi basemap. terra-draw, toolbar, tab Phân tích kiểm bằng script `playwright-core` + Chrome. INT-05 chạy lại kịch bản đổi basemap K1–K11 có vùng vẽ.
 
 ## 7. Change requests
 
@@ -222,9 +238,10 @@ Tổng: ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | CR-03 | 2026-12-28 | Nhãn cảnh báo "Chỉ hiển thị band 1 / N band" cho raster `fallback-gray` | FE-07 | Xong (FE-07) |
 | CR-04 | 2026-12-28 | Map Viewer: trang chủ MapLibre + OpenFreeMap, tile XYZ bằng rio-tiler, GeoJSON, Layer Manager; legacy chuyển sang `/raster-viewer`; upload 5 GB có thanh tiến độ | SH-02, BE-05..BE-08, FE-08..FE-11, INT-02 | Xong (SH-02, BE-05..BE-08, FE-08 xong 2026-12-28; FE-09..FE-11, INT-02 xong 2026-12-29), đã nghiệm thu ở INT-02 |
 | CR-05 | 2026-12-29 | Đổi basemap trên giao diện: 4 nền vector OpenFreeMap, OSM raster, "Không nền", "Nền cấu hình" từ env; giữ overlay khi đổi; tự chuyển "Không nền" khi style lỗi; ghi nhớ lựa chọn | FE-12..FE-14, INT-03 | Xong (FE-12..FE-14, INT-03 xong 2026-12-29), đã nghiệm thu ở INT-03 |
-| CR-06 | 2026-12-29 | Thiết kế lại giao diện Map Viewer: map toàn màn hình, panel nổi có tab Layer/Dataset, theme sáng/tối, kéo-thả upload, basemap picker có ảnh, toast | SH-03, FE-15..FE-20, INT-04 | SH-03, FE-15..FE-20 xong (2026-12-29..30); chờ nghiệm thu INT-04 |
-| CR-07 | 2026-12-29 | Chỉnh hiển thị raster khi xem trên Map Viewer: đổi mode (RGB, Gray, Gray đảo ngược, Palette, Color ramp) trên mọi raster, preset stretch hoặc kéo min/max chung, khôi phục mặc định; không đổi mặc định trên server | BE-09, BE-10, FE-21, FE-22; mở rộng SH-03, FE-16, INT-04 | BE-09, BE-10, FE-21, FE-22 xong (2026-12-29..30); chờ nghiệm thu INT-04 |
-| CR-08 | 2026-12-30 | Chỉnh hiển thị vector khi xem: chọn màu (8 màu đã đo tương phản + màu tùy ý), độ dày nét, cỡ điểm, độ đục vùng tô theo từng layer, khôi phục mặc định; chỉ trong phiên | FE-23, FE-24; mở rộng INT-04 | Đã tách task, chưa làm |
+| CR-06 | 2026-12-29 | Thiết kế lại giao diện Map Viewer: map toàn màn hình, panel nổi có tab Layer/Dataset, theme sáng/tối, kéo-thả upload, basemap picker có ảnh, toast | SH-03, FE-15..FE-20, INT-04 | SH-03, FE-15..FE-20 xong (2026-12-29..30); INT-04 tạm dừng ~85% (2026-12-30), làm tiếp sau CR-09 |
+| CR-07 | 2026-12-29 | Chỉnh hiển thị raster khi xem trên Map Viewer: đổi mode (RGB, Gray, Gray đảo ngược, Palette, Color ramp) trên mọi raster, preset stretch hoặc kéo min/max chung, khôi phục mặc định; không đổi mặc định trên server | BE-09, BE-10, FE-21, FE-22; mở rộng SH-03, FE-16, INT-04 | BE-09, BE-10, FE-21, FE-22 xong (2026-12-29..30); INT-04 tạm dừng ~85% (2026-12-30), làm tiếp sau CR-09 |
+| CR-08 | 2026-12-30 | Chỉnh hiển thị vector khi xem: chọn màu (8 màu đã đo tương phản + màu tùy ý), độ dày nét, cỡ điểm, độ đục vùng tô theo từng layer, khôi phục mặc định; chỉ trong phiên | FE-23, FE-24; mở rộng INT-04 | FE-23, FE-24 xong (2026-12-30); INT-04 tạm dừng ~85% (2026-12-30), làm tiếp sau CR-09 |
+| CR-09 | 2026-12-30 | Chọn vùng (vẽ rectangle/polygon bằng terra-draw, hoặc chọn polygon của vector layer) và tính NDVI trong vùng từ giá trị gốc; chọn band Red/NIR, scale/offset; lưu vùng thành Dataset | SH-04, SH-05, BE-11..BE-14, FE-25..FE-30, INT-05 | Đang làm: SH-04, SH-05, BE-11..BE-14, FE-25..FE-28, FE-30 xong |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 
@@ -384,3 +401,43 @@ Tổng: ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 | 9 | Vitest, build; legacy không đổi | FE-23, FE-24, INT-04 | TC-FE23-10, TC-FE24-07, TC-INT04-01, TC-INT04-03 |
 | 10 | README | INT-04 | TC-INT04-08 |
 
+
+### 7.8. CR-09 — Chọn vùng và tính NDVI
+
+**Yêu cầu:** [`specs/region-index-analysis-spec.md`](../specs/region-index-analysis-spec.md). Chọn một vùng trên Map Viewer (vẽ hoặc lấy polygon từ vector layer), rồi tính NDVI trong vùng trên một raster. NDVI trước, chỉ số khác ở CR sau.
+
+**Quyết định đã chốt (2026-12-30):** đầy đủ ở spec §3. Tóm tắt:
+1. Hai nguồn vùng: vẽ rectangle/polygon và chọn polygon từ vector layer có sẵn.
+2. Thống kê trước; lớp màu NDVI để sau (tái sử dụng tham số style tile CR-07 và ramp).
+3. Lưu vùng đã vẽ thành vector dataset qua `POST /api/vectors`; không bắt buộc lưu mới được tính.
+4. Không hardcode thứ tự band: người dùng chọn Red/NIR, chỉ gợi ý khi metadata đủ thông tin (không đoán theo mã band).
+5. Scale/offset áp đúng một lần; mặc định từ file, ghi đè theo band thay giá trị của file.
+6. Mỗi lần tính một vùng/feature; batch ở CR sau.
+7. Vẽ bằng `terra-draw` + `terra-draw-maplibre-gl-adapter`, toolbar tự dựng; vùng vẽ giữ khi đổi basemap và luôn nằm trên overlay.
+8. `fid` số nguyên cố định do backend gán vào `id` của feature; `id` gốc chuyển sang `sourceId`; dataset cũ được bổ sung.
+9. Nhiều vùng vẽ trong phiên, chọn một để tính; mockup duyệt trước frontend.
+10. SH-04 là điểm dừng: terra-draw không chạy được với MapLibre của repo thì dừng và báo người dùng.
+
+**Ảnh hưởng:**
+- Backend: module mới `indices.py`, `analysis.py`; sửa `vector.py`, `raster.py`, `config.py`, `api/vectors.py`, `api/rasters.py`; endpoint mới `POST /api/rasters/{id}/analysis/index`, `GET /api/vectors/{id}/features`; field mới `bandInfo`, `indexBandSuggestion`, `featureIds`.
+- Storage: `data.geojson` của vector được bổ sung `fid` (ghi nguyên tử, `original.*` không đổi). Metadata raster được bổ sung thông tin band. Không có migration chạy riêng.
+- Frontend: dependency `terra-draw`, `terra-draw-maplibre-gl-adapter`; module mới `drawRegions.ts`, `useDraw.ts`, `analysis.ts`, `analysisMessages.ts`, `drawMessages.ts`; component `DrawToolbar.vue`, `AnalysisPanel.vue`; tab thứ ba "Phân tích"; sửa `api.ts`, `MapView.vue`, có thể `useLayers.ts`/`layerSync.ts` (thứ tự lớp).
+- Tài liệu: spec CR-09; `docs/api-contract.md` (BE-11..BE-14); mockup (SH-05); `frontend/CLAUDE.md` (FE-25, FE-28); `README.md` (INT-05).
+
+**Thứ tự:** SH-04 (điểm dừng) → SH-05 (mockup, chờ duyệt) song song BE-11 → BE-12 → BE-13 → (duyệt mockup) → FE-25 → FE-26 → FE-27 → FE-28 → BE-14 → FE-30 → FE-29 → INT-05. BE-14 và FE-30 thêm ngày 30/12/2026 theo yêu cầu người dùng (danh sách raster theo vùng), làm trước FE-29. BE-11, BE-12 không phụ thuộc SH-04 nên có thể làm trước nếu cần. Ước lượng ~1575 phút (≈ 26 giờ, gồm 135 phút của BE-14 và FE-30), chưa tính thời gian chờ duyệt.
+
+**Truy vết tiêu chí nghiệm thu (§10 của spec CR-09):**
+
+| # | Tiêu chí §10 | Task | Test case |
+|---|---|---|---|
+| 1 | terra-draw chạy với MapLibre của repo; vẽ, sửa, xoá | SH-04, FE-25, FE-26 | TC-SH04-01..03, TC-FE25-01, TC-FE26-01 |
+| 2 | Đổi basemap giữ vùng vẽ và feature đang chọn, luôn trên cùng | SH-04, FE-25, FE-27, INT-05 | TC-SH04-04, TC-SH04-05, TC-FE25-02..04, TC-FE27-03, TC-INT05-03 |
+| 3 | Chọn polygon bằng click và danh sách; đúng geometry theo `fid` | BE-11, FE-27 | TC-BE11-01..05, TC-FE27-01, TC-FE27-02 |
+| 4 | NDVI đúng (NoData, lỗ, một phần ngoài raster, CRS khác); chỉ chọn được raster phủ vùng | BE-13, BE-14, FE-28, FE-30 | TC-BE13-01..07, TC-FE28-02, TC-BE14-01, TC-FE30-01..04 |
+| 5 | Scale/offset từ file, ghi đè, không áp hai lần | BE-12, BE-13 | TC-BE12-06, TC-BE13-04 |
+| 6 | Gợi ý Red/NIR đúng quy tắc, không gợi ý khi thiếu thông tin | BE-12, FE-28 | TC-BE12-01..05, TC-FE28-03 |
+| 7 | Mã lỗi rõ ràng; đủ trạng thái UI | BE-13, FE-28 | TC-BE13-09, TC-FE28-01, TC-FE28-04, TC-FE28-05 |
+| 8 | Lưu vùng thành Dataset, chọn lại được | FE-29 | TC-FE29-01, TC-FE29-02 |
+| 9 | Bàn phím, nhãn, focus, axe | FE-26, FE-28, FE-29, INT-05 | TC-FE26-03, TC-FE28-06, TC-INT05-02 |
+| 10 | pytest, Vitest, build; regression | tất cả, INT-05 | TC-INT05-01, TC-INT05-03 |
+| 11 | README | INT-05 | TC-INT05-04 |

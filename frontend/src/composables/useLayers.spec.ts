@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { nextTick, ref, shallowRef } from 'vue'
+import { nextTick, ref, shallowRef, watch } from 'vue'
 import type { RasterMetadata, RasterStats, VectorMetadata } from '../lib/api'
 import type { RasterStyle } from '../lib/rasterStyle'
 import { RECOVERY_QUIET_MS } from '../lib/sourceHealth'
@@ -533,6 +533,14 @@ describe('useLayers', () => {
       const { api } = withTimers()
       expect(api.metaOf('layer-raster-a')?.id).toBe('a')
       expect(api.metaOf('nope')).toBeUndefined()
+    })
+
+    it('has the metadata ready when a sync watcher sees the new layer', () => {
+      const { api } = withTimers()
+      const seen: (string | undefined)[] = []
+      watch(api.layers, (list) => seen.push(...list.map((l) => api.metaOf(l.id)?.id)), { flush: 'sync' })
+      api.addRaster(rasterMeta('b'))
+      expect(seen).toEqual(['b', 'a'])
     })
 
     it('ignores layers that are not rasters in the list', () => {

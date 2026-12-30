@@ -296,6 +296,130 @@ ul.ds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: 
 .dropzone .card p { margin: 0; color: var(--mv-muted); }
 .hide { display: none !important; }
 
+/* ===== CR-09: toolbar vẽ, vùng vẽ, tab Phân tích (SH-05) ===== */
+.mv-root { --region: #c026d3; --region-fill: rgb(192 38 211 / .16); --vec: #e65100; }
+.tabs .tab { padding: 0 9px; }
+
+/* Toolbar vẽ: dưới control zoom, hướng dẫn nằm ngay trong khối */
+.drawbar { display: flex; align-items: stretch; border-radius: 12px; overflow: visible; }
+.drawbar .btns { display: flex; flex-direction: column; padding: 4px; gap: 2px; }
+.drawbar .hint { display: flex; gap: 8px; align-items: flex-start; width: 214px; padding: 10px 6px 10px 12px; font-size: 12px; line-height: 1.45; border-right: 1px solid var(--mv-border); }
+.drawbar .hint:empty { width: 0; padding: 0; border: 0; overflow: hidden; }
+.drawbar .hint svg { color: var(--mv-accent); margin-top: 1px; }
+.drawbar .hint p { margin: 0; }
+.drawbar .hint b { font-weight: 600; }
+.drawbar .ibtn { width: 36px; height: 36px; }
+.drawbar .ibtn[aria-pressed="true"] { background: var(--mv-accent-solid); color: var(--mv-on-accent); }
+.drawbar .ibtn[aria-pressed="false"] { color: var(--mv-text); }
+.drawbar .ibtn[data-tip]:hover::after, .drawbar .ibtn[data-tip]:focus-visible::after { top: 50%; right: calc(100% + 8px); transform: translateY(-50%); }
+.drawbar .sep { height: 1px; margin: 2px 4px; background: var(--mv-border); }
+.drawbar .ibtn.dz:disabled { opacity: .4; }
+
+/* Vùng vẽ trên map (lớp SVG nằm dưới panel) */
+.shapes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; }
+.shapes .rg { fill: var(--region-fill); stroke: var(--region); stroke-width: 2; stroke-dasharray: 7 4; stroke-linejoin: round; }
+.shapes .rg.sel { stroke-width: 3.5; stroke-dasharray: none; fill: rgb(192 38 211 / .26); }
+.shapes .rg.draft { stroke-dasharray: 2 4; stroke-linecap: round; fill: rgb(192 38 211 / .10); }
+.shapes .vec { fill: rgb(230 81 0 / .25); stroke: var(--vec); stroke-width: 1.5; stroke-linejoin: round; }
+.shapes .vec.hover { stroke-width: 2.5; stroke-dasharray: 7 4; fill: rgb(230 81 0 / .4); }
+.shapes .hole { fill: none; }
+.shapes .hd { fill: #fff; stroke: var(--region); stroke-width: 2; }
+.shapes .hd.mid { fill: var(--region); fill-opacity: .55; stroke: #fff; stroke-width: 1; }
+.shapes .cursor { fill: #0f172a; stroke: #fff; stroke-width: 1; }
+
+/* Tab Phân tích */
+.an { display: flex; flex-direction: column; gap: 12px; }
+.an-sec { display: flex; flex-direction: column; gap: 8px; }
+.an-sec + .an-sec { padding-top: 12px; border-top: 1px solid var(--mv-border); }
+.an h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--mv-muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.an .field { grid-template-columns: 52px 1fr; }
+.an .static { font-weight: 500; }
+.an .static .note { font-weight: 400; margin-left: 6px; }
+.bands2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bands2 .select.mini > span { width: 28px; font-size: 12px; }
+.hintline { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: var(--mv-muted); }
+.hintline svg { margin-top: 1px; }
+.disclose { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 32px; padding: 0 4px 0 0; border: 0; background: none; cursor: pointer; text-align: left; border-radius: var(--r-control); }
+.disclose:hover { background: var(--mv-raised); }
+.disclose .nm { font-weight: 500; }
+.disclose .note { margin-left: auto; text-align: right; }
+.sc-grid { display: grid; grid-template-columns: 44px 1fr 1fr; gap: 6px 8px; align-items: center; padding: 8px 10px; border-radius: var(--r-control); background: var(--mv-raised); }
+.sc-grid .h { font-size: 12px; color: var(--mv-muted); }
+.sc-grid .num { width: 100%; }
+.sc-grid .lb { font-size: 13px; font-weight: 500; }
+.sc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border-radius: var(--r-control); background: var(--mv-raised); border: 1px solid var(--mv-border-strong); }
+.seg button { height: 28px; border: 0; border-radius: 4px; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--mv-muted); padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg button[aria-checked="true"] { background: var(--mv-surface); color: var(--mv-text); box-shadow: 0 0 0 1px var(--mv-accent) inset; }
+.seg button:hover { color: var(--mv-text); }
+.rlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rrow { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; border-radius: var(--r-row); cursor: pointer; border: 1px solid transparent; }
+.rrow:hover { background: var(--mv-raised); }
+.rrow.sel { background: var(--mv-raised); border-color: var(--mv-accent); }
+.rrow input { margin: 0; accent-color: var(--mv-accent-solid); width: 16px; height: 16px; }
+.rrow .nm { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rrow .sub { display: block; font-size: 12px; color: var(--mv-muted); font-weight: 400; }
+.rrow .swatch-r { width: 22px; height: 14px; border-radius: 3px; border: 2px dashed var(--region); background: var(--region-fill); }
+.rrow.sel .swatch-r { border-style: solid; border-width: 3px; }
+.inline-empty { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-row); border: 1px dashed var(--mv-border-strong); color: var(--mv-muted); font-size: 13px; }
+.inline-empty b { display: block; color: var(--mv-text); font-weight: 600; margin-bottom: 2px; }
+.savebox { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-row); background: var(--mv-raised); border: 1px solid var(--mv-border-strong); }
+.savebox label { font-size: 13px; color: var(--mv-muted); }
+.savebox .txt { width: 100%; height: 32px; padding: 0 10px; border-radius: var(--r-control); background: var(--mv-surface); border: 1px solid var(--mv-border-strong); }
+.savebox .row { display: flex; gap: 8px; align-items: center; }
+.err-inline { display: flex; gap: 6px; align-items: flex-start; color: var(--mv-danger); font-size: 12px; }
+.num.wide { width: 100%; text-align: left; }
+.an .full > .btn { width: 100%; }
+.act-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.why-line { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 12px; color: var(--mv-muted); }
+.pickhint { display: flex; gap: 6px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-control); border: 1px solid var(--mv-accent); font-size: 12px; }
+
+/* Kết quả */
+.result { display: flex; flex-direction: column; gap: 10px; }
+.result h2 { text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--mv-text); }
+.chips { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ctx { margin: 0; font-size: 12px; color: var(--mv-muted); }
+.stale-note { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: var(--r-control); border: 1px solid var(--mv-warning); font-size: 13px; }
+.stale-note svg { color: var(--mv-warning); }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kpi { padding: 8px 10px; border-radius: var(--r-control); background: var(--mv-raised); }
+.kpi .k { display: block; font-size: 12px; color: var(--mv-muted); }
+.kpi .v { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.kv5 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; margin: 0; }
+.kv5 div { display: flex; flex-direction: column; }
+.kv5 dt { font-size: 12px; color: var(--mv-muted); }
+.kv5 dd { margin: 0; font-weight: 500; }
+.pix { display: flex; flex-direction: column; gap: 2px; font-size: 13px; margin: 0; }
+.pix .m { color: var(--mv-muted); font-size: 12px; }
+.dist { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.dist svg.h { display: block; width: 100%; height: 56px; border-radius: var(--r-control); background: var(--mv-raised); }
+.dist .tick { stroke: var(--mv-text); stroke-opacity: .55; stroke-width: 1; stroke-dasharray: 2 2; }
+.dist .axis { position: relative; height: 14px; font-size: 11px; color: var(--mv-muted); }
+.dist .axis span { position: absolute; top: 0; transform: translateX(-50%); }
+.dist .axis span:first-child { transform: none; }
+.dist .axis span:last-child { transform: translateX(-100%); }
+.cbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; border: 1px solid var(--mv-border-strong); gap: 1px; background: var(--mv-border-strong); }
+.cbar i { display: block; min-width: 2px; }
+.clegend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.clegend li { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; }
+.clegend .sw { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--mv-border-strong); }
+.clegend .rg { color: var(--mv-muted); font-size: 12px; }
+.clegend .pc { font-weight: 600; }
+.result.stale .kpi .v, .result.stale .kv5 dd, .result.stale .pix .t, .result.stale .clegend .pc { color: var(--mv-muted); }
+.result.stale .dist svg.h, .result.stale .cbar { opacity: .55; filter: grayscale(1); }
+.result.busy .skel { display: block; }
+.legend-note { margin: 0; font-size: 12px; color: var(--mv-muted); }
+.notice.warn-block span b { font-weight: 600; }
+
+/* Phần giải thích dưới mockup */
+.below table.t2 { width: 100%; border-collapse: collapse; background: #0f172a; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+.below table.t2 th, .below table.t2 td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #1e293b; vertical-align: middle; font-size: 13px; }
+.below table.t2 th { color: #94a3b8; font-weight: 600; }
+.below table.t2 tr:last-child td { border-bottom: 0; }
+.below .sw2 { display: inline-block; width: 44px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 8px; border: 1px solid #64748b; }
+.below .ok { color: #34d399; font-weight: 600; }
+.below .ratio { display: inline-block; min-width: 84px; padding: 4px 8px; border-radius: 6px; font-weight: 600; font-size: 12px; margin-right: 4px; }
+
 /* ===== Khung trang mockup (ngoài thiết kế) ===== */
 body { margin: 0; background: #0b1220; color: #e2e8f0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 body.nochrome { background: #000; }
@@ -322,6 +446,8 @@ body.nochrome .stagewrap { padding: 0; }
   <div class="row"><span class="grp">Layer (a, b, i, j, k)</span><span id="c-layer"></span></div>
   <div class="row"><span class="grp">Dataset (c)</span><span id="c-dataset"></span></div>
   <div class="row"><span class="grp">Khác (d–h)</span><span id="c-other"></span></div>
+  <div class="row"><span class="grp">Vẽ vùng (r, CR-09)</span><span id="c-draw"></span></div>
+  <div class="row"><span class="grp">Phân tích (n, CR-09)</span><span id="c-analysis"></span></div>
 </div>
 <div class="stagewrap"><div id="stage"></div></div>
 
@@ -537,6 +663,7 @@ function render() {
   const bmThumb = bg === 'dark' ? 't-dark' : 't-positron'
   const html = `
   <div class="mv-root" data-theme="${state.theme}" data-bg="${bg}" data-frame="${state.frame}" style="--fw:${state.frame}px">
+    ${mapShapes(S.map)}
     ${S.collapsed ? `<button type="button" class="fab float open-panel" aria-label="Mở panel" data-tip="Mở panel">${ic('popen', 20)}</button>` : `
     <section class="panel float" aria-label="Bảng điều khiển">
       <header class="panel-head"><h1>Map Viewer</h1>
@@ -545,6 +672,7 @@ function render() {
       <div class="tabs" role="tablist" aria-label="Nội dung panel">
         <button class="tab" role="tab" data-go="a" aria-selected="${S.tab === 'layer'}">Layer <span class="badge">${S.count ?? 4}</span></button>
         <button class="tab" role="tab" data-go="c" aria-selected="${S.tab === 'dataset'}">Dataset</button>
+        <button class="tab" role="tab" data-go="n-ready" aria-selected="${S.tab === 'analysis'}">Phân tích</button>
       </div>
       <div class="tabpanel" role="tabpanel">${S.body()}</div>
       <footer class="panel-foot"><a href="#">Raster Viewer (legacy)</a></footer>
@@ -552,6 +680,7 @@ function render() {
     <div class="topright">
       <button type="button" class="bm-btn float" aria-haspopup="dialog" aria-expanded="${(S.overlays || []).includes('bmpop')}"><span class="thumb ${bmThumb}" aria-hidden="true"></span>${ic('layers', 16)}Basemap</button>
       <div class="zoomctl float"><button aria-label="Phóng to">${ic('plus', 16)}</button><button aria-label="Thu nhỏ">${ic('minus', 16)}</button></div>
+      ${S.tab === 'analysis' ? drawbar(S.draw || {}) : ''}
     </div>
     <div class="bottomright"><span class="scale float">50 km</span><span class="attrib float">OpenFreeMap © OpenMapTiles Data from OpenStreetMap</span></div>
     ${(S.overlays || []).map((k) => OVERLAYS[k]()).join('')}
@@ -562,6 +691,7 @@ function render() {
   if (m) { const a = root.querySelector('[data-anchor="menu"]').getBoundingClientRect(), r = root.getBoundingClientRect(); m.style.left = a.right - r.left - 220 + 'px'; m.style.top = a.bottom - r.top + 4 + 'px'; m.style.minWidth = '220px' }
   root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { state.screen = b.dataset.go; setHash(); render(); syncChrome() }))
   root.querySelector('[data-anchor="theme"]')?.addEventListener('click', () => { state.theme = dark ? 'light' : 'dark'; setHash(); render(); syncChrome() })
+  if (S.scroll) { const tp = root.querySelector('.tabpanel'), rb = root.querySelector(S.scroll === 'save' ? '.savebox' : '.resbox'); if (tp && rb) tp.scrollTop += rb.getBoundingClientRect().top - tp.getBoundingClientRect().top - 8 }
   root.querySelector('.open-panel')?.addEventListener('click', () => { state.screen = 'a'; setHash(); render(); syncChrome() })
   root.querySelector('[aria-label="Thu gọn panel"]')?.addEventListener('click', () => { state.screen = 'h'; setHash(); render(); syncChrome() })
 }
@@ -579,6 +709,292 @@ function syncChrome() {
   for (const [id, keys] of Object.entries(GROUPS)) chip(id, keys.map((k) => [k, SCREENS[k].label]), 'screen')
 }
 document.getElementById('ramptbl').innerHTML = `<tr><th>Dải màu</th><th>Tên</th><th>Kiểu</th><th>Dùng cho</th><th>Nguồn</th></tr>` + RAMPS.map((r) => `<tr><td><div class="bar" style="background:${grad(r.stops)}" role="img" aria-label="Dải màu ${r.name}"></div></td><td><b>${r.name}</b>${r.id === 'viridis' ? ' <small style="color:#94a3b8">(mặc định)</small>' : ''}</td><td>${r.kind}</td><td>${r.use}</td><td>${r.src}</td></tr>`).join('')
+/* ===== CR-09: toolbar vẽ, vùng vẽ, tab Phân tích (SH-05) ===== */
+Object.assign(P, {
+  square: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
+  pentagon: '<path d="M10.83 2.38a2 2 0 0 1 2.34 0l8 5.74a2 2 0 0 1 .73 2.25l-3.04 9.26a2 2 0 0 1-1.9 1.37H7.04a2 2 0 0 1-1.9-1.37L2.1 10.37a2 2 0 0 1 .73-2.25z"/>',
+  vsquare: '<path d="M17.055 4.533a24 24 0 0 0-10.11 0"/><path d="M19.467 17.055a24 24 0 0 0 0-10.11"/><path d="M4.533 6.945a24 24 0 0 0 0 10.11"/><path d="M6.945 19.467a24 24 0 0 0 10.11 0"/><circle cx="19" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="5" cy="5" r="2"/>',
+  save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
+  chevr: '<path d="m9 18 6-6-6-6"/>',
+  pointer: '<path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/>',
+})
+
+/* Số theo vi-VN */
+const fv = (x, d = 2) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(d).replace('.', ',')
+const fi = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+function rampAt(stops, t) {
+  const p = Math.min(Math.max(t, 0), 1) * (stops.length - 1), i = Math.min(Math.floor(p), stops.length - 2), f = p - i
+  const a = hex2rgb(stops[i]), b = hex2rgb(stops[i + 1])
+  return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, '0')).join('')
+}
+
+/* Ngưỡng NDVI tham khảo (spec §4.5) */
+const NDVI_CLASSES = [
+  { key: 'water', short: 'Nước', name: 'Nước, không có thực vật', range: '< 0', color: '#4575b4' },
+  { key: 'bare', short: 'Đất trống', name: 'Đất trống, rất thưa', range: '0 – 0,2', color: '#a6761d' },
+  { key: 'sparse', short: 'Thưa', name: 'Thực vật thưa đến trung bình', range: '0,2 – 0,5', color: '#a6d96a' },
+  { key: 'dense', short: 'Dày', name: 'Thực vật dày', range: '≥ 0,5', color: '#1a9850' },
+]
+const RDYLGN = RAMPS.find((r) => r.id === 'rdylgn').stops
+
+/* Toolbar vẽ */
+function drawbar(D) {
+  const mode = D.mode || 'idle'
+  const hints = {
+    rect: ['Hình chữ nhật', 'Bấm hai góc đối diện trên bản đồ.'],
+    poly: ['Polygon', 'Bấm để đặt đỉnh. Enter, bấm đúp hoặc bấm đỉnh đầu để kết thúc. Esc để huỷ.'],
+    edit: ['Chỉnh sửa', 'Bấm vùng để chọn. Kéo đỉnh để sửa, bấm điểm giữa cạnh để thêm đỉnh, bấm phải vào đỉnh để xoá đỉnh.'],
+  }
+  const h = hints[mode]
+  return `<div class="drawbar float" role="toolbar" aria-label="Công cụ vẽ vùng" aria-orientation="vertical">
+    <div class="hint" role="status">${h ? `${ic('info', 16)}<p><b>${h[0]}.</b> ${h[1]}</p>` : ''}</div>
+    <div class="btns">
+      ${ibtn('Vẽ hình chữ nhật', 'square', { pressed: mode === 'rect' })}
+      ${ibtn('Vẽ polygon', 'pentagon', { pressed: mode === 'poly' })}
+      ${ibtn('Chỉnh sửa vùng', 'vsquare', { pressed: mode === 'edit' })}
+      <span class="sep"></span>
+      ${ibtn('Xoá vùng đang chọn', 'trash', { disabled: !D.canDelete })}
+    </div></div>`
+}
+
+/* Hình trên map (toạ độ theo tỷ lệ của vùng map bên phải panel) */
+function mapShapes(M) {
+  if (!M) return ''
+  const W = +state.frame, L = (W === 1024 ? 320 : 360) + 24, AW = W - L - 80
+  const X = (f) => (L + f * AW).toFixed(1), Y = (f) => (f * 768).toFixed(1)
+  const ring = (pts) => 'M' + pts.map(([x, y]) => `${X(x)} ${Y(y)}`).join('L') + 'Z'
+  const out = []
+  for (const v of M.vec || []) out.push(`<path class="vec ${v.cls || ''}" fill-rule="evenodd" d="${v.rings.map(ring).join('')}"/>`)
+  for (const r of M.regions || []) if (!r.sel) out.push(`<path class="rg" d="${ring(r.pts)}"/>`)
+  for (const r of M.regions || []) if (r.sel) out.push(`<path class="rg sel" fill-rule="evenodd" d="${(r.rings || [r.pts]).map(ring).join('')}"/>`)
+  if (M.handles) {
+    const p = M.handles
+    p.forEach(([x, y], i) => { const [nx, ny] = p[(i + 1) % p.length]; out.push(`<circle class="hd mid" cx="${X((x + nx) / 2)}" cy="${Y((y + ny) / 2)}" r="4"/>`) })
+    p.forEach(([x, y]) => out.push(`<circle class="hd" cx="${X(x)}" cy="${Y(y)}" r="6"/>`))
+  }
+  if (M.draft) {
+    const d = M.draft, pts = d.pts
+    out.push(`<path class="rg draft" d="${ring([...pts, d.cursor])}"/>`)
+    pts.forEach(([x, y]) => out.push(`<circle class="hd" cx="${X(x)}" cy="${Y(y)}" r="5"/>`))
+    out.push(`<circle class="cursor" cx="${X(d.cursor[0])}" cy="${Y(d.cursor[1])}" r="4"/>`)
+  }
+  if (M.rect) {
+    const [a, b] = M.rect
+    out.push(`<path class="rg draft" d="${ring([a, [b[0], a[1]], b, [a[0], b[1]]])}"/><circle class="hd" cx="${X(a[0])}" cy="${Y(a[1])}" r="5"/><circle class="cursor" cx="${X(b[0])}" cy="${Y(b[1])}" r="4"/>`)
+  }
+  return `<svg class="shapes" viewBox="0 0 ${W} 768" aria-hidden="true">${out.join('')}</svg>`
+}
+
+/* Dữ liệu hình mẫu */
+const REG1 = [[.10, .58], [.30, .58], [.30, .82], [.10, .82]]
+const REG2 = [[.38, .16], [.60, .10], [.72, .32], [.58, .52], [.36, .44]]
+const REG3 = [[.50, .66], [.72, .62], [.80, .84], [.54, .88]]
+const regionsMap = (sel) => [{ pts: REG1, sel: sel === 0 }, { pts: REG2, sel: sel === 1 }, { pts: REG3, sel: sel === 2 }]
+const blk = (c0, r0, c1, r1) => { const x0 = .20 + c0 * .14, y0 = .26 + r0 * .20; return [[x0, y0], [.20 + c1 * .14, y0], [.20 + c1 * .14, .26 + r1 * .20], [x0, .26 + r1 * .20]] }
+const HOLE = (() => { const [a, , c] = blk(2, 1, 3, 2), w = c[0] - a[0], h = c[1] - a[1]; return [[a[0] + w * .25, a[1] + h * .25], [a[0] + w * .25, c[1] - h * .25], [c[0] - w * .25, c[1] - h * .25], [c[0] - w * .25, a[1] + h * .25]] })()
+const vecMap = (hover) => [
+  { rings: [blk(0, 0, 1, 1)] }, { rings: [blk(1, 0, 3, 1)] }, { rings: [blk(3, 0, 4, 1)], cls: hover === 2 ? 'hover' : '' },
+  { rings: [blk(2, 1, 3, 2), HOLE] }, { rings: [blk(0, 1, 1, 2)] }, { rings: [blk(3, 1, 4, 2)] },
+]
+
+/* Khối scale/offset (spec §7.4) */
+function scaleBlock(A) {
+  const mode = A.scale || 'closed', fileTxt = A.scaled ? 'Từ file: 0,0001 / −0,1' : 'Từ file: 1 / 0'
+  const head = `<button type="button" class="disclose" aria-expanded="${mode !== 'closed'}">${ic(mode === 'closed' ? 'chevr' : 'down', 16)}<span class="nm">Scale/offset</span><span class="note">${mode === 'override' ? 'Đang ghi đè' : fileTxt}</span></button>`
+  if (mode === 'closed') return `<div>${head}</div>`
+  const ov = mode === 'override'
+  const val = (b, k) => (ov ? ['0,0001', '−0,1'][k] : A.scaled ? ['0,0001', '−0,1'][k] : ['1', '0'][k])
+  const grid = `<div class="sc-grid" role="group" aria-label="Scale và offset của từng band"><span></span><span class="h">Scale</span><span class="h">Offset</span>
+    ${['Red', 'NIR'].map((b) => `<span class="lb">${b}</span><input class="num wide" type="text" inputmode="decimal" aria-label="Scale của band ${b}" value="${val(b, 0)}" ${ov ? '' : 'disabled'}><input class="num wide" type="text" inputmode="decimal" aria-label="Offset của band ${b}" value="${val(b, 1)}" ${ov ? '' : 'disabled'}>`).join('')}</div>`
+  const act = ov
+    ? `<div class="sc-actions">${btn('Dùng giá trị của file', 'secondary', 'reset', { sm: true })}</div><p class="note">Giá trị thật = raw × scale + offset. Số bạn nhập thay cho giá trị trong file.</p>`
+    : `<div class="sc-actions">${btn('Ghi đè', 'secondary', '', { sm: true })}<span class="note">Giá trị thật = raw × scale + offset.</span></div>`
+  return `<div style="display:flex;flex-direction:column;gap:8px">${head}${grid}${act}</div>`
+}
+
+/* Tab Phân tích */
+const RASTERS = ['geotiff_4band_ndvi_known.tif', 'geotiff_4band_scaled.tif', 'sentinel2_small.tif']
+const BANDN = ['1 · Blue', '2 · Green', '3 · Red', '4 · NIR']
+const BANDN_PLAIN = ['1', '2', '3', '4']
+const R_OK = { mean: .54, median: .58, min: -.12, max: .86, std: .17, p10: .29, p90: .74, valid: 1499, inRegion: 1523, area: '14,99 ha', classes: [0.8, 6.2, 31, 62], estimated: false, outOfRange: 0, coverage: 1, ctx: 'Vùng 2 · Red 3 · NIR 4' }
+
+function histogram(R) {
+  const bins = 50, W = 336, H = 56, bw = W / bins
+  const dens = (x) => .03 + .2 * Math.exp(-(((x - .02) / .12) ** 2)) + .35 * Math.exp(-(((x - .3) / .12) ** 2)) + 1 * Math.exp(-(((x - .62) / .14) ** 2))
+  const v = Array.from({ length: bins }, (_, i) => dens(-1 + ((i + .5) * 2) / bins)), mx = Math.max(...v)
+  const bars = v.map((d, i) => { const h = (d / mx) * (H - 6); return `<rect x="${(i * bw + .5).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${rampAt(RDYLGN, (i + .5) / bins)}"/>` }).join('')
+  const ticks = [0, .2, .5].map((t) => `<line class="tick" x1="${((t + 1) / 2) * W}" x2="${((t + 1) / 2) * W}" y1="0" y2="${H}"/>`).join('')
+  const sum = NDVI_CLASSES.map((c, i) => `${c.short.toLowerCase()} ${fv(R.classes[i], R.classes[i] % 1 ? 1 : 0)} %`).join(', ')
+  return `<figure class="dist"><svg class="h" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Phân bố NDVI từ −1 đến 1 trong vùng: ${sum}.">${bars}${ticks}</svg>
+    <div class="axis" aria-hidden="true">${[['−1', -1], ['0', 0], ['0,2', .2], ['0,5', .5], ['1', 1]].map(([t, v]) => `<span style="left:${((v + 1) / 2) * 100}%">${t}</span>`).join('')}</div></figure>`
+}
+
+function resultCard(R, o = {}) {
+  const stale = !!o.stale
+  const chips = `${R.estimated ? '<span class="badge warning">Ước lượng</span>' : ''}${stale ? '<span class="badge warning">Đã cũ</span>' : ''}`
+  const kpi = (k, v) => `<div class="kpi"><span class="k">${k}</span><span class="v">${v}</span></div>`
+  const dd = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`
+  const cov = R.coverage < 1 ? `<div class="notice" role="status">${ic('alert', 16)}<span><b>Vùng nằm ngoài raster một phần.</b> Chỉ ≈ ${fv(R.coverage * 100, 0)} % diện tích vùng nằm trong raster, kết quả chỉ tính trên phần đó.</span></div>` : ''
+  const oor = R.outOfRange > 0 ? `<div class="notice" role="status">${ic('alert', 16)}<span><b>${fi(R.outOfRange)} pixel (${fv((R.outOfRange / R.valid) * 100, 1)} %) có NDVI ngoài khoảng −1 đến&nbsp;1.</b> Kiểm tra scale/offset của band Red và NIR.</span></div>` : ''
+  const est = R.estimated ? `<p class="legend-note">Tính trên ảnh đã giảm độ phân giải 2 lần để trả kết quả nhanh. Số liệu là ước lượng.</p>` : ''
+  const classes = NDVI_CLASSES.map((c, i) => `<li><span class="sw" style="background:${c.color}" aria-hidden="true"></span><span>${c.short} <span class="rg">(${c.range})</span></span><span class="pc">${fv(R.classes[i], R.classes[i] % 1 ? 1 : 0)} %</span></li>`).join('')
+  const cbar = NDVI_CLASSES.map((c, i) => `<i style="width:${R.classes[i]}%;background:${c.color}"></i>`).join('')
+  return `<section class="result ${stale ? 'stale' : ''}" aria-label="Kết quả NDVI">
+    <h2>Kết quả NDVI <span class="chips">${chips}</span></h2>
+    <p class="ctx">${R.ctx}</p>
+    ${stale ? `<div class="stale-note">${ic('alert', 16)}<span>Đã cũ — bấm Tính lại</span></div>` : ''}
+    ${cov}${oor}${est}
+    <div class="kpis">${kpi('Mean', fv(R.mean))}${kpi('Median', fv(R.median))}</div>
+    <dl class="kv5">${dd('Min', fv(R.min))}${dd('Max', fv(R.max))}${dd('Std', fv(R.std))}${dd('P10', fv(R.p10))}${dd('P90', fv(R.p90))}</dl>
+    <p class="pix"><span class="t">Pixel hợp lệ ${fi(R.valid)} / ${fi(R.inRegion)} · ${R.area}</span><span class="m">${fi(R.inRegion - R.valid)} pixel NoData bỏ qua</span></p>
+    ${histogram(R)}
+    <div class="cbar" aria-hidden="true">${cbar}</div>
+    <ul class="clegend" aria-label="Tỷ lệ theo ngưỡng NDVI tham khảo">${classes}</ul>
+  </section>`
+}
+
+const resultBusy = () => `<section class="result busy" aria-label="Kết quả NDVI">
+  <h2>Kết quả NDVI</h2>
+  <div class="status" role="status">${ic('loader', 14, 'spin')}Đang tính NDVI…</div>
+  <div class="kpis"><div class="skel" style="height:58px"></div><div class="skel" style="height:58px"></div></div>
+  <div class="skel" style="height:44px"></div><div class="skel" style="height:56px"></div><div class="skel" style="height:56px"></div></section>`
+
+function regionBlock(A) {
+  const src = A.source || 'drawn'
+  const seg = `<div class="seg" role="radiogroup" aria-label="Nguồn vùng"><button type="button" role="radio" aria-checked="${src === 'drawn'}">Vùng đã vẽ</button><button type="button" role="radio" aria-checked="${src === 'feature'}">Feature của vector</button></div>`
+  if (src === 'feature') {
+    const F = A.feature || {}
+    const feats = ['Khối A (fid 0)', 'Khối B và C (fid 1)', 'Khối D (fid 2)', 'Khối G có lỗ (fid 3)', 'A và H (fid 4)', 'Feature 5 (không có tên)', 'Khối E (NoData) (fid 6)']
+    const featureField = F.many
+      ? `<div class="field"><label>fid</label><input class="num wide" type="text" inputmode="numeric" aria-label="fid của feature" aria-invalid="${!!F.error}" value="${F.value ?? ''}" style="text-align:left"></div>
+         <p class="note">Layer có 12 480 feature, quá nhiều để liệt kê. Nhập fid.</p>
+         ${F.error ? `<p class="err-inline" role="alert">${ic('calert', 14)}<span>${F.error}</span></p>` : ''}`
+      : `<div class="field"><label>Feature</label>${sel('Feature', ['— Chọn feature —', ...feats], F.sel === undefined ? '— Chọn feature —' : feats[F.sel])}</div>`
+    return `${seg}
+      <div class="field"><label>Layer</label>${sel('Layer vector', ['vector_fields_polygons.geojson', 'ne_10m_minor_islands.geojson'], 'vector_fields_polygons.geojson')}</div>
+      <p class="note" style="margin-top:-4px">Chỉ layer đang hiện và có Polygon hoặc MultiPolygon.</p>
+      ${featureField}
+      <div>${toggleBtn('Chọn trên bản đồ', 'pointer', !!F.pick)}</div>
+      ${F.pick ? `<div class="pickhint" role="status">${ic('info', 16)}<span>Bấm một polygon trên bản đồ. Esc để thoát.</span></div>` : ''}
+      ${F.sel !== undefined && !F.many ? `<p class="hintline">${ic('ccheck', 14)}<span>Đã chọn: ${feats[F.sel]} · ${F.sel === 4 ? 'MultiPolygon' : 'Polygon'}</span></p>` : ''}`
+  }
+  const R = A.regions || []
+  const list = R.length
+    ? `<ul class="rlist" role="radiogroup" aria-label="Vùng đã vẽ">${R.map((r, i) => `<li><label class="rrow ${i === A.sel ? 'sel' : ''}"><input type="radio" name="region" ${i === A.sel ? 'checked' : ''}><span><span class="nm">${r.name}</span><span class="sub">${r.kind} · ${r.area}</span></span><span class="swatch-r" aria-hidden="true"></span></label></li>`).join('')}</ul>`
+    : `<div class="inline-empty">${ic('info', 16)}<div><b>Chưa có vùng</b>Vẽ vùng bằng toolbar bên phải bản đồ, hoặc chọn feature của vector layer.</div></div>`
+  const save = A.save
+    ? `<div class="savebox" role="group" aria-label="Lưu vùng thành Dataset"><label for="sv-name">Tên dataset</label><input id="sv-name" class="txt" type="text" value="vung-20261230-101530"><p class="note">Lưu thành vung-20261230-101530.geojson, 1 feature. Dataset không tự thêm vào bản đồ.</p><div class="row">${btn('Lưu', 'primary', 'save', { sm: true })}${btn('Hủy', 'ghost', '', { sm: true })}</div></div>`
+    : ''
+  return `${seg}${R.length ? `<div class="act-row" style="grid-template-columns:1fr auto;align-items:center"><span class="note">${R.length} vùng · chọn một vùng để tính</span>${btn('Lưu thành Dataset', 'secondary', 'save', { sm: true })}</div>` : ''}${list}${save}`
+}
+const toggleBtn = (label, icon, pressed) => `<button type="button" class="btn secondary sm" aria-pressed="${pressed}" style="${pressed ? 'background:var(--mv-accent-solid);color:var(--mv-on-accent);border-color:var(--mv-accent-solid)' : ''}">${ic(icon, 16)}${label}</button>`
+
+function analysisTab(A) {
+  const raster = A.noRaster
+    ? `<div class="inline-empty">${ic('info', 16)}<div><b>Chưa có raster phù hợp</b>Thêm raster có từ 2 band lên map để tính NDVI.<div style="margin-top:8px">${btn('Mở tab Dataset', 'secondary', 'db', { sm: true })}</div></div></div>`
+    : `<div class="field"><label>Raster</label>${sel('Raster', RASTERS, A.raster || RASTERS[0])}</div>
+       <div class="field"><span class="lbl">Chỉ số</span><span class="static">NDVI<span class="note">(NIR − Red) / (NIR + Red)</span></span></div>
+       <div class="bands2">${miniSel('Red', 'Band Red', A.plain ? BANDN_PLAIN : BANDN, A.same ? (A.plain ? '4' : '4 · NIR') : (A.plain ? '3' : '3 · Red'))}${miniSel('NIR', 'Band NIR', A.plain ? BANDN_PLAIN : BANDN, A.plain ? '4' : '4 · NIR')}</div>
+       ${A.hint === 'none' ? `<p class="hintline">${ic('info', 14)}<span>Chưa có gợi ý cho raster này. Chọn band Red và NIR.</span></p>`
+         : A.same ? `<p class="err-inline" role="alert">${ic('calert', 14)}<span>Red và NIR phải là hai band khác nhau.</span></p>`
+         : `<p class="hintline">${ic('info', 14)}<span>Gợi ý từ tên band (Red, NIR).</span></p>`}
+       ${scaleBlock(A)}`
+  let why = ''
+  if (A.noRaster) why = 'Cần một raster có từ 2 band.'
+  else if (A.same) why = 'Red và NIR phải là hai band khác nhau.'
+  else if (A.source === 'feature' ? A.feature?.sel === undefined && !(A.feature?.value) : !(A.regions || []).length) why = 'Chọn hoặc vẽ một vùng trước.'
+  const disabled = !!why || !!A.busy
+  const action = (A.busy
+    ? `<div class="act-row">${btn('Đang tính…', 'primary', 'loader', { disabled: true })}${btn('Hủy', 'secondary')}</div>`
+    : `<div class="full">${btn(A.result ? 'Tính lại NDVI' : 'Tính NDVI', 'primary', '', { disabled })}</div>`)
+    + (why ? `<p class="why-line">${ic('info', 14)}<span>${why}</span></p>` : '')
+  const resbox = `<div class="resbox" aria-live="polite" aria-busy="${!!A.busy}">${A.busy ? resultBusy() : A.result ? resultCard(A.result, { stale: A.stale }) : ''}</div>`
+  return `<div class="an">
+    <section class="an-sec" aria-label="Đầu vào"><h2>Đầu vào</h2>${raster}</section>
+    <section class="an-sec" aria-label="Vùng"><h2>Vùng</h2>${regionBlock(A)}</section>
+    <section class="an-sec" aria-label="Tính">${action}${resbox}</section></div>`
+}
+
+/* ===== Các màn CR-09 ===== */
+const REG_LIST = [
+  { name: 'Vùng 1', kind: 'Chữ nhật', area: '38,2 ha' },
+  { name: 'Vùng 2', kind: 'Polygon', area: '14,99 ha' },
+  { name: 'Vùng 3', kind: 'Polygon', area: '21,6 ha' },
+]
+const anLayers = () => [
+  { name: 'vector_fields_polygons.geojson', type: 'vector', geom: 'Polygon', color: '#e65100' },
+  { name: 'geotiff_4band_ndvi_known.tif', type: 'raster', sub: '4 band' },
+]
+const base = { regions: REG_LIST, sel: 1 }
+const an = (id, label, A, extra = {}) => ({
+  label, tab: 'analysis', count: 2, body: () => analysisTab(A), draw: { mode: 'idle', canDelete: !!(A.regions || []).length && A.source !== 'feature', ...(extra.draw || {}) },
+  map: extra.map === undefined ? { regions: regionsMap((A.source === 'feature') ? -1 : A.sel ?? -1) } : extra.map, overlays: extra.overlays, scroll: extra.scroll,
+})
+const featMap = (sel, hover) => ({ vec: vecMap(hover), regions: sel ? [{ pts: blk(2, 1, 3, 2), rings: [blk(2, 1, 3, 2), HOLE], sel: true }] : [] })
+Object.assign(SCREENS, {
+  'r-idle': an('r-idle', 'r · Vùng vẽ (thường / đang chọn)', { ...base }),
+  'r-none': an('r-none', 'r · Chưa có vùng', { regions: [] }, { map: null }),
+  'r-rect': an('r-rect', 'r · Đang vẽ hình chữ nhật', { ...base }, { draw: { mode: 'rect', canDelete: true }, map: { regions: regionsMap(1), rect: [[.14, .20], [.30, .38]] } }),
+  'r-poly': an('r-poly', 'r · Đang vẽ polygon', { ...base }, { draw: { mode: 'poly', canDelete: true }, map: { regions: regionsMap(1), draft: { pts: [[.10, .20], [.24, .14], [.30, .30]], cursor: [.20, .40] } } }),
+  'r-edit': an('r-edit', 'r · Chỉnh sửa đỉnh', { ...base }, { draw: { mode: 'edit', canDelete: true }, map: { regions: regionsMap(1), handles: REG2 } }),
+  'n-noraster': an('n-noraster', 'n · Không có raster phù hợp', { ...base, noRaster: true }),
+  'n-noregion': an('n-noregion', 'n · Chưa có vùng', { regions: [] }, { map: null }),
+  'n-ready': an('n-ready', 'n · Đã chọn vùng, chưa tính', { ...base }),
+  'n-same': an('n-same', 'n · Red = NIR', { ...base, same: true }),
+  'n-nohint': an('n-nohint', 'n · Không có gợi ý band', { ...base, plain: true, hint: 'none', raster: 'sentinel2_small.tif' }),
+  'n-scale-file': an('n-scale-file', 'n · Scale/offset từ file', { ...base, scale: 'file', scaled: true, raster: 'geotiff_4band_scaled.tif' }),
+  'n-scale-override': an('n-scale-override', 'n · Ghi đè scale/offset', { ...base, scale: 'override', scaled: true, raster: 'geotiff_4band_scaled.tif' }),
+  'n-computing': an('n-computing', 'n · Đang tính', { ...base, busy: true }, { scroll: true }),
+  'n-result': an('n-result', 'n · Kết quả', { ...base, result: R_OK }, { scroll: true }),
+  'n-estimated': an('n-estimated', 'n · Ước lượng', { ...base, result: { ...R_OK, estimated: true } }, { scroll: true }),
+  'n-outofrange': an('n-outofrange', 'n · Có pixel ngoài −1…1', { ...base, result: { ...R_OK, outOfRange: 38, mean: .31, min: -1.84, max: 1.32, classes: [3.1, 9.4, 37.5, 50] } }, { scroll: true }),
+  'n-coverage': an('n-coverage', 'n · Vùng ra ngoài raster', { ...base, result: { ...R_OK, coverage: .62, valid: 931, inRegion: 944, area: '9,3 ha' } }, { scroll: true }),
+  'n-stale': an('n-stale', 'n · Kết quả đã cũ', { ...base, result: R_OK, stale: true }, { scroll: true }),
+  'n-error': an('n-error', 'n · Lỗi khi tính', { ...base, result: R_OK, stale: true }, { scroll: true, overlays: ['anerr'] }),
+  'n-save': an('n-save', 'n · Lưu vùng thành Dataset', { ...base, save: true }, { overlays: ['savetoast'], scroll: 'save' }),
+  'n-feature': an('n-feature', 'n · Feature: chọn trên map', { source: 'feature', feature: { pick: true } }, { map: featMap(false, 2) }),
+  'n-feature-sel': an('n-feature-sel', 'n · Feature: đã chọn', { source: 'feature', feature: { sel: 3 } }, { map: featMap(true) }),
+  'n-feature-many': an('n-feature-many', 'n · Feature: nhiều mục, nhập fid', { source: 'feature', feature: { many: true, value: '120000', error: 'Không có feature fid 120000 trong layer.' } }, { map: featMap(false) }),
+})
+Object.assign(OVERLAYS, {
+  anerr: () => `<div class="toasts" aria-live="polite">${toast('error', 'calert', '', 'Vùng không có pixel hợp lệ: toàn NoData hoặc nhỏ hơn một pixel.')}</div>`,
+  savetoast: () => `<div class="toasts" aria-live="polite">${toast('progress', 'upload', 'vung-20261230-101530.geojson', '', false, `<div class="progressbar" role="progressbar" aria-label="Tiến độ upload" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><i style="width:60%"></i></div>`)}</div>`,
+})
+GROUPS['c-draw'] = ['r-idle', 'r-none', 'r-rect', 'r-poly', 'r-edit']
+GROUPS['c-analysis'] = ['n-noraster', 'n-noregion', 'n-ready', 'n-same', 'n-nohint', 'n-scale-file', 'n-scale-override', 'n-computing', 'n-result', 'n-estimated', 'n-outofrange', 'n-coverage', 'n-stale', 'n-error', 'n-save', 'n-feature', 'n-feature-sel', 'n-feature-many']
+
+/* ===== Phần giải thích dưới mockup: màu vùng vẽ, ngưỡng NDVI, điểm cần duyệt ===== */
+const lum = (h) => { const lin = (c) => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4 }; const [r, g, b] = hex2rgb(h); return .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b) }
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05) }
+const REGION_COLOR = '#c026d3'
+const BASEMAP_REF = [['Positron', '#f2f3f0'], ['Liberty', '#f8f4f0'], ['OpenStreetMap', '#f2efe9'], ['Không nền', '#f3f4f6'], ['Dark', '#0c0c0c']]
+document.getElementById('below').insertAdjacentHTML('beforeend', `
+  <h2>Màu vùng vẽ (CR-09 §7.1): đo tương phản, cần duyệt</h2>
+  <p class="lead">Vùng phân tích dùng một màu: <b>${REGION_COLOR}</b> (tím hồng), khác 8 màu tự gán của vector layer về kiểu nét: vùng thường nét đứt 2 px, vùng đang chọn nét liền 3,5 px kèm đỉnh kéo được khi sửa. Vùng đang chọn không phân biệt chỉ bằng màu. Số đo là tương phản của nét với màu nền basemap sáng nhất và tối nhất (WCAG 1.4.11, cần ≥ 3:1), tính ngay trong trang này.</p>
+  <table class="t2"><tr><th>Basemap</th><th>Màu nền</th><th>Mẫu nét</th><th>Tương phản</th><th>Kết quả</th></tr>
+  ${BASEMAP_REF.map(([n, c]) => { const r = contrast(REGION_COLOR, c); return `<tr><td>${n}</td><td><code>${c}</code></td><td><svg width="150" height="26" style="background:${c};border-radius:4px;vertical-align:middle" aria-hidden="true"><line x1="8" x2="64" y1="13" y2="13" stroke="${REGION_COLOR}" stroke-width="2" stroke-dasharray="7 4"/><line x1="80" x2="142" y1="13" y2="13" stroke="${REGION_COLOR}" stroke-width="3.5"/></svg></td><td>${r.toFixed(2).replace('.', ',')} : 1</td><td class="${r >= 3 ? 'ok' : ''}">${r >= 3 ? 'Đạt (≥ 3:1)' : 'Không đạt'}</td></tr>` }).join('')}
+  </table>
+  <p class="lead">Ngoài basemap, vùng vẽ có thể nằm trên raster hoặc vector layer có màu bất kỳ. Phần này không đo được trước; vì vậy nét có độ dày tối thiểu 2 px, và vùng đang chọn dày hơn.</p>
+
+  <h2>Ngưỡng NDVI tham khảo (spec §4.5): cần duyệt</h2>
+  <p class="lead">Đây là quy ước tham khảo thường dùng, không phải chuẩn cố định. Kết quả hiển thị tỷ lệ pixel hợp lệ trong từng nhóm, kèm nhãn chữ và số %, không chỉ bằng màu.</p>
+  <table class="t2"><tr><th>Nhóm</th><th>Khoảng NDVI</th><th>Ý nghĩa</th><th>Màu trong biểu đồ</th></tr>
+  ${NDVI_CLASSES.map((c) => `<tr><td>${c.short}</td><td>${c.range}</td><td>${c.name}</td><td><span class="sw2" style="background:${c.color}"></span><code>${c.color}</code></td></tr>`).join('')}
+  </table>
+  <p class="lead">Histogram tô theo dải RdYlGn (ColorBrewer, đã có ở danh sách ramp phía trên) trên khoảng −1 đến 1, 100 bin; ba đường chấm đánh dấu các ngưỡng 0, 0,2 và 0,5.</p>
+
+  <h2>Điểm cần người dùng duyệt cùng mockup</h2>
+  <ol class="lead" style="line-height:1.6">
+    <li>Toolbar vẽ nằm dưới control zoom, bên phải; hướng dẫn hiện ngay trong khối toolbar khi một chế độ đang bật. Toolbar chỉ hiện khi tab Phân tích đang mở; vùng đã vẽ vẫn hiện ở các tab khác.</li>
+    <li>Hướng dẫn polygon ghi Enter, bấm đúp, bấm đỉnh đầu để kết thúc và Esc để huỷ. <b>Backspace không bỏ được đỉnh vừa đặt</b> (kết quả SH-04), nên spec §7.2 được hiểu lại theo đó.</li>
+    <li>Vùng đang dùng để tính (vùng vẽ đang chọn hoặc feature vector đang chọn) cùng một màu và cùng kiểu nét liền dày.</li>
+    <li>"Đã cũ" làm mờ biểu đồ và đổi số sang màu chữ phụ, không làm mờ chữ, để chữ vẫn đạt tương phản 4,5:1.</li>
+    <li>Câu cảnh báo vùng ra ngoài raster: "Chỉ ≈ x % diện tích vùng nằm trong raster" (spec ghi "≈ x %" chưa nói rõ phần nào).</li>
+    <li>Chọn vùng đã vẽ để tính bằng danh sách radio (một vùng mỗi lần); xoá vùng bằng nút "Xoá vùng đang chọn" của toolbar.</li>
+    <li>Khối scale/offset thu gọn mặc định và hiện giá trị của file ngay trên dòng tiêu đề.</li>
+  </ol>`)
+
 parseHash(); if (!SCREENS[state.screen]) state.screen = 'a'; syncChrome(); render()
 window.addEventListener('hashchange', () => { parseHash(); syncChrome(); render() })
 </script>

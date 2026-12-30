@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, getRaster, listRasters, tileUrl, uploadRaster } from './api'
+import { analyseIndex, ApiError, getRaster, getVectorFeatures, listRasters, tileUrl, uploadRaster } from './api'
 
 function mockFetch(body: BodyInit | null, status: number) {
   const fn = vi.fn().mockResolvedValue(new Response(body, { status }))
@@ -52,5 +52,41 @@ describe('api client', () => {
 
   it('builds the tile URL', () => {
     expect(tileUrl('abc', 4, 2, 128)).toBe('/api/rasters/abc/tiles/4/2.png?size=128')
+  })
+
+  it('getVectorFeatures asks for polygons only and returns the items', async () => {
+    const fn = mockFetch(JSON.stringify({ items: [{ fid: 0, label: 'A', geometryType: 'Polygon' }] }), 200)
+    await expect(getVectorFeatures('v 1')).resolves.toEqual([{ fid: 0, label: 'A', geometryType: 'Polygon' }])
+    expect(fn.mock.calls[0][0]).toBe('/api/vectors/v%201/features?geometry=polygon')
+  })
+
+  it('getVectorFeatures maps VECTOR_NOT_FOUND to an ApiError', async () => {
+    mockFetch(JSON.stringify({ detail: 'Vector not found.', code: 'VECTOR_NOT_FOUND' }), 404)
+    await expect(getVectorFeatures('x')).rejects.toMatchObject({ status: 404, code: 'VECTOR_NOT_FOUND' })
+  })
+
+  it('analyseIndex posts the JSON body to the raster analysis endpoint and passes the signal', async () => {
+    const fn = mockFetch(JSON.stringify({ index: 'ndvi' }), 200)
+    const body = { index: 'ndvi' as const, bands: { red: 3, nir: 4 }, region: { type: 'vectorFeature' as const, vectorId: 'v1', fid: 5 } }
+    const controller = new AbortController()
+    await analyseIndex('r 1', body, controller.signal)
+    const [url, init] = fn.mock.calls[0]
+    expect(url).toBe('/api/rasters/r%201/analysis/index')
+    expect(init.method).toBe('POST')
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(init.body as string)).toEqual(body)
+    expect(init.signal).toBe(controller.signal)
+  })
+
+  it('analyseIndex keeps the code of a 422 error', async () => {
+    mockFetch(JSON.stringify({ detail: 'Region is outside the raster.', code: 'REGION_OUTSIDE_RASTER' }), 422)
+    const body = { index: 'ndvi' as const, bands: { red: 3, nir: 4 }, region: { type: 'vectorFeature' as const, vectorId: 'v1', fid: 5 } }
+    await expect(analyseIndex('r', body)).rejects.toMatchObject({ status: 422, code: 'REGION_OUTSIDE_RASTER' })
+  })
+
+  it('analyseIndex does not turn an aborted request into a network error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('aborted', 'AbortError')))
+    const body = { index: 'ndvi' as const, bands: { red: 3, nir: 4 }, region: { type: 'vectorFeature' as const, vectorId: 'v1', fid: 5 } }
+    await expect(analyseIndex('r', body)).rejects.toMatchObject({ name: 'AbortError' })
   })
 })

@@ -17,6 +17,8 @@ class Settings:
     max_vector_bytes: int
     max_vector_features: int
     max_vector_positions: int
+    max_analysis_pixels: int
+    max_analysis_vertices: int
     frontend_dist_dir: Path | None
 
 
@@ -46,5 +48,7 @@ def get_settings() -> Settings:
         max_vector_bytes=_int_env("MAX_VECTOR_BYTES", 50 * 1024 * 1024),
         max_vector_features=_int_env("MAX_VECTOR_FEATURES", 100_000),
         max_vector_positions=_int_env("MAX_VECTOR_POSITIONS", 1_000_000),
+        max_analysis_pixels=_int_env("MAX_ANALYSIS_PIXELS", 25_000_000),
+        max_analysis_vertices=_int_env("MAX_ANALYSIS_VERTICES", 100_000),
         frontend_dist_dir=Path(frontend_dist) if frontend_dist else None,
     )

@@ -130,7 +130,7 @@ def _needs_map_info(metadata: dict[str, Any]) -> bool:
     return metadata.get("map") is not None and metadata["map"].get("renderVersion") != current
 
 
-def _is_permanent_read_failure(path: Path, error: Exception) -> bool:
+def is_permanent_read_failure(path: Path, error: Exception) -> bool:
     """True when the original file can never be read: it is gone, or GDAL does not recognise its format.
 
     Any other failure (a locked file, no free file handles) may pass, so it must not be stored.
@@ -159,7 +159,7 @@ def ensure_map_metadata(storage: Storage, metadata: dict[str, Any], settings: Se
                 info = compute_map_info(src, original, raster_id, metadata["render"]["version"], settings)
     except Exception as error:
         logger.warning("Could not read raster %s to compute map metadata", raster_id, exc_info=True)
-        permanent = _is_permanent_read_failure(original, error)
+        permanent = is_permanent_read_failure(original, error)
         info = {
             "sourceBounds": None, "geographicBounds": None, "scales": [], "offsets": [], "maskFlags": [],
             "mapDisplayable": False,

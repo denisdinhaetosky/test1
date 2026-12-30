@@ -61,6 +61,85 @@ def write_uint16_nodata(path: Path, width: int, height: int) -> None:
         dst.write(data[np.newaxis])
 
 
+BLOCK_PX = 100
+PIXEL_M = 10.0
+NDVI_ORIGIN = (500000.0, 2300000.0)
+# (red, nir) raw values per block, row by row; None for the NoData blocks written as 0.
+KNOWN_BLOCKS = [
+    [(1000, 3000), (2000, 2000), (3000, 2000), (1000, 9000)],
+    [(0, 0), (0, 3000), (1000, 3000), (1000, 9000)],
+]
+SCALED_BLOCKS = [
+    [(2000, 4000), (3000, 3000), (4000, 3000), (1500, 5500)],
+    [(0, 0), (0, 4000), (2000, 4000), (1500, 5500)],
+]
+
+
+def write_4band(path: Path, blocks: list[list[tuple[int, int]]], names: bool = True,
+                scale: float | None = None, offset: float | None = None) -> None:
+    height, width = len(blocks) * BLOCK_PX, len(blocks[0]) * BLOCK_PX
+    red = np.zeros((height, width), dtype=np.uint16)
+    nir = np.zeros_like(red)
+    for row, line in enumerate(blocks):
+        for col, (r, n) in enumerate(line):
+            window = (slice(row * BLOCK_PX, (row + 1) * BLOCK_PX), slice(col * BLOCK_PX, (col + 1) * BLOCK_PX))
+            red[window], nir[window] = r, n
+    other = np.full_like(red, 500)
+    with rasterio.open(path, "w", driver="GTiff", width=width, height=height, count=4, dtype="uint16", nodata=0,
+                       crs="EPSG:32648", transform=from_origin(*NDVI_ORIGIN, PIXEL_M, PIXEL_M)) as dst:
+        for number, data in enumerate([other, other, red, nir], start=1):
+            dst.write(data, number)
+            if names:
+                dst.set_band_description(number, ["Blue", "Green", "Red", "NIR"][number - 1])
+        if scale is not None:
+            dst.scales = [scale] * 4
+            dst.offsets = [offset] * 4
+
+
+def write_region_vector(out: Path) -> None:
+    """Polygons over the blocks of the CR-09 rasters (WGS84), for picking a feature by fid.
+
+    Source `id` values are kept by the backend as `sourceId`; the permanent `fid` (0, 1, 2 ... in file
+    order) is assigned on upload. Expected NDVI over geotiff_4band_ndvi_known.tif (also over _scaled.tif):
+    * fid 0 (id 1, "Khối A"): block A, mean 0.5, 10 000 pixels
+    * fid 1 (id 1 again, "Khối B và C"): blocks B and C, duplicate id, mean -0.1, 20 000 pixels
+    * fid 2 (id "vung-d", "Khối D"): block D, mean 0.8
+    * fid 3 (no id, "Khối G có lỗ"): block G with a hole inside, mean 0.5, 7 500 pixels (hole excluded)
+    * fid 4 (id 7, "A và H"): MultiPolygon of blocks A and H, mean 0.65, 20 000 pixels
+    * fid 5 (id 8, no name): strip over the lower half of block D and the upper half of block H, mean 0.8
+    * fid 6 (id 9, "Khối E (NoData)"): block E, every pixel is NoData: NO_VALID_PIXELS (422)
+    """
+    import json
+
+    from pyproj import Transformer
+
+    to_wgs84 = Transformer.from_crs("EPSG:32648", "EPSG:4326", always_xy=True)
+    side = BLOCK_PX * PIXEL_M
+
+    def rect(c0: float, r0: float, c1: float, r1: float) -> list[list[float]]:
+        """Closed ring from block coordinates (column, row), row growing downwards."""
+        x0, x1 = NDVI_ORIGIN[0] + c0 * side, NDVI_ORIGIN[0] + c1 * side
+        y0, y1 = NDVI_ORIGIN[1] - r1 * side, NDVI_ORIGIN[1] - r0 * side
+        return [list(to_wgs84.transform(x, y)) for x, y in [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]]
+
+    def feature(props: dict, geometry: dict, **ident) -> dict:
+        return {"type": "Feature", **ident, "properties": props, "geometry": geometry}
+
+    inset = 0.25
+    data = _fc(
+        feature({"name": "Khối A"}, {"type": "Polygon", "coordinates": [rect(0, 0, 1, 1)]}, id=1),
+        feature({"name": "Khối B và C"}, {"type": "Polygon", "coordinates": [rect(1, 0, 3, 1)]}, id=1),
+        feature({"name": "Khối D"}, {"type": "Polygon", "coordinates": [rect(3, 0, 4, 1)]}, id="vung-d"),
+        feature({"name": "Khối G có lỗ"}, {"type": "Polygon", "coordinates": [
+            rect(2, 1, 3, 2), rect(2 + inset, 1 + inset, 3 - inset, 2 - inset)[::-1]]}),
+        feature({"name": "A và H"}, {"type": "MultiPolygon", "coordinates": [
+            [rect(0, 0, 1, 1)], [rect(3, 1, 4, 2)]]}, id=7),
+        feature({}, {"type": "Polygon", "coordinates": [rect(3, 0.5, 4, 1.5)]}, id=8),
+        feature({"name": "Khối E (NoData)"}, {"type": "Polygon", "coordinates": [rect(0, 1, 1, 2)]}, id=9),
+    )
+    (out / "vector_fields_polygons.geojson").write_text(json.dumps(data), encoding="utf-8")
+
+
 def _fc(*features: dict, **extra) -> dict:
     return {"type": "FeatureCollection", **extra, "features": list(features)}
 
@@ -139,6 +218,11 @@ def main() -> None:
     write_rgb(out / "large_rgb_6000x6000_about_100MB.tif", 6000, 6000)  # striped, no overviews, uncompressed
 
     write_vector_samples(out)
+
+    write_4band(out / "geotiff_4band_ndvi_known.tif", KNOWN_BLOCKS)
+    write_4band(out / "geotiff_4band_scaled.tif", SCALED_BLOCKS, scale=0.0001, offset=-0.1)
+    write_4band(out / "geotiff_4band_no_names.tif", KNOWN_BLOCKS, names=False)
+    write_region_vector(out)
 
     (out / "corrupt.tif").write_bytes(np.random.default_rng(0).bytes(4096))
     (out / "not_a_tiff.png").write_bytes(

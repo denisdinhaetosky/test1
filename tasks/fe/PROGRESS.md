@@ -28,8 +28,13 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 38 | [x] | [FE-20](FE-20-basemap-picker-popover.md) | Basemap picker nổi với ảnh xem trước (CR-06) | 90m | FE-17, FE-18 |
 | 39 | [x] | [FE-23](FE-23-vector-style-state-sync.md) | State style của vector layer và áp lên map (CR-08) | 60m | FE-18, FE-21 |
 | 40 | [x] | [FE-24](FE-24-vector-style-panel.md) | Khối Style trong dòng vector layer (CR-08) | 90m | FE-23 |
+| 47 | [x] | [FE-25](FE-25-draw-state-terra-draw.md) | `useDraw`: state vùng, terra-draw, đổi basemap, thứ tự lớp (CR-09) | 180m | SH-04, mockup duyệt |
+| 48 | [x] | [FE-26](FE-26-draw-toolbar.md) | Toolbar vẽ (CR-09) | 120m | FE-25 |
+| 49 | [ ] | [FE-27](FE-27-vector-feature-pick.md) | Chọn polygon từ vector layer (CR-09) | 120m | BE-11, FE-25 |
+| 50 | [ ] | [FE-28](FE-28-analysis-tab.md) | Tab Phân tích: raster, band, scale/offset, vùng, kết quả (CR-09) | 210m | BE-13, FE-26, FE-27 |
+| 51 | [ ] | [FE-29](FE-29-save-region-dataset.md) | Lưu vùng đã vẽ thành Dataset (CR-09) | 60m | FE-26 |
 
-Tổng nhóm: ~2105 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285 + CR-06 660 + CR-07 285 + CR-08 150).
+Tổng nhóm: ~2795 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285 + CR-06 660 + CR-07 285 + CR-08 150 + CR-09 690).
 
 ## Checklist
 
@@ -57,6 +62,11 @@ Tổng nhóm: ~2105 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + C
 - [x] **FE-20** — Basemap picker nổi với ảnh xem trước (CR-06)
 - [x] **FE-23** — State style của vector layer và áp lên map (CR-08)
 - [x] **FE-24** — Khối Style trong dòng vector layer (CR-08)
+- [x] **FE-25** — `useDraw`: state vùng, terra-draw, đổi basemap, thứ tự lớp (CR-09)
+- [x] **FE-26** — Toolbar vẽ (CR-09)
+- [ ] **FE-27** — Chọn polygon từ vector layer (CR-09)
+- [ ] **FE-28** — Tab Phân tích: raster, band, scale/offset, vùng, kết quả (CR-09)
+- [ ] **FE-29** — Lưu vùng đã vẽ thành Dataset (CR-09)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -78,3 +88,9 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-29 — CR-06 (thiết kế lại giao diện Map Viewer): thêm FE-15..FE-20. FE-16 trở đi chờ người dùng duyệt mockup của SH-03. Xem [tasks/README.md §7.5](../README.md#75-cr-06--thiết-kế-lại-giao-diện-map-viewer).
 - 2026-12-29 — CR-07 (chỉnh hiển thị raster khi xem): thêm FE-21 (làm trong lúc chờ duyệt mockup) và FE-22 (sau FE-18); FE-16 thêm `UiSelect`. Xem [tasks/README.md §7.6](../README.md#76-cr-07--chỉnh-hiển-thị-raster-khi-xem).
 - 2026-12-30 — CR-08 (chỉnh hiển thị vector khi xem): thêm FE-23 (state + áp paint) và FE-24 (khối Style vector). Làm trước INT-04. Xem [tasks/README.md §7.7](../README.md#77-cr-08--chỉnh-hiển-thị-vector-khi-xem).
+- 2026-12-30 — CR-09 (chọn vùng và tính NDVI, nhánh `sprint4`): thêm FE-25..FE-29 (sau khi SH-04 đạt và mockup SH-05 được duyệt). Xem [tasks/README.md §7.8](../README.md#78-cr-09--chọn-vùng-và-tính-ndvi).
+- 2026-12-30 — FE-25 xong: `useDraw` + `drawRegions` + `drawStyle`, nối vào `MapView`. Chrome thật: vẽ, sửa, xoá, giữ vùng qua 6 nền và 2 lần đổi nhanh, lớp vẽ luôn trên cùng khi đổi thứ tự/thêm/gỡ layer. Chunk Map Viewer 1.224,92 kB (gzip 329,13), nâng `chunkSizeWarningLimit` lên 1300. Chi tiết trong [FE-25](FE-25-draw-state-terra-draw.md).
+- 2026-12-30 — FE-26 xong: `DrawToolbar` (4 nút, hướng dẫn trong toolbar, Esc thoát công cụ), tab "Phân tích" (nội dung tạm đến FE-28), `UiIconButton.tooltipSide`. Chrome thật + axe không lỗi. Chi tiết trong [FE-26](FE-26-draw-toolbar.md).
+- 2026-12-30 — FE-27 xong: `usePickFeature` + `VectorFeaturePicker` (danh sách ≤ 1000 hoặc ô `fid`, nút "Chọn trên bản đồ", tô feature trên source của layer, giữ qua đổi basemap, bỏ khi ẩn/gỡ layer). Chrome thật + axe không lỗi; vitest 440. Form đặt tạm trong tab Phân tích đến FE-28. Chi tiết trong [FE-27](FE-27-vector-feature-pick.md).
+- 2026-12-30 — FE-28 xong: tab Phân tích (`AnalysisPanel`, `AnalysisResult`, `DrawnRegionList`, `useAnalysis`, `lib/analysis.ts`): raster, band Red/NIR (không gợi ý thì để trống), ghi đè scale/offset, hai nguồn vùng, tính/huỷ, kết quả và "Đã cũ", câu lỗi theo mã. Chrome thật + axe không lỗi; vitest 511. Cảnh báo độ phủ đổi ngưỡng còn < 0,95. Chi tiết trong [FE-28](FE-28-analysis-tab.md).
+- 2026-12-30 — FE-30 xong (bổ sung theo yêu cầu người dùng): tab Phân tích chỉ liệt kê raster phủ vùng đang chọn, tự chuyển raster khi đổi vùng (có thông báo), trạng thái trống khi không raster nào phủ vùng. Sửa thêm: `useLayers.addRaster` lưu metadata trước khi thêm layer; `DrawnRegionList` chuyển `role="radiogroup"` khỏi `<ul>` (axe `listitem`). Vitest 527, Chrome 31/31. Chi tiết trong [FE-30](FE-30-rasters-for-region.md).

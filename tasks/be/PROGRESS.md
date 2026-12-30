@@ -14,8 +14,11 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 18 | [x] | [BE-08](BE-08-vector-geojson-service.md) | Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04) | 120m | SH-02 |
 | 29 | [x] | [BE-09](BE-09-band-stats-ramps-api.md) | Thống kê theo band và danh sách color ramp (CR-07) | 90m | — |
 | 30 | [x] | [BE-10](BE-10-map-tile-style-params.md) | Tham số style trên URL map tile (CR-07) | 120m | BE-09 |
+| 43 | [x] | [BE-11](BE-11-vector-feature-ids.md) | `fid` cố định cho vector, bổ sung dataset cũ, danh sách feature (CR-09) | 120m | — |
+| 44 | [x] | [BE-12](BE-12-band-info-suggestion.md) | Thông tin band và gợi ý Red/NIR trong metadata (CR-09) | 75m | — |
+| 46 | [x] | [BE-13](BE-13-index-analysis-api.md) | Endpoint tính chỉ số trong vùng (NDVI) (CR-09) | 210m | BE-11, BE-12 |
 
-Tổng nhóm: ~840 phút (MVP 195 + CR-04 435 + CR-07 210).
+Tổng nhóm: ~1245 phút (MVP 195 + CR-04 435 + CR-07 210 + CR-09 405).
 
 ## Checklist
 
@@ -29,6 +32,9 @@ Tổng nhóm: ~840 phút (MVP 195 + CR-04 435 + CR-07 210).
 - [x] **BE-08** — Vector Service: upload, kiểm tra, phục vụ GeoJSON (CR-04)
 - [x] **BE-09** — Thống kê theo band và danh sách color ramp (CR-07)
 - [x] **BE-10** — Tham số style trên URL map tile (CR-07)
+- [x] **BE-11** — `fid` cố định cho vector, bổ sung dataset cũ, danh sách feature (CR-09)
+- [x] **BE-12** — Thông tin band và gợi ý Red/NIR trong metadata (CR-09)
+- [x] **BE-13** — Endpoint tính chỉ số trong vùng (NDVI) (CR-09)
 
 Lệnh test chung: `docker compose run --rm backend pytest -q`
 
@@ -39,3 +45,8 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-29 — INT-02 sửa hai lỗi của CR-04 (chi tiết ở INT-02): BE-07 đọc `nearest` khi zoom thấp hơn zoom gốc trên 5 mức với raster EPSG:3857 (trước đó `average` làm tile zoom thấp treo hàng phút); BE-06 chỉ lưu `REPROJECTION_FAILED` khi file thiếu hoặc hỏng.
 - 2026-12-29 — BE-04 và BE-07: sửa race khi nhiều request cùng một tile chưa cache trả 500 trên bind mount Windows (`cached_file`, `write_bytes_if_absent`). Chi tiết trong [integration/PROGRESS.md](../integration/PROGRESS.md).
 - 2026-12-29 — CR-07 (chỉnh hiển thị raster khi xem): thêm BE-09, BE-10, làm trong lúc chờ duyệt mockup SH-03. Xem [tasks/README.md §7.6](../README.md#76-cr-07--chỉnh-hiển-thị-raster-khi-xem).
+- 2026-12-30 — CR-09 (chọn vùng và tính NDVI, nhánh `sprint4`): thêm BE-11, BE-12, BE-13, làm trong lúc chờ duyệt mockup SH-05. Xem [tasks/README.md §7.8](../README.md#78-cr-09--chọn-vùng-và-tính-ndvi).
+- 2026-12-30 — BE-11 xong: `fid` cố định trong `id` của feature (`sourceId` giữ id gốc), đánh số một lần cho dataset cũ, `GET /api/vectors/{id}/features`; pytest 315. Thêm marker `featureIds` trong `data.geojson` để chịu được dừng giữa chừng. Chi tiết trong [BE-11](BE-11-vector-feature-ids.md).
+- 2026-12-30 — BE-12 xong: `bandInfo` và `indexBandSuggestion` (colorInterp > description > wavelength, không đoán theo mã band), bổ sung một lần cho raster cũ; pytest 365. `sentinel2_small.tif` thật có tên band nên gợi ý 3/4. Chi tiết trong [BE-12](BE-12-band-info-suggestion.md).
+- 2026-12-30 — BE-13 xong: `POST /api/rasters/{id}/analysis/index` (NDVI trong vùng từ giá trị gốc, scale/offset áp một lần, đọc thu nhỏ khi vượt `MAX_ANALYSIS_PIXELS`); pytest 456; vùng nhỏ < 80 ms, toàn raster 95 triệu pixel ≈ 1 s. Chi tiết và điểm cần biết trong [BE-13](BE-13-index-analysis-api.md).
+- 2026-12-30 — BE-14 xong (bổ sung cho FE-30): `bbox` của từng feature trong `GET /api/vectors/{id}/features`; pytest 457. Chi tiết trong [BE-14](BE-14-feature-bbox.md).

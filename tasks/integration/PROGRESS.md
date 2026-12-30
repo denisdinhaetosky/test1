@@ -8,6 +8,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 23 | [x] | [INT-02](INT-02-map-viewer-regression-readme-acceptance.md) | Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04) | 120m | SH-02, BE-05..08, FE-08..11 |
 | 27 | [x] | [INT-03](INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | 120m | FE-12..14 |
 | 41 | [ ] | [INT-04](INT-04-redesign-regression-acceptance.md) | Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08) | 185m | SH-03, FE-15..24, BE-09, BE-10 |
+| 52 | [ ] | [INT-05](INT-05-region-ndvi-acceptance.md) | Regression, README, nghiệm thu (CR-09) | 150m | SH-04, SH-05, BE-11..13, FE-25..29 |
 
 ## Checklist
 
@@ -15,6 +16,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 - [x] **INT-02** — Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04)
 - [x] **INT-03** — Kịch bản đổi basemap, README, nghiệm thu lại (CR-05)
 - [ ] **INT-04** — Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08)
+- [ ] **INT-05** — Regression, README, nghiệm thu (CR-09)
 
 ## Nghiệm thu cuối (§10 của spec)
 
@@ -129,3 +131,8 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-29 — CR-06 (thiết kế lại giao diện Map Viewer): thêm INT-04; tiêu chí nghiệm thu ở spec CR-06 §12. Xem [tasks/README.md §7.5](../README.md#75-cr-06--thiết-kế-lại-giao-diện-map-viewer).
 - 2026-12-29 — CR-07 (chỉnh hiển thị raster khi xem): INT-04 nghiệm thu chung CR-06 + CR-07 (spec CR-07 §11). Xem [tasks/README.md §7.6](../README.md#76-cr-07--chỉnh-hiển-thị-raster-khi-xem).
 - 2026-12-30 — CR-08 (chỉnh hiển thị vector khi xem): INT-04 nghiệm thu chung CR-06 + CR-07 + CR-08 (spec CR-08 §9), +20m. Xem [tasks/README.md §7.7](../README.md#77-cr-08--chỉnh-hiển-thị-vector-khi-xem).
+- 2026-12-30 — CR-09 (chọn vùng và tính NDVI, nhánh `sprint4`): thêm INT-05 (nghiệm thu spec CR-09 §10). Xem [tasks/README.md §7.8](../README.md#78-cr-09--chọn-vùng-và-tính-ndvi).
+- 2026-12-30 — **INT-04 tạm dừng ở khoảng 85% theo yêu cầu của người dùng** để làm CR-09 (nhánh `sprint4`); làm tiếp sau CR-09.
+  - Đã đạt: pytest 301, Vitest 359, build; K1–K11 và §17.7; CR-07 §11 (4 raster × 5 mode); CR-08 §9 (23/23); §10 và §13 phần API và phần lớn UI legacy; không control bị che (4 kích thước × 2 theme); axe không có lỗi serious/critical; luồng chỉ bàn phím; pan 60 FPS với GPU thật; bundle legacy không có Inter/Lucide/MapLibre.
+  - Đã sửa trong lúc nghiệm thu, commit `e8cd2f6` (đã merge): `frontend/src/style.css` (chữ 14 px, thứ tự scale/attribution, ẩn zoom khi popover basemap mở, `--mv-text-muted` tối `#a9b6c9`), `frontend/src/views/MapView.vue` (Tab vào panel trước), spec CR-06 §5.2 và `docs/design/map-viewer-mockup.html`. Vitest và build pass sau sửa; script UI **chưa chạy lại** trên code đã sửa.
+  - Còn lại: (1) chạy lại script UI trên code đã sửa (bản demo Docker cổng 18000, Vite 15173); (2) nút View của legacy không mở tab mới trong script (hover 1 request đạt; nghi do đường chuột của script), kiểm lại; (3) kiểm bản build có cấu hình riêng (cổng 18002); (4) README, `docs/design/design-system.md`, con trỏ trong `frontend/CLAUDE.md`; (5) đánh dấu tiêu chí đạt ở spec CR-06 §12, CR-07 §11, CR-08 §9; (6) cập nhật PROGRESS và `tasks/README.md` §7; (7) dọn container, image `claude-int04-*`, thư mục tạm, cổng; (8) commit. Ghi nhận khác biệt: mockup có phụ đề "Raster · RGB", app chỉ hiện "Raster".

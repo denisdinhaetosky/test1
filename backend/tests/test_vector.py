@@ -50,7 +50,10 @@ def test_upload_mixed_geometries(client: TestClient) -> None:
     response = post(client, MIXED)
     assert response.status_code == 201, response.text
     body = response.json()
-    assert set(body) == {"id", "filename", "sizeBytes", "createdAt", "geometryTypes", "featureCount", "bounds", "dataUrl"}
+    assert set(body) == {
+        "id", "filename", "sizeBytes", "createdAt", "geometryTypes", "featureCount", "bounds", "featureIds", "dataUrl",
+    }
+    assert body["featureIds"] == "fid-v1"
     assert body["geometryTypes"] == sorted(["Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon"])
     assert body["featureCount"] == 7
     assert body["bounds"] == [104.0, 20.0, 106.5, 23.5]  # altitude (3rd number) is ignored

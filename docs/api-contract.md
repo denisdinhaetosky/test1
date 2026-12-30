@@ -148,9 +148,12 @@ Field legacy giữ nguyên. Các field dưới đây được thêm vào cùng o
   "geometryTypes": ["MultiPolygon", "Polygon"],
   "featureCount": 12,
   "bounds": [105.6, 20.9, 105.9, 21.2],
+  "featureIds": "fid-v1",
   "dataUrl": "/api/vectors/{id}/data.geojson"
 }
 ```
+
+`featureIds` thêm ở CR-09, xem [phần CR-09](#api-contract--chọn-vùng-và-tính-ndvi-cr-09).
 
 - `geometryTypes`: các kiểu geometry có trong file, đã sắp xếp.
 - `featureCount`: số feature trong file, kể cả feature có `geometry: null`.
@@ -275,3 +278,137 @@ Không có tham số style nào → hành vi, header và cache đĩa **giống h
 - Không có `min`/`max`: dùng `metadata.render.stretch` nếu `mode` và `bands` đúng như lúc upload (`rgb`/`rgba` → `rgb` với `render.bands`; `gray`/`fallback-gray` → `gray` với `render.bands`; ngoài ra không có ngoại lệ, kể cả `gray-inverted` và `ramp` cùng band), ngược lại dùng P2–98 gộp của các band đang dùng (`presets.p2_98` của `/stats`, tính và cache khi cần).
 - Resampling: `palette` dùng `nearest`; mode khác dùng như tile mặc định (kể cả quy tắc `MAX_AVERAGED_LEVELS`).
 - Cache: tile có tham số style **không ghi cache đĩa** (không tạo file trong `cache/map-tiles/`). Header theo `v` như tile mặc định: `v` đúng `map.renderVersion` → `public, max-age=31536000, immutable` (URL đã chứa đủ tham số nên nội dung không đổi), thiếu hoặc lệch → `no-cache`. `ETag` tính theo nội dung ảnh (trả 304 khi `If-None-Match` khớp). Tile không giao với raster trả PNG trong suốt dùng chung, `ETag` `"empty-256"`.
+
+---
+
+# API contract — chọn vùng và tính NDVI (CR-09)
+
+Nguồn: [spec CR-09 §5, §6](../specs/region-index-analysis-spec.md). Phần BE-11 (`fid`, danh sách feature) ở dưới; thông tin band (BE-12) và tính chỉ số trong vùng (BE-13).
+
+## Định danh feature `fid` (BE-11)
+
+- Mỗi feature trong `data.geojson` có `id` là **số nguyên `fid`** (0, 1, 2… theo thứ tự trong file lúc upload), cố định về sau; không bao giờ gán lại.
+- `id` gốc của feature trong file upload (chuỗi hoặc số, có thể trùng hoặc thiếu) nằm ở foreign member `sourceId` của feature (giữ nguyên giá trị và kiểu; feature không có `id` thì không có `sourceId`). `properties` và `geometry` không đổi. `original.*` không đổi.
+- `FeatureCollection` trong `data.geojson` có thêm `"featureIds": "fid-v1"` (đánh dấu đã đánh số, để một file không bị đánh số hai lần).
+- `VectorMetadata.featureIds = "fid-v1"` khi dataset đã được đánh số. Mọi dataset trả về từ API đều có field này.
+- Dataset upload trước CR-09 được đánh số **một lần** khi có request đầu tiên đọc nó (`GET /api/vectors`, `GET /api/vectors/{id}`, `GET /api/vectors/{id}/data.geojson`, `GET /api/vectors/{id}/features`): ghi lại `data.geojson` nguyên tử rồi lưu metadata. Nhiều request đồng thời chỉ đánh số một lần. Lỗi đọc/ghi tạm thời không lưu trạng thái, lần sau thử lại (request đó vẫn trả metadata như cũ, không có `featureIds`).
+- `data.geojson` của dataset cũ đổi nội dung nên `ETag` đổi một lần. Header vẫn là `public, max-age=86400`: trình duyệt đã tải bản cũ trước CR-09 có thể giữ bản thiếu `id` tới 24 giờ (tải lại cứng để lấy bản mới).
+- MapLibre trả `feature.id` = `fid` cho `queryRenderedFeatures` (không bật `generateId`/`promoteId`).
+
+## Endpoint mới (BE-11)
+
+| Method | Endpoint | Thành công | Lỗi có thể có |
+|---|---|---|---|
+| GET | `/api/vectors/{id}/features?geometry=polygon` | 200 `{"items": VectorFeatureItem[]}` | 404, 422 |
+
+`VectorFeatureItem`:
+
+```json
+{ "fid": 3, "label": "Thửa 3", "geometryType": "Polygon", "bbox": [105.0, 20.0, 105.5, 20.5] }
+```
+
+- Chỉ feature `Polygon` và `MultiPolygon` (`geometryType` là một trong hai), theo thứ tự `fid` tăng dần. Feature `geometry: null`, điểm, đường không có trong danh sách. Không có polygon nào thì `items` là `[]`.
+- `label`: giá trị của thuộc tính đầu tiên theo thứ tự `name`, `Name`, `NAME`, `ten`, `title` mà giá trị là chuỗi không rỗng (chuỗi chỉ có khoảng trắng bị bỏ qua); giữ nguyên chuỗi. Không có thì `null`.
+- `bbox` (BE-14): `[west, south, east, north]` của feature, WGS84 lon/lat, gồm mọi phần của MultiPolygon, bỏ độ cao của vị trí 3D. Frontend dùng để lọc raster phủ vùng (FE-30); không dùng thay hình học khi tính.
+- `geometry` mặc định `polygon`; giá trị khác (kể cả rỗng) → 422 `INVALID_REQUEST`. Vector không tồn tại hoặc ID sai định dạng → 404 `VECTOR_NOT_FOUND`.
+- Nếu dataset cũ không đọc/ghi được lúc đánh số → 500 `INTERNAL_ERROR` (thử lại được).
+
+## Field mới của `RasterMetadata` (BE-12)
+
+```json
+{
+  "bandInfo": [
+    { "band": 1, "description": "blue", "colorInterp": "gray", "wavelengthUm": null, "scale": 1.0, "offset": 0.0 },
+    { "band": 3, "description": "red", "colorInterp": "undefined", "wavelengthUm": 0.665, "scale": 0.0001, "offset": -0.1 }
+  ],
+  "indexBandSuggestion": { "red": 3, "nir": 4, "source": { "red": "description", "nir": "description" } }
+}
+```
+
+- `bandInfo`: một mục mỗi band (`band` bắt đầu từ 1). `description`: tên band trong file, `null` nếu không có hoặc chỉ có khoảng trắng. `colorInterp`: như `RasterMetadata.colorInterp` (chữ thường; có thể là `nir` với GDAL ≥ 3.10, rasterio 1.5 có kiểu này). `wavelengthUm`: `CENTRAL_WAVELENGTH_UM` của band (metadata domain `IMAGERY`, GDAL ≥ 3.10), `null` nếu không có. `scale`, `offset`: giá trị GDAL của band (mặc định 1 và 0); trùng với `scales`, `offsets` (CR-04).
+- `indexBandSuggestion`: `red`, `nir` là số band (từ 1) hoặc `null`; `source.red`, `source.nir` là `colorInterp` | `description` | `wavelength` | `null`. Chỉ lặp lại điều file ghi, không đoán.
+  - Mỗi vai trò độc lập, kiểm theo thứ tự `colorInterp` → `description` → `wavelength`; nguồn đầu tiên có band khớp quyết định. Nếu nguồn đó khớp **nhiều hơn một** band thì vai trò là `null` và không thử nguồn sau (một file ghi "Red" hai lần không rõ hơn nhờ bước sóng).
+  - `colorInterp`: `red` → Red, `nir` → NIR.
+  - `description`: khớp cả chuỗi sau khi bỏ khoảng trắng thừa, không phân biệt hoa thường: Red = `red`; NIR = `nir`, `near infrared`, `near-infrared`. `Red Edge`, `Red (665 nm)`, `Near_Infrared` không khớp.
+  - `wavelength` (µm, gồm hai đầu): Red 0,62–0,69; NIR 0,76–0,90.
+  - Không bao giờ dùng mã band (`B4`, `B04`, `B8`…) hay số thứ tự band.
+- Ảnh RGB thường có `red` (từ `colorInterp`) và `nir = null`: không đủ để tính NDVI.
+- Raster upload trước CR-09 được bổ sung hai field này một lần khi đọc metadata (`GET /api/rasters`, `GET /api/rasters/{id}`; chỉ đọc header). File không đọc được vĩnh viễn (mất file, không phải TIFF) được lưu với `bandInfo: []` và gợi ý toàn `null`; lỗi đọc tạm thời chỉ trả cho request đó, không lưu.
+
+## `POST /api/rasters/{id}/analysis/index` (BE-13)
+
+Tính thống kê của một chỉ số (hiện chỉ `ndvi`) trong một vùng, từ **giá trị gốc** của file (không phải ảnh tile đã stretch). Không cache, không ghi vào storage.
+
+Request (JSON, tối đa 10 MB; vượt → 413 `FILE_TOO_LARGE`; không phải JSON hoặc không phải object → 422 `INVALID_ANALYSIS_PARAMS`):
+
+```json
+{
+  "index": "ndvi",
+  "bands": { "red": 3, "nir": 4 },
+  "scaling": { "nir": { "scale": 0.0001, "offset": -0.1 } },
+  "region": { "type": "geometry", "geometry": { "type": "Polygon", "coordinates": [[[13.40, 48.25], [13.42, 48.25], [13.42, 48.26], [13.40, 48.25]]] } }
+}
+```
+
+- `index`: `"ndvi"` (`(NIR − Red) / (NIR + Red)`, khoảng lý thuyết [−1, 1]).
+- `bands`: đúng hai khoá `red`, `nir`; số nguyên (không phải `true`, chuỗi hay số thực) trong `1..bandCount`, khác nhau.
+- `scaling` (tuỳ chọn): khoá là `red` và/hoặc `nir`; mỗi mục cần cả `scale` (hữu hạn, khác 0) và `offset` (hữu hạn). **Ghi đè thay hoàn toàn** giá trị scale/offset của file cho band đó (không cộng dồn). Không có ghi đè thì dùng giá trị của file (`bandInfo[].scale/offset`); file khai scale 0 hoặc không hữu hạn thì phải gửi `scaling` cho band đó (422 `INVALID_ANALYSIS_PARAMS`). Giá trị vật lý = giá trị thô × scale + offset, áp đúng một lần; NoData so trên giá trị thô.
+- `region` là một trong hai:
+  - `{ "type": "geometry", "geometry": Polygon | MultiPolygon }`: WGS84, thứ tự lon/lat, ring đóng ≥ 4 vị trí (2 hoặc 3 số hữu hạn), tối đa `MAX_ANALYSIS_VERTICES` đỉnh cho cả vùng, không có cạnh vắt qua kinh tuyến 180 (độ chênh lon giữa hai đỉnh liên tiếp > 180). Ring đầu là ngoài, các ring sau là lỗ.
+  - `{ "type": "vectorFeature", "vectorId": "…", "fid": 5 }`: geometry lấy từ `data.geojson` đã lưu theo `fid` (dataset cũ được đánh số khi cần, xem BE-11); `fid` là số nguyên ≥ 0.
+- Không kiểm tra polygon tự cắt. Vùng vẽ bằng terra-draw được chặn tự cắt ở frontend; feature tự cắt trong dataset cho kết quả theo quy tắc rasterize của GDAL và diện tích geodesic có thể sai.
+
+Cách tính:
+
+- Vùng được thêm đỉnh trên các cạnh (mỗi đoạn ≤ 1/100 cạnh dài của bbox vùng, tối đa thêm 10 000 đỉnh) rồi chuyển sang CRS của raster; chỉ đọc cửa sổ bao vùng của hai band.
+- Pixel thuộc vùng khi **tâm pixel** nằm trong polygon (lỗ bị loại). Pixel hợp lệ: thuộc vùng, không NoData/mask ở cả hai band (theo mask của GDAL: NoData, alpha, mask), giá trị hữu hạn, `NIR + Red ≠ 0`.
+- Cửa sổ lớn hơn `MAX_ANALYSIS_PIXELS` được đọc thu nhỏ (`nearest`, GDAL dùng overview nếu có): `resolution.estimated = true`, `decimation` = hệ số thu nhỏ mỗi chiều (số nguyên ≥ 2); các con số là ước lượng.
+- Raster phải có CRS và geotransform hướng bắc lên (không xoay, không lật); khác → 422 `RASTER_NOT_GEOREFERENCED`.
+
+Response 200:
+
+```json
+{
+  "index": "ndvi", "rasterId": "…",
+  "bands": { "red": 3, "nir": 4 },
+  "scaling": { "red": { "scale": 1.0, "offset": 0.0, "source": "file" }, "nir": { "scale": 0.0001, "offset": -0.1, "source": "override" } },
+  "region": { "type": "vectorFeature", "vectorId": "…", "fid": 5, "regionAreaM2": 152340.2, "validAreaM2": 149900.0, "coverage": 1.0 },
+  "pixels": { "inRegion": 1523, "valid": 1499, "nodata": 24, "zeroDenominator": 0 },
+  "resolution": { "pixelSizeX": 10.0, "pixelSizeY": 10.0, "unit": "metre", "decimation": 1, "estimated": false },
+  "stats": { "min": -0.12, "max": 0.86, "mean": 0.54, "median": 0.58, "std": 0.17, "p10": 0.29, "p90": 0.74 },
+  "outOfRange": 0,
+  "histogram": { "min": -1, "max": 1, "counts": [0, 0, "… 100 số nguyên"] },
+  "classes": [ { "id": "water", "min": null, "max": 0.0, "count": 12, "percent": 0.8 }, "…" ]
+}
+```
+
+- `region`: với `geometry` chỉ có `type`; với `vectorFeature` có thêm `vectorId`, `fid`. `regionAreaM2`: diện tích geodesic WGS84 của vùng (trừ lỗ; cạnh là đường geodesic giữa các đỉnh). `validAreaM2`: tổng diện tích các pixel hợp lệ (CRS chiếu: diện tích pixel từ transform và đơn vị CRS; CRS địa lý: diện tích geodesic từng hàng pixel). `coverage` = diện tích các pixel thuộc vùng nằm trong raster (kể cả NoData) ÷ `regionAreaM2`, tối đa 1 (gần đúng).
+- `pixels`: `inRegion = valid + nodata + zeroDenominator`. `nodata` gồm pixel bị mask ở một trong hai band và pixel có giá trị không hữu hạn (NaN, hoặc tràn số khi scale ghi đè quá lớn).
+- `resolution`: `pixelSizeX`, `pixelSizeY` là kích thước pixel của **file** (đơn vị CRS; `unit` là `degree` hoặc tên đơn vị tuyến tính như `metre`), không đổi khi đọc thu nhỏ.
+- `stats`: trên pixel hợp lệ; `std` là độ lệch chuẩn tổng thể (ddof = 0); phân vị nội suy tuyến tính. Giá trị trung gian lưu `float32`, sai số ≤ 1e-7.
+- `outOfRange`: số pixel hợp lệ có giá trị ngoài [−1, 1] (thường do scale/offset sai). `histogram`: 100 bin đều trên [−1, 1], giá trị ngoài khoảng dồn vào bin đầu hoặc cuối.
+- `classes`: tỷ lệ theo ngưỡng tham khảo trên pixel hợp lệ, mỗi pixel thuộc đúng một lớp, `percent` là 0–100, `min` gồm, `max` không gồm, `null` là không giới hạn: `water` (< 0), `bare` (0 đến < 0,2), `sparse` (0,2 đến < 0,5), `dense` (≥ 0,5).
+
+Lỗi (định dạng lỗi hiện có). Thứ tự kiểm tra: raster (404) → tham số (422) → vùng (422, 404 vector/feature) → raster có georeference → vùng giao raster → pixel hợp lệ:
+
+| Code | HTTP | Khi nào |
+|---|---|---|
+| `RASTER_NOT_FOUND`, `VECTOR_NOT_FOUND` | 404 | Không có raster hoặc vector (ID sai định dạng cũng là 404) |
+| `FEATURE_NOT_FOUND` | 404 | Không có `fid` trong vector |
+| `INVALID_ANALYSIS_PARAMS` | 422 | `index` lạ, `bands`/`scaling`/`region` sai dạng hoặc sai giá trị, body không phải JSON object |
+| `INVALID_REGION` | 422 | Geometry không phải Polygon/MultiPolygon, ring hở hoặc thiếu đỉnh, toạ độ ngoài lon/lat, quá `MAX_ANALYSIS_VERTICES`, vắt qua kinh tuyến 180 |
+| `FEATURE_NOT_POLYGON` | 422 | Feature được chọn không có geometry hoặc không phải Polygon/MultiPolygon |
+| `RASTER_NOT_GEOREFERENCED` | 422 | Raster không có CRS hoặc transform, hoặc bị xoay/lật |
+| `REGION_OUTSIDE_RASTER` | 422 | Vùng không giao raster, hoặc không chuyển được sang CRS của raster |
+| `NO_VALID_PIXELS` | 422 | Không có pixel hợp lệ (toàn NoData hoặc mẫu số 0, hoặc vùng không chứa tâm pixel nào) |
+| `FILE_TOO_LARGE` | 413 | (dùng lại) body lớn hơn 10 MB |
+| `INTERNAL_ERROR` | 500 | File gốc của raster không đọc được (thông báo không lộ đường dẫn) |
+
+Cấu hình qua env: `MAX_ANALYSIS_PIXELS` (mặc định 25 000 000: số pixel tối đa đọc cho một lần tính), `MAX_ANALYSIS_VERTICES` (mặc định 100 000).
+
+## Mã lỗi mới (CR-09)
+
+| Code | HTTP | Khi nào |
+|---|---|---|
+| `FEATURE_NOT_FOUND` | 404 | `fid` không có trong vector |
+| `INVALID_ANALYSIS_PARAMS`, `INVALID_REGION`, `FEATURE_NOT_POLYGON`, `RASTER_NOT_GEOREFERENCED`, `REGION_OUTSIDE_RASTER`, `NO_VALID_PIXELS` | 422 | Xem bảng lỗi của `POST /api/rasters/{id}/analysis/index` |

@@ -2,23 +2,30 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '../styles/inter.css'
 import { CircleAlert, Moon, PanelLeftClose, PanelLeftOpen, Sun, Upload } from '@lucide/vue'
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import AnalysisPanel from '../components/AnalysisPanel.vue'
 import BasemapPicker from '../components/BasemapPicker.vue'
 import DatasetList from '../components/DatasetList.vue'
+import DrawToolbar from '../components/DrawToolbar.vue'
 import LayerPanel from '../components/LayerPanel.vue'
 import MapUploadPanel from '../components/MapUploadPanel.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiPanel from '../components/ui/UiPanel.vue'
 import UiTabs from '../components/ui/UiTabs.vue'
 import UiToastRegion from '../components/ui/UiToastRegion.vue'
+import { drawKey } from '../composables/drawKey'
+import { pickKey } from '../composables/pickKey'
 import { layersKey } from '../composables/layersKey'
 import { toastsKey } from '../composables/toastsKey'
+import { useDraw } from '../composables/useDraw'
+import { usePickFeature } from '../composables/usePickFeature'
 import { useLayers } from '../composables/useLayers'
 import { useMapLibre } from '../composables/useMapLibre'
 import { useTheme } from '../composables/useTheme'
 import { createToasts } from '../composables/useToasts'
 import { useUpload, type UploadedDataset, type UploadOutcome } from '../composables/useUpload'
 import { basemapErrorMessage } from '../lib/basemapMessages'
+import { DRAFT_DISCARDED_MESSAGE } from '../lib/drawMessages'
 import { dropErrorMessage, isFileDrag, pickDroppedFile } from '../lib/fileDrop'
 import { layerIdOf } from '../lib/layerStack'
 import { UPLOADED_AND_ADDED_MESSAGE, uploadedNotDisplayableMessage } from '../lib/mapReasonMessages'
@@ -31,6 +38,14 @@ const { theme, toggleTheme } = useTheme()
 const toasts = createToasts()
 provide(layersKey, layersApi)
 provide(toastsKey, toasts)
+// After useLayers: when a basemap style loads the overlays come back first, then the drawn regions on top of them.
+const draw = useDraw(map, ready, {
+  stack: layersApi.layers,
+  onDraftDiscarded: () => toasts.show({ kind: 'info', title: DRAFT_DISCARDED_MESSAGE }),
+})
+provide(drawKey, draw)
+// After useLayers and useDraw: the picked feature is drawn above the overlays and below the drawn regions.
+provide(pickKey, usePickFeature(map, ready, layersApi, draw))
 
 const datasets = ref<InstanceType<typeof DatasetList> | null>(null)
 const uploadPanel = ref<InstanceType<typeof MapUploadPanel> | null>(null)
@@ -41,7 +56,12 @@ const basemapOpen = ref(false)
 const tabs = computed(() => [
   { id: 'layer', label: 'Layer', badge: layersApi.layers.value.length },
   { id: 'dataset', label: 'Dataset' },
+  { id: 'analysis', label: 'Phân tích' },
 ])
+// The drawing tools belong to the Analysis tab: leaving it ends the tool and drops an unfinished polygon (spec §3 #14).
+watch(activeTab, (tab, previous) => {
+  if (previous === 'analysis' && tab !== 'analysis') draw.setMode('idle')
+})
 const tabsRef = ref<InstanceType<typeof UiTabs> | null>(null)
 const basemapName = computed(() => catalog.find((b) => b.id === basemapId.value)?.name ?? '')
 const themeLabel = computed(() => (theme.value === 'dark' ? 'Chuyển sang theme sáng' : 'Chuyển sang theme tối'))
@@ -162,6 +182,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
             <DatasetList ref="datasets" @upload="uploadPanel?.openPicker()" />
           </div>
         </template>
+        <template #analysis>
+          <AnalysisPanel @open-dataset-tab="tabsRef?.select('dataset', true)" />
+        </template>
       </UiTabs>
       <footer class="border-t border-border px-3.5 py-2 text-xs">
         <RouterLink :to="{ name: 'gallery' }" class="text-muted hover:text-text hover:underline">
@@ -173,6 +196,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
     <div v-show="!panelOpen" class="mv-float absolute top-3 left-3 z-20 rounded-[12px] p-1">
       <UiIconButton id="mv-open-panel" label="Mở panel" :icon="PanelLeftOpen" tooltip-align="start" @click="setPanelOpen(true)" />
     </div>
+
+    <DrawToolbar v-if="activeTab === 'analysis'" />
 
     <BasemapPicker v-model:open="basemapOpen" :catalog="catalog" :selected-id="basemapId" :loading="basemapLoading" @select="setBasemap" />
 

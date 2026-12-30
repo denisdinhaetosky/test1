@@ -137,8 +137,10 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     if (layers.value.some((l) => l.id === layerIdOf('raster', meta.id))) return 'existed'
     if (!meta.mapDisplayable || !meta.map) return 'not-displayable'
     const definition = rasterDefinition(meta)
+    // Stored before the layer appears in `layers`: a watcher on `layers` may read `metaOf` straight away.
+    metas.set(definition.layer.id, meta)
     const result = insert({ ...definition, layer: { ...definition.layer, style: defaultStyle(meta) } })
-    if (result === 'added') metas.set(definition.layer.id, meta)
+    if (result !== 'added') metas.delete(definition.layer.id)
     return result
   }
 
