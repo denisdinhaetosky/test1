@@ -49,6 +49,7 @@ Tài liệu này bổ sung [`map-viewer-upgrade-spec.md`](map-viewer-upgrade-spe
 | 13 | terra-draw không tương thích | Bước chạy thử ở SH-04 là điểm dừng: không đạt thì dừng và báo người dùng, không tự viết thay thế |
 | 14 | Duyệt mockup SH-05 | **Đã duyệt 30/12/2026**, theo đúng đề xuất: (a) không có Backspace bỏ đỉnh, hướng dẫn chỉ ghi Enter, bấm đúp, bấm đỉnh đầu, Esc; (b) toolbar vẽ chỉ hiện khi tab Phân tích mở, rời tab thì huỷ polygon đang vẽ dở và về chế độ chưa chọn, vùng đã vẽ vẫn hiện; (c) "đã cũ" làm mờ biểu đồ và đổi số sang màu chữ phụ, không làm mờ chữ; (d) cảnh báo "Chỉ ≈ x % diện tích vùng nằm trong raster" với x = `coverage`; (e) chọn vùng đã vẽ bằng danh sách radio, feature đang chọn cùng màu vùng vẽ `#c026d3`; (f) ngưỡng NDVI tham khảo giữ như §4.5, không cho sửa; (g) polygon vẽ dở bị huỷ khi đổi basemap, kèm toast thông tin "Vùng đang vẽ dở đã bị huỷ khi đổi basemap."; (h) gợi ý band: nguồn đầu tiên khớp mơ hồ thì `null`, không thử nguồn tiếp theo |
 | 15 | Danh sách raster theo vùng (bổ sung 30/12/2026, người dùng yêu cầu sau FE-28) | Khi đã chọn vùng, tab Phân tích chỉ liệt kê raster có khung bao giao khung bao vùng (phủ nhiều nhất trước, phủ một phần ghi "(phủ ≈ x %)", có dòng đếm raster bị ẩn). Đổi vùng: raster đang chọn còn phủ thì giữ, không thì tự chuyển sang raster phủ nhiều nhất kèm thông báo; không tự tính lại. Khung bao feature do backend trả (`bbox` trong danh sách feature, BE-14), không tải lại `data.geojson`. Chỉ so khung bao; backend vẫn báo lỗi khi vùng không có pixel hợp lệ. Task BE-14, FE-30, làm trước FE-29 |
+| 16 | Nút phóng tới (bổ sung 30/12/2026 sau INT-05, người dùng yêu cầu) | Tab Phân tích có nút icon "Phóng tới raster {tên}" cạnh ô Raster và "Phóng tới {feature}" cạnh dòng feature đang chọn (theo `bbox` của BE-14), như nút phóng tới vùng vẽ. Không tự phóng; không đưa nút zoom ra ngoài dòng layer ở tab Layer (zoom tới layer vẫn trong menu ⋯). Task FE-31 |
 
 ## 4. Khái niệm và quy tắc tính
 
@@ -222,7 +223,7 @@ Tab thứ ba của panel nổi (`UiTabs`). Bố cục chốt ở mockup:
 │ Nước 0,8% · Đất trống 6% · Thưa 31% · Dày 62%│
 ```
 
-- Raster: chỉ raster layer đang có trên map, `mapDisplayable`, ≥ 2 band. Khi đã chọn vùng, chỉ raster có khung bao giao khung bao vùng (§3 #15, FE-30): phủ nhiều nhất trước, phủ < 0,95 ghi "(phủ ≈ x %)", dòng "n raster khác trên map không phủ vùng này."; đổi vùng mà raster đang chọn không phủ thì tự chuyển kèm thông báo "Đã chuyển sang raster X vì raster trước không phủ vùng này.".
+- Raster: chỉ raster layer đang có trên map, `mapDisplayable`, ≥ 2 band. Khi đã chọn vùng, chỉ raster có khung bao giao khung bao vùng (§3 #15, FE-30): phủ nhiều nhất trước, phủ < 0,95 ghi "(phủ ≈ x %)", dòng "n raster khác trên map không phủ vùng này."; đổi vùng mà raster đang chọn không phủ thì tự chuyển kèm thông báo "Đã chuyển sang raster X vì raster trước không phủ vùng này.". Nút icon cạnh ô Raster phóng tới raster đang chọn; nút cạnh dòng feature đang chọn phóng tới feature (§3 #16, FE-31).
 - Band: `UiSelect` có tên band (`description`) khi có; nhãn "gợi ý (nguồn)" khi điền từ `indexBandSuggestion`. Red = NIR → nút Tính disabled kèm lý do.
 - Scale/offset: mặc định thu gọn, hiện giá trị từ file; "Ghi đè" mở hai ô số cho từng band.
 - Trạng thái:
@@ -311,5 +312,6 @@ Nghiệm thu ở INT-05 ngày 30/12/2026: đạt 10/10 mục (mục 8 hoãn cùn
 | 11 | INT-05 | Regression, README, nghiệm thu CR-09 | 150m | tất cả |
 | 12 | BE-14 | `bbox` của feature trong danh sách feature (bổ sung) | 45m | BE-11 |
 | 13 | FE-30 | Danh sách raster theo vùng, tự chọn raster phủ vùng (bổ sung) | 90m | FE-28, BE-14 |
+| 14 | FE-31 | Nút phóng tới raster và feature đang chọn (bổ sung sau INT-05) | 45m | FE-28, FE-30, BE-14 |
 
 Tổng ~1575 phút ≈ 26 giờ (gồm BE-14, FE-30 bổ sung 30/12; chưa tính thời gian chờ duyệt mockup). BE-14, FE-30 làm trước FE-29. FE-29 hoãn ngày 30/12/2026, nên phần còn làm là ~1515 phút. BE-11, BE-12, BE-13 làm trong lúc chờ duyệt mockup (như CR-07).

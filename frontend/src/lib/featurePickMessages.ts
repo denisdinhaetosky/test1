@@ -24,3 +24,7 @@ export function fidErrorMessage(error: 'empty' | 'not-integer' | 'missing', fid 
 }
 
 export const selectedFeatureMessage = (label: string, geometryType: string): string => `Đã chọn: ${label} · ${geometryType}`
+
+/** Name of a feature in the UI: its label, or its fid when it has none. */
+export const featureDisplayName = (item: { label: string | null; fid: number }): string => item.label ?? `Feature ${item.fid}`
+export const zoomToFeatureLabel = (name: string): string => `Phóng tới ${name}`

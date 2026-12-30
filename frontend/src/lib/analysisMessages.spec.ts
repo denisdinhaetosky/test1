@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analysisErrorText, ERROR_TEXT, coverageNotice, coverageSuffix, hiddenRastersNote, outOfRangeNotice, rasterSwitchedNotice, suggestionHint } from './analysisMessages'
+import { analysisErrorText, ERROR_TEXT, coverageNotice, coverageSuffix, hiddenRastersNote, outOfRangeNotice, rasterSwitchedNotice, suggestionHint, zoomToRasterLabel } from './analysisMessages'
 
 describe('analysisErrorText', () => {
   const CODES = [
@@ -42,6 +42,10 @@ describe('notices', () => {
 })
 
 describe('rasters for the region (FE-30)', () => {
+  it('names the raster in the zoom button (FE-31)', () => {
+    expect(zoomToRasterLabel('a.tif')).toBe('Phóng tới raster a.tif')
+  })
+
   it('explains a raster change and the rasters left out', () => {
     expect(rasterSwitchedNotice('b.tif')).toBe('Đã chuyển sang raster b.tif vì raster trước không phủ vùng này.')
     expect(hiddenRastersNote(2)).toBe('2 raster khác trên map không phủ vùng này.')

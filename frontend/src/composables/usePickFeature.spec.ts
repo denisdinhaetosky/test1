@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref, shallowRef } from 'vue'
 import type { VectorFeatureItem } from '../lib/api'
 import type { LogicalLayer } from '../lib/layerStack'
-import { DRAW_LAYER_IDS, PICK_LAYER_IDS } from '../lib/drawStyle'
+import { DRAW_LAYER_IDS, PICK_LAYER_IDS, REGION_FIT } from '../lib/drawStyle'
 import type { DrawApi } from './useDraw'
 import { usePickFeature } from './usePickFeature'
 
@@ -21,7 +21,9 @@ function fakeMap(sources: string[]) {
   const canvas = { style: { cursor: '' } }
   let hit: { id?: string | number }[] = []
   const queries: unknown[][] = []
+  const fits: unknown[][] = []
   const map = {
+    fitBounds: (...args: unknown[]) => fits.push(args),
     getLayer: (id: string) => (order.includes(id) ? {} : undefined),
     getSource: (id: string) => (sources.includes(id) ? {} : undefined),
     addLayer: (spec: { id: string; source: string; filter: unknown; type: string }) => {
@@ -55,6 +57,7 @@ function fakeMap(sources: string[]) {
     specs,
     canvas,
     queries,
+    fits,
     handlers,
     setHit: (features: { id?: string | number }[]) => (hit = features),
     fire: (event: string) => (handlers[event] ?? []).forEach((h) => h({ point: { x: 1, y: 2 } })),
@@ -276,6 +279,16 @@ describe('usePickFeature', () => {
       expect(t.pick.selectedItem.value?.label).toBe('A')
       t.pick.select('layer-vector-1', 5)
       expect(t.pick.selectedItem.value).toBeNull()
+    })
+
+    it('zooms to the bbox of the selected feature, and does nothing without one (FE-31)', async () => {
+      const t = setup([layer(1)], vi.fn().mockResolvedValue(items))
+      await t.pick.loadFeatures('layer-vector-1')
+      t.pick.zoomToSelected()
+      expect(t.fits).toHaveLength(0)
+      t.pick.select('layer-vector-1', 0)
+      t.pick.zoomToSelected()
+      expect(t.fits).toEqual([[[[0, 0], [1, 1]], REGION_FIT]])
     })
   })
 

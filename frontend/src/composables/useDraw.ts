@@ -20,7 +20,7 @@ import {
   type DrawState,
   type SnapshotFeature,
 } from '../lib/drawRegions'
-import { DRAW_SELECT_STYLES, DRAW_SHAPE_STYLES, OUTLINE_DASH_EXPRESSION, TOP_LAYER_IDS } from '../lib/drawStyle'
+import { DRAW_SELECT_STYLES, DRAW_SHAPE_STYLES, OUTLINE_DASH_EXPRESSION, REGION_FIT, TOP_LAYER_IDS } from '../lib/drawStyle'
 
 /** Names of the terra-draw modes. `view` selects a region by click but does not change it; `edit` moves vertices. */
 export const DRAW_MODES = { polygon: 'polygon', rectangle: 'rectangle', view: 'view', edit: 'edit', off: 'static' } as const
@@ -273,7 +273,7 @@ export function useDraw(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolean>
         [Math.min(...lons), Math.min(...lats)],
         [Math.max(...lons), Math.max(...lats)],
       ],
-      { padding: 60, maxZoom: 18 },
+      REGION_FIT,
     )
   }
 
