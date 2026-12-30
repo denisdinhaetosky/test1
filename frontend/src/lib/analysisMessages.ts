@@ -45,6 +45,7 @@ export const STALE_NOTE = 'Đã cũ — bấm Tính lại'
 
 export const NO_COVERING_RASTER_TITLE = 'Không có raster nào phủ vùng này'
 export const NO_COVERING_RASTER_TEXT = 'Chọn vùng khác, hoặc thêm lên map một raster có từ 2 band nằm ở vùng này.'
+export const zoomToRasterLabel = (name: string): string => `Phóng tới raster ${name}`
 export const hiddenRastersNote = (count: number): string => `${count} raster khác trên map không phủ vùng này.`
 export const rasterSwitchedNotice = (name: string): string => `Đã chuyển sang raster ${name} vì raster trước không phủ vùng này.`
 export const coverageSuffix = (percent: number): string => ` (phủ ≈ ${percent} %)`

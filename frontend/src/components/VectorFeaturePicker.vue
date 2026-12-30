@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Info, MousePointerClick } from '@lucide/vue'
+import { Focus, Info, MousePointerClick } from '@lucide/vue'
 import { computed, inject, ref, watch } from 'vue'
 import { pickKey } from '../composables/pickKey'
 import { featureOptionLabel, listMode, parseFid } from '../lib/featurePick'
 import {
   FEATURE_PLACEHOLDER,
+  featureDisplayName,
   FEATURES_EMPTY,
   FEATURES_ERROR,
   FEATURES_LOADING,
@@ -15,8 +16,10 @@ import {
   PICK_NO_LAYER,
   selectedFeatureMessage,
   tooManyFeaturesMessage,
+  zoomToFeatureLabel,
 } from '../lib/featurePickMessages'
 import UiButton from './ui/UiButton.vue'
+import UiIconButton from './ui/UiIconButton.vue'
 import UiSelect from './ui/UiSelect.vue'
 
 /** Choosing one polygon of a vector layer as the region to analyse (CR-09 FE-27); the Analysis tab (FE-28) shows it. */
@@ -40,8 +43,10 @@ const chosen = computed(() => (pick.selection.value && pick.selection.value.laye
 const selectedText = computed(() => {
   const item = pick.selectedItem.value
   if (!item || chosen.value === NONE) return null
-  return selectedFeatureMessage(item.label ?? `Feature ${item.fid}`, item.geometryType)
+  return selectedFeatureMessage(featureDisplayName(item), item.geometryType)
 })
+/** Shown with the selected feature, not while picking on the map. */
+const zoomLabel = computed(() => (pick.selectedItem.value && selectedText.value && !pick.picking.value ? zoomToFeatureLabel(featureDisplayName(pick.selectedItem.value)) : null))
 
 // Keep the layer of this form one that can be picked from; a layer that was picked from stays the default.
 watch(
@@ -152,12 +157,16 @@ function retry(): void {
           {{ PICK_BUTTON_LABEL }}
         </UiButton>
       </div>
-      <div role="status" class="text-xs leading-[1.45]">
-        <p v-if="pick.picking.value" class="m-0 flex items-start gap-2">
-          <Info :size="16" aria-hidden="true" class="mt-px shrink-0 text-accent" />
-          <span>{{ PICK_HINT }}</span>
-        </p>
-        <p v-else-if="selectedText" class="m-0 text-[13px]">{{ selectedText }}</p>
+      <div class="flex items-center gap-2">
+        <div role="status" class="min-w-0 flex-1 text-xs leading-[1.45]">
+          <p v-if="pick.picking.value" class="m-0 flex items-start gap-2">
+            <Info :size="16" aria-hidden="true" class="mt-px shrink-0 text-accent" />
+            <span>{{ PICK_HINT }}</span>
+          </p>
+          <p v-else-if="selectedText" class="m-0 text-[13px]">{{ selectedText }}</p>
+        </div>
+        <!-- Outside the status region: a button must not be read out as part of the announcement. -->
+        <UiIconButton v-if="zoomLabel" :label="zoomLabel" :icon="Focus" size="sm" @click="pick.zoomToSelected()" />
       </div>
     </template>
   </div>

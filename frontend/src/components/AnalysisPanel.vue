@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronRight, Info, LoaderCircle } from '@lucide/vue'
+import { ChevronDown, ChevronRight, Focus, Info, LoaderCircle } from '@lucide/vue'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { drawKey } from '../composables/drawKey'
 import { toastsKey } from '../composables/toastsKey'
@@ -33,11 +33,13 @@ import {
   SCALE_OVERRIDE_NOTE,
   SCALE_RESET_BUTTON,
   SCALE_TITLE,
+  zoomToRasterLabel,
 } from '../lib/analysisMessages'
 import AnalysisResult from './AnalysisResult.vue'
 import DrawnRegionList from './DrawnRegionList.vue'
 import VectorFeaturePicker from './VectorFeaturePicker.vue'
 import UiButton from './ui/UiButton.vue'
+import UiIconButton from './ui/UiIconButton.vue'
 import UiSelect from './ui/UiSelect.vue'
 
 defineEmits<{ 'open-dataset-tab': [] }>()
@@ -141,7 +143,10 @@ const status = computed(() => (analysis.computing.value ? COMPUTING_STATUS : ana
       <template v-else>
         <div class="grid grid-cols-[56px_1fr] items-center gap-x-2 gap-y-2">
           <span class="text-[13px] text-muted">Raster</span>
-          <UiSelect :model-value="analysis.rasterLayerId.value ?? ''" :options="rasterOptions" label="Raster" @update:model-value="analysis.setRaster(String($event))" />
+          <div class="flex min-w-0 items-center gap-1">
+            <UiSelect class="flex-1" :model-value="analysis.rasterLayerId.value ?? ''" :options="rasterOptions" label="Raster" @update:model-value="analysis.setRaster(String($event))" />
+            <UiIconButton v-if="analysis.raster.value" :label="zoomToRasterLabel(analysis.raster.value.layer.name)" :icon="Focus" size="sm" @click="layersApi.zoomTo(analysis.raster.value.layer.id)" />
+          </div>
           <p v-if="analysis.hiddenRasters.value > 0" class="col-start-2 m-0 -mt-1 text-xs text-muted">{{ hiddenRastersNote(analysis.hiddenRasters.value) }}</p>
           <span class="text-[13px] text-muted">Chỉ số</span>
           <span class="flex items-baseline gap-2">{{ INDEX_LABEL }} <span class="text-xs text-muted">{{ INDEX_FORMULA }}</span></span>

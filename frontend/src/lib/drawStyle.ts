@@ -24,6 +24,9 @@ export const REGION_BASEMAP_BACKGROUNDS = ['#f2f3f0', '#f8f4f0', '#f2efe9', '#f3
 export const DRAW_LAYER_IDS = ['td-polygon', 'td-polygon-outline', 'td-linestring', 'td-point', 'td-point-marker']
 
 /** Layers of the polygon picked from a vector layer (FE-27): fill and outline of the selected feature, outline of the hovered one. */
+/** How the map frames a drawn region or a picked feature when the user asks to zoom to it. */
+export const REGION_FIT = { padding: 60, maxZoom: 18 } as const
+
 export const PICK_LAYER_IDS = { fill: 'pick-fill', outline: 'pick-outline', hover: 'pick-hover' } as const
 
 /** Everything that stays above the overlays, bottom to top: the picked feature, then the drawn regions. */

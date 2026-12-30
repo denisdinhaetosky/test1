@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl'
 import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref, type ShallowRef } from 'vue'
 import { getVectorFeatures, type VectorFeatureItem } from '../lib/api'
-import { REGION_COLOR, REGION_DASH, REGION_OUTLINE_WIDTH, REGION_SELECTED_FILL_OPACITY, REGION_SELECTED_OUTLINE_WIDTH, PICK_LAYER_IDS } from '../lib/drawStyle'
+import { REGION_COLOR, REGION_DASH, REGION_FIT, REGION_OUTLINE_WIDTH, REGION_SELECTED_FILL_OPACITY, REGION_SELECTED_OUTLINE_WIDTH, PICK_LAYER_IDS } from '../lib/drawStyle'
 import { fidOfRendered, fillLayerOf, pickableLayers, selectionIsGone, type FeatureSelection } from '../lib/featurePick'
 import type { DrawApi } from './useDraw'
 import { raiseDrawLayers } from './useDraw'
@@ -211,7 +211,21 @@ export function usePickFeature(map: ShallowRef<MapLibreMap | null>, ready: Ref<b
     })
   }
 
-  return { selection, selectedItem, picking, pickTarget: target, pickable: layers, featureList, select, clear, togglePicking, loadFeatures }
+  /** Moves the map to the selected feature, framed by its bbox from the feature list (BE-14). */
+  function zoomToSelected(): void {
+    const bbox = selectedItem.value?.bbox
+    const instance = map.value
+    if (!bbox || !instance) return
+    instance.fitBounds(
+      [
+        [bbox[0], bbox[1]],
+        [bbox[2], bbox[3]],
+      ],
+      REGION_FIT,
+    )
+  }
+
+  return { selection, selectedItem, picking, pickTarget: target, pickable: layers, featureList, select, clear, togglePicking, loadFeatures, zoomToSelected }
 }
 
 export type PickApi = ReturnType<typeof usePickFeature>
