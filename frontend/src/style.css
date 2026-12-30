@@ -1,1 +1,205 @@
 @import "tailwindcss";
+
+/*
+ * Map Viewer design tokens (CR-06, spec §5). Values live in `.mv-root` only, so the legacy Raster Viewer is untouched.
+ * `@theme inline` makes Tailwind utilities (`bg-surface`, `text-muted`, `border-border`, …) read these variables.
+ * Utilities are generated globally but have a value only inside `.mv-root`: use them in the Map Viewer only.
+ */
+@theme inline {
+  --color-surface: var(--mv-surface);
+  --color-surface-raised: var(--mv-surface-raised);
+  --color-surface-raised-strong: var(--mv-surface-raised-strong);
+  --color-border: var(--mv-border);
+  --color-border-strong: var(--mv-border-strong);
+  --color-text: var(--mv-text);
+  --color-muted: var(--mv-text-muted);
+  --color-accent: var(--mv-accent);
+  --color-accent-solid: var(--mv-accent-solid);
+  --color-on-accent: var(--mv-on-accent);
+  --color-danger: var(--mv-danger);
+  --color-warning: var(--mv-warning);
+  --color-success: var(--mv-success);
+
+  --radius-control: 6px;
+  --radius-row: 10px;
+  --radius-panel: 14px;
+
+  --shadow-float: var(--mv-shadow-float);
+
+  /* A new name: `--font-sans` stays as it is, so the legacy pages keep the system font. */
+  --font-mv: "Inter Variable", system-ui, sans-serif;
+}
+
+.mv-root {
+  font-family: var(--font-mv);
+  /* Default text size of the Map Viewer is 14 px (spec §5.3, approved mockup); legacy keeps the browser default. */
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.mv-root[data-theme="dark"] {
+  color-scheme: dark;
+  --mv-surface: rgb(15 23 42 / 0.92);
+  --mv-surface-raised: rgb(255 255 255 / 0.07);
+  --mv-surface-raised-strong: rgb(255 255 255 / 0.12);
+  --mv-border: #334155;
+  --mv-border-strong: #8696ad;
+  --mv-text: #e2e8f0;
+  --mv-text-muted: #a9b6c9;
+  --mv-accent: #22d3ee;
+  --mv-accent-solid: #06b6d4;
+  --mv-on-accent: #020617;
+  --mv-danger: #fca5a5;
+  --mv-warning: #fbbf24;
+  --mv-success: #34d399;
+  --mv-shadow-float: 0 8px 24px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+.mv-root[data-theme="light"] {
+  color-scheme: light;
+  --mv-surface: rgb(255 255 255 / 0.94);
+  --mv-surface-raised: rgb(15 23 42 / 0.06);
+  --mv-surface-raised-strong: rgb(15 23 42 / 0.11);
+  --mv-border: #e2e8f0;
+  --mv-border-strong: #64748b;
+  --mv-text: #0f172a;
+  --mv-text-muted: #475569;
+  --mv-accent: #155e75;
+  --mv-accent-solid: #0e7490;
+  --mv-on-accent: #ffffff;
+  --mv-danger: #b91c1c;
+  --mv-warning: #92400e;
+  --mv-success: #065f46;
+  --mv-shadow-float: 0 8px 24px rgb(15 23 42 / 0.16), 0 1px 3px rgb(15 23 42 / 0.2);
+}
+
+/* One focus style for the whole Map Viewer (spec §5.3): 2 px ring, 2 px offset, keyboard focus only. */
+.mv-root :focus-visible {
+  outline: 2px solid var(--mv-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-root *,
+  .mv-root *::before,
+  .mv-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Floating surface: panel, popover, menu, toast (spec §5.3). Falls back to a solid surface without backdrop-filter. */
+/* In the components layer so utilities (`border-danger`, …) can still override the border colour. */
+@layer components {
+  .mv-root .mv-float {
+    background: var(--mv-surface);
+    border: 1px solid var(--mv-border);
+    box-shadow: var(--mv-shadow-float);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mv-root[data-theme="dark"] { --mv-surface: rgb(15 23 42); }
+  .mv-root[data-theme="light"] { --mv-surface: rgb(255 255 255); }
+}
+/* Menus and toasts are teleported inside .mv-root, so they have the tokens too. */
+
+.mv-root .mv-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mv-border-strong) transparent;
+}
+
+/* Range input (UiSlider): the native control, styled. --mv-fill is set from the value by the component. */
+.mv-root .mv-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.mv-root .mv-slider:disabled { opacity: 0.45; cursor: not-allowed; }
+.mv-root .mv-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--mv-accent) var(--mv-fill, 0%), var(--mv-border-strong) var(--mv-fill, 0%));
+}
+.mv-root .mv-slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--mv-border-strong); }
+.mv-root .mv-slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--mv-accent); }
+.mv-root .mv-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--mv-accent);
+  border: 2px solid var(--mv-surface);
+  box-shadow: 0 0 0 1px var(--mv-accent);
+}
+.mv-root .mv-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--mv-accent);
+  border: 2px solid var(--mv-surface);
+  box-shadow: 0 0 0 1px var(--mv-accent);
+}
+
+/* Native <select> (UiSelect): the open list uses a solid colour, the translucent tokens do not work there. */
+.mv-root .mv-select option { background: Canvas; color: CanvasText; }
+
+/* Layout variables (spec §4): panel width, and the left edge of the map area that is not under the panel. */
+.mv-root { --panel-w: 360px; --mapl: 0px; }
+.mv-root[data-panel="open"] { --mapl: calc(var(--panel-w) + 24px); }
+@media (max-width: 1023px) { .mv-root { --panel-w: 320px; } }
+@media (max-width: 767px) {
+  .mv-root { --panel-w: calc(100% - 24px); }
+  .mv-root[data-panel="open"] { --mapl: 0px; }
+}
+
+/* MapLibre controls in the tokens (spec §7.6). Scoped to .mv-root, the legacy pages have no map. */
+.mv-root .maplibregl-ctrl-top-right { top: 52px; margin: 0 12px 0 0; } /* room for the Basemap button (FE-20) */
+/* The open basemap picker covers the zoom buttons; hide them so no half-covered target stays clickable or focusable. */
+.mv-root:has(#mv-basemap-button[aria-expanded="true"]) .maplibregl-ctrl-top-right { visibility: hidden; }
+/* MapLibre puts the scale before the attribution in the DOM: scale on the left, attribution in the corner (mockup). */
+.mv-root .maplibregl-ctrl-bottom-right { margin: 0 12px 12px 0; display: flex; align-items: flex-end; gap: 8px; }
+.mv-root .maplibregl-ctrl-top-right .maplibregl-ctrl,
+.mv-root .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0; }
+.mv-root .maplibregl-ctrl-group {
+  background: var(--mv-surface);
+  border: 1px solid var(--mv-border);
+  border-radius: 10px;
+  box-shadow: var(--mv-shadow-float);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.mv-root .maplibregl-ctrl-group button + button { border-top: 1px solid var(--mv-border); }
+.mv-root .maplibregl-ctrl-group button:not(:disabled):hover { background: var(--mv-surface-raised); }
+.mv-root .maplibregl-ctrl-group button:focus-visible { box-shadow: none; outline: 2px solid var(--mv-accent); outline-offset: -2px; }
+/* The zoom icons are dark SVGs: turn them light in the dark theme. */
+.mv-root[data-theme="dark"] .maplibregl-ctrl-icon { filter: invert(1); }
+.mv-root .maplibregl-ctrl-scale {
+  background: var(--mv-surface);
+  color: var(--mv-text);
+  border: 2px solid var(--mv-text);
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  font-size: 11px;
+}
+.mv-root .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--mv-surface);
+  color: var(--mv-text);
+  border: 1px solid var(--mv-border);
+  border-radius: 8px;
+  font-size: 11px;
+  padding: 2px 8px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.mv-root .maplibregl-ctrl-attrib a { color: var(--mv-text); text-decoration: underline; }
+.mv-root .maplibregl-ctrl-attrib a:hover { color: var(--mv-accent); }

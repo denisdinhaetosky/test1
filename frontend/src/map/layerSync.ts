@@ -5,6 +5,7 @@
 import type { LayerSpecification, SourceSpecification } from 'maplibre-gl'
 import { renderOrder, type LogicalLayer } from '../lib/layerStack'
 import { DEFAULT_VECTOR_ZOOM, opacityPaint, SINGLE_POINT_ZOOM, type LayerDefinition } from '../lib/layerStyles'
+import { vectorStylePaint } from '../lib/vectorStyle'
 
 export interface MapLike {
   getSource(id: string): unknown
@@ -18,6 +19,12 @@ export interface MapLike {
   setPaintProperty(id: string, name: string, value: unknown): unknown
   fitBounds(bounds: [[number, number], [number, number]], options: { padding: number; maxZoom: number }): unknown
   flyTo(options: { center: [number, number]; zoom: number }): unknown
+}
+
+/** What the overlay raster sources offer: the tile URL list and a way to replace it (MapLibre `RasterTileSource`). */
+export interface TileSourceLike {
+  tiles?: string[]
+  setTiles?(tiles: string[]): unknown
 }
 
 /** Adds the source and style-layers on top of everything (no `beforeId`). A source already on the map is kept. */
@@ -43,10 +50,28 @@ export function applyOpacity(map: MapLike, layer: LogicalLayer): void {
   }
 }
 
+/** Colours, widths and the point radius of a vector layer (CR-08). Only paint changes: nothing is added or removed. */
+export function applyVectorStyle(map: MapLike, layer: LogicalLayer): void {
+  for (const change of vectorStylePaint(layer)) {
+    if (map.getLayer(change.styleLayerId)) map.setPaintProperty(change.styleLayerId, change.property, change.value)
+  }
+}
+
 /** Removes every style-layer first, then the source (a source in use cannot be removed). */
 export function removeFromMap(map: MapLike, layer: LogicalLayer): void {
   for (const id of layer.styleLayerIds) if (map.getLayer(id)) map.removeLayer(id)
   if (map.getSource(layer.sourceId)) map.removeSource(layer.sourceId)
+}
+
+/**
+ * Points a raster source at a new tile URL template. Does nothing when the URL is the one in use, so a repeated style
+ * does not reload tiles. MapLibre drops the loaded tiles and requests the new ones.
+ */
+export function applyStyle(map: MapLike, layer: LogicalLayer, url: string): boolean {
+  const source = map.getSource(layer.sourceId) as TileSourceLike | undefined
+  if (!source || typeof source.setTiles !== 'function' || source.tiles?.[0] === url) return false
+  source.setTiles([url])
+  return true
 }
 
 export function zoomToLayer(map: MapLike, layer: LogicalLayer): void {

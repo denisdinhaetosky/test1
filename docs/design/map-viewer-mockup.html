@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Viewer — Mockup CR-06 / CR-07 (SH-03)</title>
+<!--
+  Mockup để duyệt thiết kế, không phải code của ứng dụng (spec CR-06 §3 #9).
+  Tự chứa: CSS và JS inline, không tải gì từ mạng. Ảnh nền map là ảnh chụp tĩnh cạnh file này.
+  Chọn màn và theme bằng thanh phía trên, hoặc bằng hash: #screen=a&theme=dark&frame=1366&bg=auto&chrome=1
+-->
+<style>
+/* ===== Design tokens (spec CR-06 §5.2, giá trị cuối sau khi đo tương phản ở SH-03) ===== */
+.mv-root[data-theme="dark"] {
+  color-scheme: dark;
+  --mv-surface: rgb(15 23 42 / 0.92);
+  --mv-raised: rgb(255 255 255 / 0.07);      /* lớp phủ lên surface: hover, ô nhập, tab chọn */
+  --mv-raised-strong: rgb(255 255 255 / 0.12);
+  --mv-border: #334155;
+  --mv-border-strong: #8696ad;
+  --mv-text: #e2e8f0;
+  --mv-muted: #a9b6c9;
+  --mv-accent: #22d3ee;
+  --mv-accent-solid: #06b6d4;
+  --mv-on-accent: #020617;
+  --mv-danger: #fca5a5;
+  --mv-warning: #fbbf24;
+  --mv-success: #34d399;
+  --mv-shadow: 0 8px 28px rgb(2 6 23 / 0.55), 0 1px 3px rgb(2 6 23 / 0.6);
+}
+.mv-root[data-theme="light"] {
+  color-scheme: light;
+  --mv-surface: rgb(255 255 255 / 0.94);
+  --mv-raised: rgb(15 23 42 / 0.06);
+  --mv-raised-strong: rgb(15 23 42 / 0.11);
+  --mv-border: #e2e8f0;
+  --mv-border-strong: #64748b;
+  --mv-text: #0f172a;
+  --mv-muted: #475569;
+  --mv-accent: #155e75;
+  --mv-accent-solid: #0e7490;
+  --mv-on-accent: #ffffff;
+  --mv-danger: #b91c1c;
+  --mv-warning: #92400e;
+  --mv-success: #065f46;
+  --mv-shadow: 0 8px 28px rgb(15 23 42 / 0.22), 0 1px 3px rgb(15 23 42 / 0.25);
+}
+.mv-root {
+  --r-control: 6px; --r-row: 10px; --r-panel: 14px; --panel-w: 360px; --mapl: calc(var(--panel-w) + 24px);
+  --blur: blur(12px);
+  font-family: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px; line-height: 1.4; color: var(--mv-text);
+  font-variant-numeric: tabular-nums;
+  position: relative; overflow: hidden; width: var(--fw, 1366px); height: 768px;
+  background: #888 center / cover no-repeat;
+  border-radius: 0;
+}
+.mv-root[data-bg="light"] { background-image: url("mockup-bg-light.webp"); }
+.mv-root[data-bg="dark"] { background-image: url("mockup-bg-dark.webp"); }
+.mv-root *, .mv-root *::before, .mv-root *::after { box-sizing: border-box; }
+.mv-root button, .mv-root input, .mv-root select { font: inherit; color: inherit; }
+.mv-root :focus-visible { outline: 2px solid var(--mv-accent); outline-offset: 2px; }
+.mv-root svg { flex: none; }
+
+/* Mặt phẳng nổi: panel, popover, toast, nút nổi */
+.float {
+  background: var(--mv-surface); border: 1px solid var(--mv-border);
+  box-shadow: var(--mv-shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mv-root[data-theme="dark"] { --mv-surface: rgb(15 23 42); }
+  .mv-root[data-theme="light"] { --mv-surface: rgb(255 255 255); }
+}
+
+/* ===== Nút ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px;
+  border-radius: var(--r-control); border: 1px solid transparent; background: none; cursor: pointer;
+  font-weight: 500; white-space: nowrap; transition: background-color .15s, border-color .15s;
+}
+.btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
+.btn.primary { background: var(--mv-accent-solid); color: var(--mv-on-accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.secondary { background: var(--mv-raised); border-color: var(--mv-border-strong); }
+.btn.secondary:hover { background: var(--mv-raised-strong); }
+.btn.ghost:hover { background: var(--mv-raised); }
+.btn.danger { color: var(--mv-danger); border-color: var(--mv-danger); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.ibtn {
+  position: relative; width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0;
+  border-radius: var(--r-control); border: 1px solid transparent; background: none; cursor: pointer; color: inherit;
+  transition: background-color .15s;
+}
+.ibtn:hover { background: var(--mv-raised); }
+.ibtn.sm { width: 28px; height: 28px; }
+.ibtn[aria-pressed="false"] { color: var(--mv-muted); }
+.ibtn:disabled { opacity: .4; cursor: not-allowed; }
+.ibtn:disabled:hover { background: none; }
+.ibtn[data-tip]:hover::after, .ibtn[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; white-space: nowrap;
+  padding: 4px 8px; font-size: 12px; font-weight: 500; border-radius: var(--r-control);
+  background: var(--mv-text); color: var(--mv-surface); pointer-events: none;
+}
+.mv-root[data-theme="dark"] .ibtn[data-tip]::after { color: #0f172a; }
+.mv-root[data-theme="light"] .ibtn[data-tip]::after { color: #f8fafc; }
+
+/* ===== Panel ===== */
+.panel {
+  position: absolute; left: 12px; top: 12px; width: var(--panel-w); max-height: calc(100% - 24px);
+  display: flex; flex-direction: column; border-radius: var(--r-panel); z-index: 20; overflow: hidden;
+}
+.mv-root[data-frame="1024"] { --panel-w: 320px; }
+.mv-root[data-frame="1024"] .panel { width: var(--panel-w); }
+.panel-head { display: flex; align-items: center; gap: 4px; padding: 10px 8px 6px 14px; }
+.panel-head h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--mv-border); }
+.tab {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; background: none;
+  color: var(--mv-muted); font-weight: 500; cursor: pointer; border-radius: var(--r-control) var(--r-control) 0 0;
+}
+.tab:hover { color: var(--mv-text); background: var(--mv-raised); }
+.tab[aria-selected="true"] { color: var(--mv-text); }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--mv-accent); }
+.badge {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 9px; font-size: 12px; font-weight: 600;
+  background: var(--mv-raised-strong); color: var(--mv-text);
+}
+.badge.accent { background: transparent; border: 1px solid var(--mv-accent); color: var(--mv-accent); }
+.badge.warning { border: 1px solid var(--mv-warning); color: var(--mv-warning); background: transparent; }
+.tabpanel { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 12px 12px; scrollbar-width: thin; scrollbar-color: var(--mv-border-strong) transparent; }
+.panel-foot { padding: 8px 14px; border-top: 1px solid var(--mv-border); font-size: 12px; }
+.panel-foot a { color: var(--mv-muted); text-decoration: none; }
+.panel-foot a:hover { color: var(--mv-text); text-decoration: underline; }
+
+/* ===== Layer list ===== */
+ul.layers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.layer { border-radius: var(--r-row); }
+.layer.open { background: var(--mv-raised); }
+.layer-row { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 2px 4px 2px; border-radius: var(--r-row); }
+.layer:not(.open) .layer-row:hover { background: var(--mv-raised); }
+.layer-icon { width: 20px; display: grid; place-items: center; margin: 0 2px; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; background: var(--c); box-shadow: 0 0 0 1px rgb(255 255 255 / .3) inset; }
+.layer-name { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 2px 4px; border-radius: var(--r-control); cursor: pointer; display: flex; flex-direction: column; gap: 0; }
+.layer-name .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.layer-name .t { font-size: 12px; color: var(--mv-muted); display: flex; align-items: center; gap: 4px; }
+.layer.hidden .layer-name .n { color: var(--mv-muted); font-weight: 400; }
+.layer.hidden .layer-icon { opacity: .5; }
+.layer-err { display: flex; gap: 6px; align-items: flex-start; margin: 0; padding: 0 10px 8px 42px; font-size: 13px; color: var(--mv-danger); }
+.layer-body { padding: 2px 12px 12px 36px; display: flex; flex-direction: column; gap: 10px; }
+.field { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 8px; }
+.field > label, .field > .lbl { font-size: 13px; color: var(--mv-muted); }
+.field.top { align-items: start; }
+.field.top > label { padding-top: 7px; }
+.opacity-row { display: grid; grid-template-columns: 56px 1fr 40px; gap: 8px; align-items: center; }
+.opacity-row .lbl { font-size: 13px; color: var(--mv-muted); }
+.opacity-row output { text-align: right; font-size: 13px; }
+.basemap-row {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 6px 4px 6px 8px; border-top: 1px solid var(--mv-border); border-radius: 0 0 var(--r-row) var(--r-row);
+}
+.basemap-row .thumb { width: 36px; height: 24px; border-radius: 5px; border: 1px solid var(--mv-border-strong); background-size: cover; }
+.basemap-row .txt { flex: 1; min-width: 0; font-size: 13px; }
+.basemap-row .txt b { font-weight: 500; }
+.basemap-row .txt .k { color: var(--mv-muted); }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 28px 16px 20px; color: var(--mv-muted); }
+.empty .big { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--mv-raised); color: var(--mv-muted); }
+.empty p { margin: 0; max-width: 240px; }
+
+/* ===== Slider, select, number ===== */
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; margin: 0; cursor: pointer; --p: 50%; }
+.slider:disabled { opacity: .45; cursor: not-allowed; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--mv-accent) var(--p), var(--mv-border-strong) var(--p)); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--mv-border-strong); }
+.slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--mv-accent); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--mv-accent); border: 2px solid var(--mv-surface); box-shadow: 0 0 0 1px var(--mv-accent); }
+.slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--mv-accent); border: 2px solid var(--mv-surface); box-shadow: 0 0 0 1px var(--mv-accent); }
+.select { position: relative; display: block; min-width: 0; }
+.select select {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 32px; padding: 0 28px 0 10px; border-radius: var(--r-control);
+  background: var(--mv-raised); border: 1px solid var(--mv-border-strong); cursor: pointer; text-overflow: ellipsis;
+}
+.select select:hover { background: var(--mv-raised-strong); }
+.select select:disabled { opacity: .5; cursor: not-allowed; }
+.select select option { background: var(--mv-bg-solid, #1e293b); color: inherit; }
+.mv-root[data-theme="light"] .select select option { background: #fff; color: #0f172a; }
+.select svg { position: absolute; right: 8px; top: 50%; margin-top: -7px; pointer-events: none; color: var(--mv-muted); }
+.select.mini { display: flex; align-items: center; gap: 4px; }
+.select.mini > span { font-size: 12px; font-weight: 600; width: 12px; text-align: center; color: var(--mv-muted); }
+.select.mini .select { flex: 1; }
+.select.mini select { padding: 0 20px 0 6px; }
+.select.mini svg { right: 4px; }
+.num { width: 76px; height: 28px; padding: 0 8px; text-align: right; border-radius: var(--r-control); background: var(--mv-raised); border: 1px solid var(--mv-border-strong); }
+.num:disabled { opacity: .5; }
+.rgb3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+/* ===== Khối Style (CR-07) ===== */
+.style-block { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--mv-border); }
+.style-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--mv-muted); }
+.style-title .spin { color: var(--mv-accent); }
+.ramp-strip { height: 10px; border-radius: 5px; border: 1px solid var(--mv-border-strong); }
+.ramp-wrap { display: flex; flex-direction: column; gap: 4px; }
+.ramp-wrap .nm { font-size: 12px; color: var(--mv-muted); }
+.hist { display: block; width: 100%; height: 44px; border-radius: var(--r-control); background: var(--mv-raised); }
+.hist .bar { fill: var(--mv-muted); }
+.hist .dim { opacity: .35; }
+.hist .mark { stroke: var(--mv-accent); stroke-width: 1.5; }
+.minmax { display: grid; grid-template-columns: 28px 1fr 76px; gap: 8px; align-items: center; }
+.minmax .lbl { font-size: 13px; color: var(--mv-muted); }
+.note { margin: 0; font-size: 12px; color: var(--mv-muted); }
+.notice { display: flex; gap: 8px; padding: 8px 10px; border-radius: var(--r-control); border: 1px solid var(--mv-warning); color: var(--mv-warning); font-size: 13px; }
+.notice span { color: var(--mv-text); }
+.msg-err { display: flex; align-items: center; gap: 8px; color: var(--mv-danger); font-size: 13px; }
+.skel { border-radius: var(--r-control); background: linear-gradient(90deg, var(--mv-raised) 25%, var(--mv-raised-strong) 50%, var(--mv-raised) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.spin { animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .skel, .spin, .indet::after { animation: none !important; } }
+.status { font-size: 12px; color: var(--mv-muted); display: flex; align-items: center; gap: 6px; }
+
+/* ===== Tab Dataset ===== */
+.upload-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-row); border: 1px dashed var(--mv-border-strong); margin-bottom: 10px; }
+.upload-card .note + .note { color: var(--mv-text); }
+.upload-card .btn { align-self: flex-start; }
+ul.ds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ds li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 4px 8px 8px; border-radius: var(--r-row); }
+.ds li:hover { background: var(--mv-raised); }
+.ds .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ds .top .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.ds .info { grid-column: 1; font-size: 12px; color: var(--mv-muted); padding-left: 0; }
+.ds .why { grid-column: 1 / -1; display: flex; gap: 6px; font-size: 12px; color: var(--mv-warning); margin-top: 2px; }
+.ds .act { grid-row: 1 / span 2; grid-column: 2; }
+.ds .done { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--mv-success); padding-right: 6px; font-weight: 500; }
+.ds .skelrow { height: 52px; margin-bottom: 4px; border-radius: var(--r-row); }
+.listmsg { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 8px; }
+
+/* ===== Control nổi ===== */
+.fab { position: absolute; z-index: 20; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; cursor: pointer; color: var(--mv-text); }
+.open-panel { left: 12px; top: 12px; }
+.topright { position: absolute; right: 12px; top: 12px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.bm-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 6px; border-radius: 12px; cursor: pointer; font-weight: 500; }
+.bm-btn .thumb { width: 30px; height: 28px; border-radius: 7px; border: 1px solid var(--mv-border-strong); background-size: cover; }
+.zoomctl { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; }
+.zoomctl button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+.zoomctl button + button { border-top: 1px solid var(--mv-border); }
+.zoomctl button:hover { background: var(--mv-raised); }
+.bottomright { position: absolute; right: 12px; bottom: 12px; z-index: 20; display: flex; align-items: flex-end; gap: 8px; }
+.scale { font-size: 11px; padding: 1px 6px 2px; border: 2px solid var(--mv-text); border-top: 0; background: var(--mv-surface); border-radius: 0 0 3px 3px; }
+.attrib { font-size: 11px; padding: 2px 8px; border-radius: 8px; }
+
+/* ===== Banner, toast, popover, menu, dropzone ===== */
+.banner {
+  position: absolute; top: 12px; z-index: 18; display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 12px;
+  border-color: var(--mv-danger); max-width: 460px; left: calc(var(--mapl) + (100% - var(--mapl) - 190px) / 2); transform: translateX(-50%);
+}
+.mv-root[data-frame="1024"] .banner { max-width: 340px; }
+.banner svg { color: var(--mv-danger); margin-top: 2px; }
+.toasts { position: absolute; bottom: 52px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: 420px; max-width: calc(100% - 24px); left: calc(var(--mapl) + (100% - var(--mapl)) / 2); transform: translateX(-50%); }
+.toast { display: flex; gap: 10px; align-items: flex-start; padding: 10px 10px 10px 12px; border-radius: 12px; font-size: 13px; }
+.toast .ic { margin-top: 1px; }
+.toast .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.toast .ttl { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast .sub { color: var(--mv-muted); display: flex; justify-content: space-between; gap: 8px; }
+.toast.success .ic { color: var(--mv-success); } .toast.warning .ic { color: var(--mv-warning); }
+.toast.error .ic { color: var(--mv-danger); } .toast.info .ic { color: var(--mv-accent); } .toast.progress .ic { color: var(--mv-accent); }
+.toast.error { border-color: var(--mv-danger); } .toast.warning { border-color: var(--mv-warning); }
+.progressbar { height: 6px; border-radius: 3px; background: var(--mv-border-strong); overflow: hidden; position: relative; }
+.progressbar > i { display: block; height: 100%; border-radius: 3px; background: var(--mv-accent); }
+.indet > i { width: 35%; position: absolute; animation: indet 1.3s ease-in-out infinite; }
+@keyframes indet { 0% { left: -35%; } 100% { left: 100%; } }
+.popover { position: absolute; z-index: 30; border-radius: var(--r-panel); padding: 12px; }
+.bm-pop { right: 12px; top: 60px; width: 320px; max-height: calc(100% - 72px); overflow-y: auto; scrollbar-width: thin; }
+.bm-pop h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--mv-muted); font-weight: 600; }
+.bm-group + .bm-group { margin-top: 12px; }
+.bm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bm-opt { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px; border-radius: var(--r-row); border: 2px solid transparent; cursor: pointer; font-size: 13px; }
+.bm-opt:hover { background: var(--mv-raised); }
+.bm-opt .img { position: relative; height: 80px; border-radius: 7px; border: 1px solid var(--mv-border-strong); background-size: cover; display: grid; place-items: center; overflow: hidden; }
+.bm-opt.sel { border-color: var(--mv-accent); }
+.bm-opt .chk { position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--mv-accent-solid); color: var(--mv-on-accent); display: grid; place-items: center; }
+.bm-opt .load { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(2 6 23 / .55); color: #fff; }
+.bm-opt.none .img { background: var(--mv-raised); border-style: dashed; color: var(--mv-muted); }
+.bm-opt .nm { padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-positron { background-image: url("mockup-bg-light.webp"); background-size: 520px; background-position: 4% 30%; }
+.t-dark { background-image: url("mockup-bg-dark.webp"); background-size: 520px; background-position: 4% 30%; }
+.t-liberty { background: linear-gradient(160deg, #e9f2e1 0 45%, #bcd9f2 45% 60%, #f3eddc 60%); }
+.t-bright { background: linear-gradient(160deg, #f6f1e4 0 40%, #9dc7ec 40% 58%, #c9e5b3 58%); }
+.t-osm { background: linear-gradient(160deg, #f2efe9 0 38%, #aad3df 38% 55%, #cdebb0 55% 80%, #f2efe9 80%); }
+.menu { position: absolute; z-index: 30; min-width: 220px; padding: 4px; border-radius: 12px; }
+.menu button { display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; padding: 0 10px; border: 0; background: none; border-radius: 8px; text-align: left; cursor: pointer; }
+.menu button:hover, .menu button.act { background: var(--mv-raised-strong); }
+.menu button.danger { color: var(--mv-danger); }
+.dropzone { position: absolute; inset: 0; z-index: 50; background: rgb(2 6 23 / .55); padding: 12px; }
+.mv-root[data-theme="light"] .dropzone { background: rgb(15 23 42 / .35); }
+.dropzone .box { height: 100%; border: 2px dashed var(--mv-accent); border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--mv-surface) 55%, transparent); }
+.dropzone .card { text-align: center; padding: 22px 28px; border-radius: var(--r-panel); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.dropzone .card b { font-size: 18px; }
+.dropzone .card p { margin: 0; color: var(--mv-muted); }
+.hide { display: none !important; }
+
+/* ===== Khung trang mockup (ngoài thiết kế) ===== */
+body { margin: 0; background: #0b1220; color: #e2e8f0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+body.nochrome { background: #000; }
+.chrome { position: sticky; top: 0; z-index: 100; background: #0b1220; border-bottom: 1px solid #1e293b; padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.chrome .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chrome .grp { color: #94a3b8; margin-right: 4px; min-width: 92px; }
+.chrome button { height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid #334155; background: #111a2e; color: #e2e8f0; cursor: pointer; }
+.chrome button[aria-pressed="true"] { background: #22d3ee; border-color: #22d3ee; color: #020617; font-weight: 600; }
+.stagewrap { padding: 16px; overflow-x: auto; }
+body.nochrome .stagewrap { padding: 0; }
+.below { padding: 8px 16px 48px; max-width: 1366px; }
+.below h2 { font-size: 18px; margin: 28px 0 8px; }
+.below p.lead { color: #94a3b8; margin: 0 0 12px; max-width: 70ch; }
+.ramptbl { width: 100%; border-collapse: collapse; background: #0f172a; border-radius: 10px; overflow: hidden; }
+.ramptbl th, .ramptbl td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #1e293b; vertical-align: middle; font-size: 13px; }
+.ramptbl th { color: #94a3b8; font-weight: 600; }
+.ramptbl .bar { width: 260px; height: 16px; border-radius: 8px; border: 1px solid #64748b; }
+.ramptbl tr:last-child td { border-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="chrome" id="chrome">
+  <div class="row"><span class="grp">Theme</span><span id="c-theme"></span><span class="grp" style="margin-left:16px;min-width:0">Nền map</span><span id="c-bg"></span><span class="grp" style="margin-left:16px;min-width:0">Khung</span><span id="c-frame"></span></div>
+  <div class="row"><span class="grp">Layer (a, b, i, j, k)</span><span id="c-layer"></span></div>
+  <div class="row"><span class="grp">Dataset (c)</span><span id="c-dataset"></span></div>
+  <div class="row"><span class="grp">Khác (d–h)</span><span id="c-other"></span></div>
+</div>
+<div class="stagewrap"><div id="stage"></div></div>
+
+<div class="below" id="below">
+  <h2>Danh sách Color ramp đề xuất (CR-07 §4.3) — cần duyệt</h2>
+  <p class="lead">Dải màu vẽ từ các điểm màu (stop) sẽ khai báo ở backend. Thứ tự là thứ tự trong danh sách chọn; mục đầu là mặc định của mode Color ramp. Đầu trái là giá trị min, đầu phải là max.</p>
+  <table class="ramptbl" id="ramptbl"></table>
+</div>
+
+<script>
+/* ===== Icon (đường vẽ theo bộ Lucide, 24 × 24, nét 2) ===== */
+const P = {
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+  up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  pclose: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>',
+  popen: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', minus: '<path d="M5 12h14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
+  upload: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  calert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  ccheck: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  zoom: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  grid: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
+  db: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+  ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+}
+const ic = (n, s = 16, cls = '') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`
+
+/* ===== Dữ liệu mẫu ===== */
+const RAMPS = [
+  { id: 'viridis', name: 'Viridis', kind: 'Tuần tự', use: 'Mặc định của mode Color ramp; đọc được với người mù màu', src: 'matplotlib (CC0)', stops: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'] },
+  { id: 'inferno', name: 'Inferno', kind: 'Tuần tự', use: 'Nhiệt độ, cường độ', src: 'matplotlib (CC0)', stops: ['#000004', '#420a68', '#932667', '#dd513a', '#fca50a', '#fcffa4'] },
+  { id: 'terrain', name: 'Terrain', kind: 'Tuần tự', use: 'DEM, độ cao', src: 'matplotlib (license matplotlib)', stops: ['#333399', '#0099ff', '#00cc66', '#ffff99', '#805c54', '#ffffff'] },
+  { id: 'spectral', name: 'Spectral', kind: 'Phân kỳ', use: 'Dữ liệu có điểm giữa', src: 'ColorBrewer (Apache 2.0)', stops: ['#9e0142', '#d53e4f', '#f46d43', '#fdae61', '#fee08b', '#ffffbf', '#e6f598', '#abdda4', '#66c2a5', '#3288bd', '#5e4fa2'] },
+  { id: 'rdylgn', name: 'RdYlGn', kind: 'Phân kỳ', use: 'NDVI, chỉ số thực vật', src: 'ColorBrewer (Apache 2.0)', stops: ['#a50026', '#d73027', '#f46d43', '#fdae61', '#fee08b', '#ffffbf', '#d9ef8b', '#a6d96a', '#66bd63', '#1a9850', '#006837'] },
+]
+const grad = (stops) => `linear-gradient(to right, ${stops.map((c, i) => `${c} ${(i / (stops.length - 1) * 100).toFixed(1)}%`).join(', ')})`
+
+/* ===== Thành phần dùng chung ===== */
+const ibtn = (label, icon, o = {}) => `<button type="button" class="ibtn ${o.sm ? 'sm' : ''}" aria-label="${label}" data-tip="${label}" ${o.pressed !== undefined ? `aria-pressed="${o.pressed}"` : ''} ${o.disabled ? 'disabled' : ''} ${o.id ? `data-anchor="${o.id}"` : ''} ${o.expanded !== undefined ? `aria-haspopup="menu" aria-expanded="${o.expanded}"` : ''}>${ic(icon, o.size || 18)}</button>`
+const btn = (label, v = 'secondary', icon = '', o = {}) => `<button type="button" class="btn ${v} ${o.sm ? 'sm' : ''}" ${o.disabled ? 'disabled' : ''}>${icon ? ic(icon, 16) : ''}${label}</button>`
+const slider = (label, p, o = {}) => `<input class="slider" type="range" aria-label="${label}" min="0" max="100" value="${p}" style="--p:${p}%" ${o.disabled ? 'disabled' : ''}>`
+const sel = (label, options, value, o = {}) => `<span class="select"><select aria-label="${label}" ${o.disabled ? 'disabled' : ''}>${options.map((x) => `<option ${x === value ? 'selected' : ''}>${x}</option>`).join('')}</select>${ic('down', 14)}</span>`
+const miniSel = (letter, label, options, value) => `<span class="select mini"><span aria-hidden="true">${letter}</span>${sel(label, options, value)}</span>`
+
+function hist(min, max, lo, hi) {
+  const bins = 48, W = 336, H = 44
+  const f = (i) => { const t = i / (bins - 1); return 0.15 + 0.95 * Math.exp(-((t - 0.32) ** 2) / 0.03) + 0.55 * Math.exp(-((t - 0.7) ** 2) / 0.012) + 0.08 * Math.sin(i * 1.7) ** 2 }
+  const vals = Array.from({ length: bins }, (_, i) => f(i)); const mx = Math.max(...vals)
+  const bw = W / bins
+  const xl = ((lo - min) / (max - min)) * W, xh = ((hi - min) / (max - min)) * W
+  const bars = vals.map((v, i) => { const h = (v / mx) * (H - 6); const x = i * bw; const inside = x + bw / 2 >= xl && x + bw / 2 <= xh; return `<rect class="bar ${inside ? '' : 'dim'}" x="${(x + 0.5).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${h.toFixed(1)}"/>` }).join('')
+  return `<svg class="hist" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bars}<line class="mark" x1="${xl}" x2="${xl}" y1="0" y2="${H}"/><line class="mark" x1="${xh}" x2="${xh}" y1="0" y2="${H}"/></svg>`
+}
+
+/* ===== Khối Style (CR-07 §8.2, §8.3) ===== */
+function styleBlock(v, name) {
+  const modes = ['RGB', 'Gray', 'Gray đảo ngược', 'Palette', 'Color ramp']
+  const bands = ['Band 1', 'Band 2', 'Band 3']
+  const presets = ['Min–Max', 'P2–98', 'Mean ± 2σ', 'Không stretch', 'Custom']
+  const title = `<div class="style-title">Style ${v.updating ? `${ic('loader', 14, 'spin')}<span class="status" role="status" style="text-transform:none;letter-spacing:0;font-weight:400">Đang cập nhật hiển thị…</span>` : ''}</div>`
+  const modeRow = `<div class="field"><label>Mode</label>${sel(`Mode của ${name}`, modes, v.mode)}</div>`
+  const bandRow = v.mode === 'RGB'
+    ? `<div class="field"><span class="lbl">Band</span><div class="rgb3">${miniSel('R', `Band đỏ của ${name}`, ['1', '2', '3'], '1')}${miniSel('G', `Band xanh lá của ${name}`, ['1', '2', '3'], '2')}${miniSel('B', `Band xanh dương của ${name}`, ['1', '2', '3'], '3')}</div></div>`
+    : (v.mode === 'Palette' ? '' : `<div class="field"><label>Band</label>${sel(`Band của ${name}`, bands, 'Band 1')}</div>`)
+  const rampRow = v.mode === 'Color ramp' ? `<div class="field top"><label>Ramp</label><div class="ramp-wrap">${sel(`Ramp của ${name}`, RAMPS.map((r) => r.name), v.ramp || 'Viridis')}<div class="ramp-strip" style="background:${grad(RAMPS.find((r) => r.name === (v.ramp || 'Viridis')).stops)}"></div></div></div>` : ''
+  let stretch = ''
+  if (v.mode === 'Palette') {
+    stretch = v.noCmap
+      ? `<div class="notice" role="status">${ic('alert', 16)}<span>File không có bảng màu, đang hiển thị dạng Gray.</span></div>`
+      : `<p class="note">Tô theo bảng màu trong file, không stretch.</p>`
+  } else if (v.stats === 'loading') {
+    stretch = `<div class="field"><label>Stretch</label>${sel(`Stretch của ${name}`, ['Đang tải…'], 'Đang tải…', { disabled: true })}</div>
+      <div class="skel" style="height:44px"></div><div class="skel" style="height:20px"></div><div class="skel" style="height:20px"></div>
+      <div class="status" role="status">${ic('loader', 14, 'spin')}Đang tải thống kê…</div>`
+  } else if (v.stats === 'error') {
+    stretch = `<div class="field"><label>Stretch</label>${sel(`Stretch của ${name}`, ['Min–Max', 'P2–98'], 'P2–98', { disabled: true })}</div>
+      <div class="msg-err" role="alert">${ic('calert', 16)}<span>Không tải được thống kê.</span>${btn('Thử lại', 'secondary', 'reset', { sm: true })}</div>`
+  } else {
+    const range = [12, 4071], lo = v.lo ?? 301, hi = v.hi ?? 2950
+    const pl = ((lo - range[0]) / (range[1] - range[0])) * 100, ph = ((hi - range[0]) / (range[1] - range[0])) * 100
+    stretch = `<div class="field"><label>Stretch</label>${sel(`Stretch của ${name}`, presets, v.preset || 'P2–98')}</div>
+      ${hist(range[0], range[1], lo, hi)}
+      <div class="minmax"><span class="lbl">Min</span>${slider(`Min stretch của ${name}`, pl.toFixed(1))}<input class="num" type="number" aria-label="Giá trị min của ${name}" value="${lo}"></div>
+      <div class="minmax"><span class="lbl">Max</span>${slider(`Max stretch của ${name}`, ph.toFixed(1))}<input class="num" type="number" aria-label="Giá trị max của ${name}" value="${hi}"></div>
+      <p class="note">Thống kê ước lượng từ ảnh thu nhỏ.</p>`
+  }
+  return `<div class="style-block" role="group" aria-label="Style của ${name}">${title}${modeRow}${bandRow}${rampRow}${stretch}<div>${btn('Khôi phục mặc định', 'secondary', 'reset', { sm: true, disabled: !!v.isDefault })}</div></div>`
+}
+
+/* ===== Dòng layer (CR-06 §7.3) ===== */
+function layerRow(L, i, total, anchor) {
+  const icon = L.type === 'vector' ? `<span class="swatch" style="--c:${L.color}" aria-hidden="true"></span>` : ic('grid', 16)
+  const typ = L.type === 'vector' ? `Vector · ${L.geom}` : `Raster · ${L.sub}`
+  const body = L.open ? `<div class="layer-body">
+      <div class="opacity-row"><span class="lbl">Opacity</span>${slider(`Opacity của ${L.name}`, L.op ?? 80)}<output>${L.op ?? 80}%</output></div>
+      ${L.style ? styleBlock(L.style, L.name) : ''}</div>` : ''
+  return `<li class="layer ${L.hidden ? 'hidden' : ''} ${L.open ? 'open' : ''}">
+    <div class="layer-row">
+      ${ibtn(`Hiện layer ${L.name}`, L.hidden ? 'eyeoff' : 'eye', { pressed: !L.hidden })}
+      <span class="layer-icon">${icon}</span>
+      <button type="button" class="layer-name" aria-expanded="${!!L.open}"><span class="n">${L.name}</span><span class="t">${typ}</span></button>
+      ${ibtn(`Đưa layer ${L.name} lên trên`, 'up', { sm: true, disabled: i === 0 })}
+      ${ibtn(`Đưa layer ${L.name} xuống dưới`, 'down', { sm: true, disabled: i === total - 1 })}
+      ${ibtn(`Thêm thao tác cho layer ${L.name}`, 'more', { sm: true, id: anchor, expanded: anchor === 'menu' })}
+    </div>
+    ${L.error ? `<p class="layer-err" role="alert">${ic('calert', 14)}<span>Không tải được dữ liệu của layer này.</span></p>` : ''}
+    ${body}</li>`
+}
+const basemapRow = (name) => `<div class="basemap-row"><span class="thumb t-positron" aria-hidden="true"></span><div class="txt"><span class="k">Basemap:</span> <b>${name}</b></div>${ibtn('Đổi basemap', 'layers', { sm: true })}</div>`
+
+const BASE = [
+  { name: 'ne_10m_airports.geojson', type: 'vector', geom: 'Point', color: '#f59e0b' },
+  { name: 'Map250k-full-georef.tif', type: 'raster', sub: 'RGB', open: true, op: 80 },
+  { name: 'ortho_2024_q3.tif', type: 'raster', sub: 'RGB', hidden: true },
+  { name: 'dem_sample.tif', type: 'raster', sub: '1 band', error: true },
+]
+const bgName = () => ((state.bg === 'auto' ? state.theme : state.bg) === 'dark' ? 'Dark (tối)' : 'Positron (sáng)')
+const layerTab = (layers, extra = '') => `<ul class="layers">${layers.map((L, i) => layerRow(L, i, layers.length, L.anchor)).join('')}</ul>${basemapRow(extra || bgName())}`
+const emptyLayers = () => `<div class="empty"><div class="big">${ic('layers', 22)}</div><p>Chưa có layer. Thêm dataset từ tab Dataset.</p>${btn('Mở tab Dataset', 'secondary', 'db')}</div>${basemapRow(bgName())}`
+
+/* Tab Dataset */
+const uploadCard = `<div class="upload-card">${btn('Upload GeoTIFF / GeoJSON', 'primary', 'upload')}<p class="note">GeoTIFF (.tif, .tiff) tối đa 5 GB, GeoJSON (.geojson, .json) tối đa 50 MB. File lớn cần thêm thời gian xử lý.</p><p class="note">hoặc kéo-thả file vào bản đồ.</p></div>`
+const dsRow = (t, name, info, state, why) => `<li><div class="top"><span class="badge ${t === 'Raster' ? '' : 'accent'}">${t}</span><span class="n">${name}</span></div>
+  <span class="info">${info}</span>
+  <span class="act">${state === 'add' ? ibtn(`Thêm ${name} vào bản đồ`, 'plus', { size: 18 }) : state === 'done' ? `<span class="done" aria-label="${name}: đã thêm vào bản đồ">${ic('check', 14)}Đã thêm</span>` : `<button type="button" class="btn secondary sm" disabled aria-label="Không thêm được ${name}">Không thêm được</button>`}</span>
+  ${why ? `<span class="why">${ic('alert', 14)}<span>${why}</span></span>` : ''}</li>`
+const dsList = `<ul class="ds">
+  ${dsRow('Raster', 'Map250k-full-georef.tif', '11516 × 8268 px · EPSG:32632 · 272 MB', 'done')}
+  ${dsRow('Raster', 'ortho_2024_q3.tif', '20000 × 20000 px · EPSG:3857 · 1,2 GB', 'add')}
+  ${dsRow('Raster', 'Map250k-full-300dpi.tif', '22784 × 15635 px · không có CRS', 'no', 'Không có thông tin định vị (CRS), nên không hiển thị được trên bản đồ.')}
+  ${dsRow('Vector', 'ne_10m_airports.geojson', '891 feature · Point', 'done')}
+  ${dsRow('Vector', 'ne_10m_minor_islands.geojson', '2796 feature · Polygon', 'add')}
+</ul>`
+const dsLoading = `<ul class="ds">${'<li class="skelrow skel" style="display:block"></li>'.repeat(3)}</ul><div class="status" role="status" style="padding:6px 8px">${ic('loader', 14, 'spin')}Đang tải…</div>`
+const dsError = `<div class="listmsg"><div class="msg-err" role="alert">${ic('calert', 16)}<span>Không tải được danh sách.</span></div>${btn('Thử lại', 'secondary', 'reset')}</div>`
+const dsEmpty = `<div class="empty"><div class="big">${ic('db', 22)}</div><p>Chưa có dataset.</p>${btn('Upload GeoTIFF / GeoJSON', 'primary', 'upload')}</div>`
+
+/* Style cho các màn j, k */
+const rgbStyle = { mode: 'RGB', preset: 'P2–98', lo: 301, hi: 2950 }
+const rampStyle = { mode: 'Color ramp', ramp: 'Viridis', preset: 'P2–98', lo: 301, hi: 2950 }
+const raster = (style, name = 'Map250k-full-georef.tif') => [
+  { name: 'ne_10m_airports.geojson', type: 'vector', geom: 'Point', color: '#f59e0b' },
+  { name, type: 'raster', sub: 'RGB', open: true, op: 80, style },
+]
+
+/* ===== Các màn ===== */
+const SCREENS = {
+  a: { label: 'a · Layer (3 layer + lỗi)', tab: 'layer', body: () => layerTab(BASE) , count: 4 },
+  b: { label: 'b · Layer trống', tab: 'layer', body: () => emptyLayers(), count: 0 },
+  c: { label: 'c · Dataset (danh sách)', tab: 'dataset', body: () => uploadCard + dsList },
+  'c-loading': { label: 'c · Dataset đang tải', tab: 'dataset', body: () => uploadCard + dsLoading },
+  'c-error': { label: 'c · Dataset lỗi', tab: 'dataset', body: () => uploadCard + dsError },
+  'c-empty': { label: 'c · Dataset trống', tab: 'dataset', body: () => uploadCard + dsEmpty },
+  d: { label: 'd · Kéo-thả', tab: 'layer', body: () => layerTab(BASE), count: 4, overlays: ['dropzone'] },
+  e: { label: 'e · Toast', tab: 'layer', body: () => layerTab(BASE), count: 4, overlays: ['toasts'] },
+  f: { label: 'f · Basemap popover', tab: 'layer', body: () => layerTab(BASE), count: 4, overlays: ['bmpop'] },
+  g: { label: 'g · Banner lỗi basemap', tab: 'layer', body: () => layerTab(BASE.slice(0, 3), 'Không nền'), count: 3, overlays: ['banner'] },
+  h: { label: 'h · Panel thu gọn', collapsed: true, tab: 'layer', body: () => '', count: 4 },
+  i: { label: 'i · Menu ⋯', tab: 'layer', body: () => layerTab([BASE[0], { ...BASE[1], anchor: 'menu', open: false }, BASE[2], BASE[3]]), count: 4, overlays: ['menu'] },
+  'j-rgb': { label: 'j · Style RGB', tab: 'layer', body: () => layerTab(raster({ ...rgbStyle })), count: 2 },
+  'j-ramp': { label: 'j · Style Color ramp', tab: 'layer', body: () => layerTab(raster({ ...rampStyle })), count: 2 },
+  'j-palette': { label: 'j · Style Palette', tab: 'layer', body: () => layerTab(raster({ mode: 'Palette', isDefault: true }, 'landcover_palette.tif')), count: 2 },
+  'j-nocmap': { label: 'j · Palette không có bảng màu', tab: 'layer', body: () => layerTab(raster({ mode: 'Palette', noCmap: true }, 'dem_sample.tif')), count: 2 },
+  'k-loading': { label: 'k · Thống kê đang tải', tab: 'layer', body: () => layerTab(raster({ ...rgbStyle, stats: 'loading' })), count: 2 },
+  'k-error': { label: 'k · Thống kê lỗi', tab: 'layer', body: () => layerTab(raster({ ...rgbStyle, stats: 'error' })), count: 2 },
+  'k-updating': { label: 'k · Đang cập nhật hiển thị', tab: 'layer', body: () => layerTab(raster({ ...rampStyle, updating: true })), count: 2 },
+}
+const GROUPS = { 'c-layer': ['a', 'b', 'i', 'j-rgb', 'j-ramp', 'j-palette', 'j-nocmap', 'k-loading', 'k-error', 'k-updating'], 'c-dataset': ['c', 'c-loading', 'c-error', 'c-empty'], 'c-other': ['d', 'e', 'f', 'g', 'h'] }
+
+/* ===== Lớp phủ ===== */
+const toast = (kind, icon, title, sub, close = true, extra = '') => `<div class="toast float ${kind}" ${kind === 'error' ? 'role="alert"' : ''}><span class="ic">${ic(icon, 18)}</span><div class="body">${title ? `<span class="ttl">${title}</span>` : ''}${sub ? `<span class="${extra ? 'sub' : ''}" style="${extra ? '' : 'color:var(--mv-text)'}">${sub}</span>` : ''}${extra}</div>${close ? ibtn('Đóng thông báo', 'x', { sm: true }) : ''}</div>`
+const OVERLAYS = {
+  dropzone: () => `<div class="dropzone" aria-live="polite"><div class="box"><div class="card float">${ic('upload', 32)}<b>Thả file để upload</b><p>GeoTIFF hoặc GeoJSON, 1 file mỗi lần.</p></div></div></div>`,
+  toasts: () => `<div class="toasts" aria-live="polite">
+    ${toast('progress', 'upload', 'ortho_2024_q3.tif', '', false, `<div class="progressbar" role="progressbar" aria-label="Tiến độ upload" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100"><i style="width:42%"></i></div><div class="sub"><span>Đang gửi… 42%</span>${btn('Hủy', 'ghost', '', { sm: true })}</div>`)}
+    ${toast('progress', 'upload', 'dem_sample.tif', '', false, `<div class="progressbar indet" role="progressbar" aria-label="Tiến độ upload" aria-valuetext="Đang xử lý trên máy chủ"><i></i></div><div class="sub"><span>Đang xử lý trên máy chủ…</span>${btn('Hủy', 'ghost', '', { sm: true })}</div>`)}
+    ${toast('success', 'ccheck', '', 'Đã upload và thêm vào bản đồ.')}
+    ${toast('warning', 'alert', 'Đã lưu nhưng không thể hiển thị trên bản đồ', 'Không có thông tin định vị (CRS), nên không hiển thị được trên bản đồ.')}
+    ${toast('error', 'calert', '', 'Chỉ upload được 1 file mỗi lần.')}</div>`,
+  banner: () => `<div class="banner float" role="alert">${ic('alert', 18)}<span>Không tải được basemap "Dark (tối)". Đang hiển thị không nền.</span></div>`,
+  bmpop: () => {
+    const o = (cls, name, sel, load) => `<label class="bm-opt ${sel ? 'sel' : ''}"><input type="radio" name="bm" class="hide" ${sel ? 'checked' : ''}><span class="img ${cls}">${sel ? `<span class="chk">${ic('check', 12)}</span>` : ''}${load ? `<span class="load">${ic('loader', 22, 'spin')}</span>` : ''}</span><span class="nm">${name}</span></label>`
+    return `<div class="popover bm-pop float" role="dialog" aria-label="Chọn basemap">
+      <div class="bm-group"><h3>Vector</h3><div class="bm-grid">${o('t-positron', 'Positron (sáng)', bgName() === 'Positron (sáng)')}${o('t-liberty', 'Liberty', false, true)}${o('t-bright', 'Bright')}${o('t-dark', 'Dark (tối)', bgName() === 'Dark (tối)')}</div></div>
+      <div class="bm-group"><h3>Raster</h3><div class="bm-grid">${o('t-osm', 'OpenStreetMap')}</div></div>
+      <div class="bm-group"><div class="bm-grid"><label class="bm-opt none"><input type="radio" name="bm" class="hide"><span class="img">${ic('ban', 24)}</span><span class="nm">Không nền</span></label></div></div>
+      <div class="status" role="status" style="margin-top:10px">${ic('loader', 14, 'spin')}Đang tải basemap…</div></div>`
+  },
+  menu: () => `<div class="menu float" role="menu" data-for="menu"><button role="menuitem" class="act">${ic('zoom', 16)}Zoom tới layer</button><button role="menuitem" class="danger">${ic('trash', 16)}Gỡ khỏi bản đồ</button></div>`,
+}
+
+/* ===== Khung ===== */
+const state = { screen: 'a', theme: 'dark', frame: '1366', bg: 'auto', chrome: '1' }
+function parseHash() { const h = new URLSearchParams(location.hash.slice(1)); for (const k of Object.keys(state)) if (h.get(k)) state[k] = h.get(k) }
+function setHash() { history.replaceState(null, '', '#' + new URLSearchParams(state).toString()) }
+
+function render() {
+  const S = SCREENS[state.screen]
+  const bg = state.bg === 'auto' ? state.theme : state.bg
+  const dark = state.theme === 'dark'
+  const tabLayer = state.screen === 'h' || S.tab === 'layer'
+  const bmThumb = bg === 'dark' ? 't-dark' : 't-positron'
+  const html = `
+  <div class="mv-root" data-theme="${state.theme}" data-bg="${bg}" data-frame="${state.frame}" style="--fw:${state.frame}px">
+    ${S.collapsed ? `<button type="button" class="fab float open-panel" aria-label="Mở panel" data-tip="Mở panel">${ic('popen', 20)}</button>` : `
+    <section class="panel float" aria-label="Bảng điều khiển">
+      <header class="panel-head"><h1>Map Viewer</h1>
+        ${ibtn(dark ? 'Chuyển sang theme sáng' : 'Chuyển sang theme tối', dark ? 'sun' : 'moon', { id: 'theme' })}
+        ${ibtn('Thu gọn panel', 'pclose')}</header>
+      <div class="tabs" role="tablist" aria-label="Nội dung panel">
+        <button class="tab" role="tab" data-go="a" aria-selected="${S.tab === 'layer'}">Layer <span class="badge">${S.count ?? 4}</span></button>
+        <button class="tab" role="tab" data-go="c" aria-selected="${S.tab === 'dataset'}">Dataset</button>
+      </div>
+      <div class="tabpanel" role="tabpanel">${S.body()}</div>
+      <footer class="panel-foot"><a href="#">Raster Viewer (legacy)</a></footer>
+    </section>`}
+    <div class="topright">
+      <button type="button" class="bm-btn float" aria-haspopup="dialog" aria-expanded="${(S.overlays || []).includes('bmpop')}"><span class="thumb ${bmThumb}" aria-hidden="true"></span>${ic('layers', 16)}Basemap</button>
+      <div class="zoomctl float"><button aria-label="Phóng to">${ic('plus', 16)}</button><button aria-label="Thu nhỏ">${ic('minus', 16)}</button></div>
+    </div>
+    <div class="bottomright"><span class="scale float">50 km</span><span class="attrib float">OpenFreeMap © OpenMapTiles Data from OpenStreetMap</span></div>
+    ${(S.overlays || []).map((k) => OVERLAYS[k]()).join('')}
+  </div>`
+  document.getElementById('stage').innerHTML = html
+  // Menu ⋯ bám theo nút
+  const root = document.querySelector('.mv-root'); const m = root.querySelector('.menu')
+  if (m) { const a = root.querySelector('[data-anchor="menu"]').getBoundingClientRect(), r = root.getBoundingClientRect(); m.style.left = a.right - r.left - 220 + 'px'; m.style.top = a.bottom - r.top + 4 + 'px'; m.style.minWidth = '220px' }
+  root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { state.screen = b.dataset.go; setHash(); render(); syncChrome() }))
+  root.querySelector('[data-anchor="theme"]')?.addEventListener('click', () => { state.theme = dark ? 'light' : 'dark'; setHash(); render(); syncChrome() })
+  root.querySelector('.open-panel')?.addEventListener('click', () => { state.screen = 'a'; setHash(); render(); syncChrome() })
+  root.querySelector('[aria-label="Thu gọn panel"]')?.addEventListener('click', () => { state.screen = 'h'; setHash(); render(); syncChrome() })
+}
+
+/* ===== Thanh điều khiển của trang ===== */
+function chip(container, items, key, fmt = (x) => x) {
+  const el = document.getElementById(container); el.innerHTML = ''
+  for (const [v, label] of items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(state[key] === v)); b.addEventListener('click', () => { state[key] = v; setHash(); render(); syncChrome() }); el.appendChild(b); el.appendChild(document.createTextNode(' ')) }
+}
+function syncChrome() {
+  document.body.classList.toggle('nochrome', state.chrome === '0'); document.getElementById('chrome').classList.toggle('hide', state.chrome === '0')
+  chip('c-theme', [['dark', 'Tối'], ['light', 'Sáng']], 'theme')
+  chip('c-bg', [['auto', 'Theo theme'], ['light', 'Positron'], ['dark', 'Dark']], 'bg')
+  chip('c-frame', [['1366', '1366 × 768'], ['1024', '1024 × 768']], 'frame')
+  for (const [id, keys] of Object.entries(GROUPS)) chip(id, keys.map((k) => [k, SCREENS[k].label]), 'screen')
+}
+document.getElementById('ramptbl').innerHTML = `<tr><th>Dải màu</th><th>Tên</th><th>Kiểu</th><th>Dùng cho</th><th>Nguồn</th></tr>` + RAMPS.map((r) => `<tr><td><div class="bar" style="background:${grad(r.stops)}" role="img" aria-label="Dải màu ${r.name}"></div></td><td><b>${r.name}</b>${r.id === 'viridis' ? ' <small style="color:#94a3b8">(mặc định)</small>' : ''}</td><td>${r.kind}</td><td>${r.use}</td><td>${r.src}</td></tr>`).join('')
+parseHash(); if (!SCREENS[state.screen]) state.screen = 'a'; syncChrome(); render()
+window.addEventListener('hashchange', () => { parseHash(); syncChrome(); render() })
+</script>
+</body>
+</html>

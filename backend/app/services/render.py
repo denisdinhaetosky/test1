@@ -79,7 +79,11 @@ def _to_uint8(data: np.ndarray, stretch: list[dict[str, Any]] | None) -> np.ndar
         return np.clip(np.nan_to_num(data), 0, 255).astype(np.uint8)
     out = np.empty(data.shape, dtype=np.uint8)
     for i, (band, s) in enumerate(zip(data, stretch)):
-        scaled = (band.astype(np.float32) - s["min"]) / (s["max"] - s["min"]) * 255
+        # float64: float32 cannot hold every int32 exactly, and float64 data can exceed its range.
+        # Values beyond the float range overflow to +-inf; they are clipped to 0 or 255 below.
+        with np.errstate(over="ignore", invalid="ignore"):
+            span = float(s["max"]) - float(s["min"])
+            scaled = (band.astype(np.float64) - float(s["min"])) / span * 255
         out[i] = np.clip(np.nan_to_num(scaled), 0, 255).astype(np.uint8)
     return out
 
@@ -101,10 +105,13 @@ def to_png(
     mode: str,
     stretch: list[dict[str, Any]] | None,
     colormap: dict[int, tuple[int, int, int, int]] | None = None,
+    ramp_lut: np.ndarray | None = None,
 ) -> bytes:
-    """Encode data as PNG: RGBA for rgb/rgba/palette, LA for gray/fallback-gray.
+    """Encode data as PNG: RGBA for rgb/rgba/palette/ramp, LA for gray/fallback-gray/gray-inverted.
 
     Pixels where ``valid`` is False are fully transparent. The source TIFF is never modified.
+    ``gray-inverted`` and ``ramp`` (``ramp_lut``: 256 x 3 uint8) only occur in styled map tiles (CR-07); the stored
+    render modes behave exactly as before.
     """
     if mode == "palette":
         if colormap is None:
@@ -118,6 +125,12 @@ def to_png(
             pixels = np.dstack([scaled[0], scaled[1], scaled[2], alpha])
         elif mode in ("gray", "fallback-gray"):
             pixels = np.dstack([scaled[0], alpha])
+        elif mode == "gray-inverted":
+            pixels = np.dstack([255 - scaled[0], alpha])
+        elif mode == "ramp":
+            if ramp_lut is None:
+                raise ValueError("ramp mode needs a ramp table")
+            pixels = np.dstack([ramp_lut[scaled[0]], alpha])
         else:
             raise ValueError(f"unknown render mode: {mode}")
     buffer = io.BytesIO()

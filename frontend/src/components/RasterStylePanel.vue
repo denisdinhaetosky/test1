@@ -1,0 +1,354 @@
+<script setup lang="ts">
+import { LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { layersKey } from '../composables/layersKey'
+import { useRamps } from '../composables/useRamps'
+import { getRasterStats, type RasterMetadata, type RasterStats } from '../lib/api'
+import type { LogicalLayer } from '../lib/layerStack'
+import {
+  applyStats,
+  availablePresets,
+  defaultStyle,
+  effectiveRequest,
+  formatStretchValue,
+  isDefaultStyle,
+  sliderStep,
+  statsBands,
+  withBands,
+  withMax,
+  withMin,
+  withMode,
+  withPreset,
+  withRamp,
+  type RasterMode,
+  type RasterStyle,
+  type StretchPreset,
+} from '../lib/rasterStyle'
+import {
+  bandLabel,
+  FIELD_LABELS,
+  MODE_LABELS,
+  MODE_OPTIONS,
+  NO_COLORMAP_MESSAGE,
+  NO_VALID_PIXELS_MESSAGE,
+  PRESET_LABELS,
+  RESTORE_DEFAULT_LABEL,
+  STATS_ERROR_MESSAGE,
+  STATS_ESTIMATE_NOTE,
+  STATS_LOADING_MESSAGE,
+  STATS_RETRY_LABEL,
+  STYLE_TITLE,
+  STYLE_UPDATING_MESSAGE,
+  styleAriaLabels,
+} from '../lib/rasterStyleMessages'
+import {
+  displayRange,
+  histogramView,
+  rampGradient,
+  sliderDomain,
+  styleDtype,
+  withDisplayedRange,
+} from '../lib/rasterStyleView'
+import UiButton from './ui/UiButton.vue'
+import UiSelect from './ui/UiSelect.vue'
+import UiSlider from './ui/UiSlider.vue'
+
+const props = defineProps<{ layer: LogicalLayer; meta: RasterMetadata }>()
+
+const layersApi = inject(layersKey)
+if (!layersApi) throw new Error('RasterStylePanel needs the layer state provided by MapView.')
+const ramps = useRamps()
+
+const style = computed<RasterStyle>(() => props.layer.style ?? defaultStyle(props.meta))
+const labels = computed(() => styleAriaLabels(props.layer.name))
+
+// ---- Statistics of the bands in use (spec §8.1): one request at a time, the last one wins.
+type StatsState = 'idle' | 'loading' | 'ready' | 'error'
+const stats = ref<RasterStats | null>(null)
+const statsState = ref<StatsState>('idle')
+const statsFor = ref('')
+let controller: AbortController | null = null
+
+// Palette on a palette file needs no statistics (no stretch, and the file has its colormap).
+const statsKey = computed(() =>
+  style.value.mode === 'palette' && props.meta.render.mode === 'palette' ? '' : statsBands(style.value).join(','),
+)
+
+/** The loaded statistics, if they are those of the bands this style uses. */
+function matchingStats(s: RasterStyle): RasterStats | null {
+  return stats.value && statsFor.value === statsBands(s).join(',') ? stats.value : null
+}
+
+async function loadStats(key: string): Promise<void> {
+  controller?.abort()
+  const mine = new AbortController()
+  controller = mine
+  stats.value = null
+  statsFor.value = ''
+  statsState.value = 'loading'
+  try {
+    const result = await getRasterStats(props.meta.id, key.split(',').map(Number), mine.signal)
+    if (controller !== mine) return
+    stats.value = result
+    statsFor.value = key
+    statsState.value = 'ready'
+    // A preset that was waiting for its numbers, or Palette that needs to know whether the file has a colormap.
+    const filled = applyStats(style.value, result)
+    if (filled !== style.value || style.value.mode === 'palette') apply(filled)
+  } catch (e) {
+    if (controller !== mine || (e instanceof DOMException && e.name === 'AbortError')) return
+    statsState.value = 'error'
+  }
+}
+
+watch(
+  statsKey,
+  (key) => {
+    if (!key) {
+      controller?.abort()
+      stats.value = null
+      statsFor.value = ''
+      statsState.value = 'idle'
+      return
+    }
+    void loadStats(key)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => controller?.abort())
+
+// ---- Changes: the panel shows the new style at once; the map follows (debounced, or now when `commit`).
+function apply(next: RasterStyle, commit = true): void {
+  layersApi!.setStyle(props.layer.id, next, matchingStats(next))
+  if (commit) layersApi!.commitStyle(props.layer.id)
+}
+
+const onMode = (value: string | number) => apply(withMode(props.meta, style.value, value as RasterMode))
+const onBand = (value: string | number) => apply(withBands(props.meta, style.value, [Number(value)]))
+function onRgbBand(index: number, value: string | number): void {
+  const bands = [...style.value.bands]
+  bands[index] = Number(value)
+  apply(withBands(props.meta, style.value, bands))
+}
+const onRamp = (value: string | number) => apply(withRamp(style.value, String(value)))
+const onPreset = (value: string | number) =>
+  apply(withPreset(props.meta, style.value, value as StretchPreset, matchingStats(style.value)))
+const restore = () => apply(defaultStyle(props.meta))
+
+// ---- Derived view state
+const range = computed(() => displayRange(props.meta, style.value))
+const dtype = computed(() => styleDtype(props.meta, style.value, matchingStats(style.value)))
+const domain = computed(() => (range.value ? sliderDomain(matchingStats(style.value), range.value) : null))
+const step = computed(() => (domain.value ? sliderStep(dtype.value, domain.value.min, domain.value.max) : 1))
+const format = (value: number) => formatStretchValue(dtype.value, value)
+const noPixels = computed(() => statsState.value === 'ready' && stats.value?.validCount === 0)
+const request = computed(() => effectiveRequest(props.meta, style.value, matchingStats(style.value)))
+const isDefault = computed(() => isDefaultStyle(props.meta, style.value))
+const histogram = computed(() =>
+  stats.value && range.value && statsState.value === 'ready' ? histogramView(stats.value.histogram, range.value) : null,
+)
+const slidersDisabled = computed(() => !range.value || noPixels.value || statsState.value === 'loading')
+const updating = computed(() => layersApi!.updating.value.has(props.layer.id))
+const busyMessage = computed(() => (updating.value ? STYLE_UPDATING_MESSAGE : statsState.value === 'loading' ? STATS_LOADING_MESSAGE : ''))
+
+const modeOptions = MODE_OPTIONS.map((value) => ({ value, label: MODE_LABELS[value] }))
+const presetOptions = computed(() =>
+  availablePresets(props.meta, style.value).map((value) => ({ value, label: PRESET_LABELS[value] })),
+)
+const bandOptions = computed(() =>
+  Array.from({ length: props.meta.bandCount }, (_, i) => ({ value: i + 1, label: bandLabel(i + 1) })),
+)
+// The three R/G/B boxes are narrow: numbers only, the letter is beside the box.
+const rgbOptions = computed(() => bandOptions.value.map((o) => ({ value: o.value, label: String(o.value) })))
+const rampOptions = computed(() =>
+  ramps.value.length > 0
+    ? ramps.value.map((r) => ({ value: r.id, label: r.name }))
+    : [{ value: style.value.ramp, label: style.value.ramp }],
+)
+const currentRamp = computed(() => ramps.value.find((r) => r.id === style.value.ramp))
+const rgbBoxes = [
+  { letter: 'R', key: 'red' },
+  { letter: 'G', key: 'green' },
+  { letter: 'B', key: 'blue' },
+] as const
+
+// ---- Min and Max: slider and number box
+function onSlider(which: 'min' | 'max', value: number): void {
+  const base = withDisplayedRange(props.meta, style.value)
+  apply(which === 'min' ? withMin(base, value, step.value) : withMax(base, value, step.value), false)
+}
+const commitSlider = () => layersApi!.commitStyle(props.layer.id)
+
+const minText = ref('')
+const maxText = ref('')
+watch(
+  [range, dtype],
+  () => {
+    minText.value = range.value ? format(range.value.min) : ''
+    maxText.value = range.value ? format(range.value.max) : ''
+  },
+  { immediate: true },
+)
+
+function setText(which: 'min' | 'max', event: Event): void {
+  const text = (event.target as HTMLInputElement).value
+  if (which === 'min') minText.value = text
+  else maxText.value = text
+}
+
+/** Applied on Enter or when the box loses focus. Something that is not a number puts the old value back. */
+function commitNumber(which: 'min' | 'max'): void {
+  const text = (which === 'min' ? minText : maxText).value.trim()
+  const value = text === '' ? Number.NaN : Number(text)
+  const base = withDisplayedRange(props.meta, style.value)
+  const next = Number.isFinite(value)
+    ? which === 'min'
+      ? withMin(base, value, step.value)
+      : withMax(base, value, step.value)
+    : base
+  if (next !== base) apply(next)
+  // Show what the style really has (clamped, formatted), also when the input was refused.
+  const shown = displayRange(props.meta, next === base ? style.value : next)
+  if (shown) {
+    minText.value = format(shown.min)
+    maxText.value = format(shown.max)
+  }
+}
+
+const noteVisible = computed(() => !!stats.value?.estimated && style.value.mode !== 'palette')
+const bodyId = computed(() => `style-${props.layer.id}`)
+</script>
+
+<template>
+  <div :id="bodyId" class="flex flex-col gap-2 border-t border-border pt-2.5">
+    <div class="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
+      {{ STYLE_TITLE }}
+      <LoaderCircle v-if="busyMessage" :size="14" aria-hidden="true" class="text-accent motion-safe:animate-spin" />
+    </div>
+    <!-- Always in the DOM, before it has text. -->
+    <p role="status" class="sr-only">{{ busyMessage }}</p>
+
+    <div class="grid grid-cols-[56px_1fr] items-center gap-x-2 gap-y-2">
+      <span class="text-[13px] text-muted">{{ FIELD_LABELS.mode }}</span>
+      <UiSelect :model-value="style.mode" :options="modeOptions" :label="labels.mode" @update:model-value="onMode" />
+
+      <template v-if="style.mode === 'rgb'">
+        <span class="text-[13px] text-muted">{{ FIELD_LABELS.band }}</span>
+        <div class="grid grid-cols-3 gap-1.5">
+          <div v-for="(box, i) in rgbBoxes" :key="box.letter" class="flex items-center gap-1">
+            <span class="w-3 text-center text-xs font-semibold text-muted" aria-hidden="true">{{ box.letter }}</span>
+            <UiSelect
+              class="flex-1"
+              :model-value="style.bands[i]"
+              :options="rgbOptions"
+              :label="labels[box.key]"
+              @update:model-value="onRgbBand(i, $event)"
+            />
+          </div>
+        </div>
+      </template>
+      <template v-else-if="style.mode !== 'palette'">
+        <span class="text-[13px] text-muted">{{ FIELD_LABELS.band }}</span>
+        <UiSelect :model-value="style.bands[0]" :options="bandOptions" :label="labels.band" @update:model-value="onBand" />
+      </template>
+
+      <template v-if="style.mode === 'ramp'">
+        <span class="text-[13px] text-muted">{{ FIELD_LABELS.ramp }}</span>
+        <div class="flex min-w-0 flex-col gap-1">
+          <UiSelect :model-value="style.ramp" :options="rampOptions" :label="labels.ramp" @update:model-value="onRamp" />
+          <div
+            class="h-2.5 rounded-full border border-border-strong"
+            :style="{ background: rampGradient(currentRamp) }"
+            aria-hidden="true"
+          />
+          <span class="text-xs text-muted">{{ currentRamp?.name ?? style.ramp }}</span>
+        </div>
+      </template>
+
+      <template v-if="style.mode !== 'palette'">
+        <span class="text-[13px] text-muted">{{ FIELD_LABELS.stretch }}</span>
+        <UiSelect
+          :model-value="style.preset"
+          :options="presetOptions"
+          :label="labels.stretch"
+          :disabled="statsState === 'loading' || statsState === 'error'"
+          @update:model-value="onPreset"
+        />
+      </template>
+    </div>
+
+    <p v-if="request.noColormap" class="flex items-start gap-2 rounded-control border border-warning px-2.5 py-2 text-[13px]">
+      <TriangleAlert :size="16" aria-hidden="true" class="mt-0.5 shrink-0 text-warning" />
+      <span>{{ NO_COLORMAP_MESSAGE }}</span>
+    </p>
+
+    <template v-if="style.mode !== 'palette'">
+      <!-- Statistics are loading: a placeholder of the same size, so the row does not jump. -->
+      <template v-if="statsState === 'loading'">
+        <div class="h-11 animate-pulse rounded-control bg-surface-raised-strong motion-reduce:animate-none" aria-hidden="true" />
+        <div class="h-[60px] animate-pulse rounded-control bg-surface-raised-strong motion-reduce:animate-none" aria-hidden="true" />
+      </template>
+
+      <div v-else-if="statsState === 'error'" class="flex items-center gap-2 text-[13px] text-danger">
+        <span>{{ STATS_ERROR_MESSAGE }}</span>
+        <UiButton size="sm" @click="loadStats(statsKey)">{{ STATS_RETRY_LABEL }}</UiButton>
+      </div>
+
+      <template v-else>
+        <svg
+          v-if="histogram"
+          class="block h-11 w-full rounded-control bg-surface-raised"
+          viewBox="0 0 128 44"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <rect
+            v-for="(bar, i) in histogram.bars"
+            :key="i"
+            :x="i"
+            :y="42 - Math.max(bar.height > 0 ? 1 : 0, bar.height * 38)"
+            width="1"
+            :height="Math.max(bar.height > 0 ? 1 : 0, bar.height * 38)"
+            :class="['fill-muted', bar.inRange ? '' : 'opacity-35']"
+          />
+          <line :x1="histogram.minMark * 128" :x2="histogram.minMark * 128" y1="0" y2="44" class="stroke-accent" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+          <line :x1="histogram.maxMark * 128" :x2="histogram.maxMark * 128" y1="0" y2="44" class="stroke-accent" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+        </svg>
+
+        <p v-if="noPixels" class="text-[13px] text-muted">{{ NO_VALID_PIXELS_MESSAGE }}</p>
+
+        <div v-for="which in (['min', 'max'] as const)" :key="which" class="grid grid-cols-[28px_1fr_92px] items-center gap-2">
+          <span class="text-[13px] text-muted">{{ which === 'min' ? FIELD_LABELS.min : FIELD_LABELS.max }}</span>
+          <UiSlider
+            :model-value="range ? range[which] : 0"
+            :min="domain?.min ?? 0"
+            :max="domain?.max ?? 1"
+            :step="step"
+            :label="which === 'min' ? labels.min : labels.max"
+            :value-text="range ? format(range[which]) : undefined"
+            :disabled="slidersDisabled"
+            @update:model-value="onSlider(which, $event)"
+            @change="commitSlider"
+          />
+          <input
+            type="number"
+            step="any"
+            inputmode="decimal"
+            :aria-label="which === 'min' ? labels.minNumber : labels.maxNumber"
+            :value="which === 'min' ? minText : maxText"
+            :disabled="slidersDisabled"
+            class="h-7 w-full rounded-control border border-border-strong bg-surface-raised px-1.5 text-right tabular-nums [appearance:textfield] disabled:cursor-not-allowed disabled:opacity-50 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            @input="setText(which, $event)"
+            @keydown.enter.prevent="commitNumber(which)"
+            @blur="commitNumber(which)"
+          />
+        </div>
+        <p v-if="noteVisible" class="text-xs text-muted">{{ STATS_ESTIMATE_NOTE }}</p>
+      </template>
+    </template>
+
+    <div>
+      <UiButton :aria-label="labels.restore" :aria-disabled="isDefault" @click="restore">{{ RESTORE_DEFAULT_LABEL }}</UiButton>
+    </div>
+  </div>
+</template>

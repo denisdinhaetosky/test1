@@ -1,12 +1,20 @@
 <script setup lang="ts">
+import { CircleAlert, Check, Database, LoaderCircle, Plus, TriangleAlert } from '@lucide/vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { layersKey } from '../composables/layersKey'
 import { listRasters, listVectors } from '../lib/api'
 import { datasetInfo, datasetLayerId, mergeDatasets, type DatasetItem } from '../lib/datasets'
 import { mapReasonMessage } from '../lib/mapReasonMessages'
+import { UPLOAD_BUTTON_LABEL } from '../lib/uploadMessages'
+import UiBadge from './ui/UiBadge.vue'
+import UiButton from './ui/UiButton.vue'
+import UiIconButton from './ui/UiIconButton.vue'
 
 const layersApi = inject(layersKey)
 if (!layersApi) throw new Error('DatasetList needs the layer state provided by MapView.')
+
+// The empty list offers the same Upload button as the top of the tab.
+const emit = defineEmits<{ upload: [] }>()
 
 type Status = 'loading' | 'ready' | 'error'
 
@@ -37,10 +45,18 @@ function isAdded(item: DatasetItem): boolean {
   return addedIds.value.has(datasetLayerId(item))
 }
 
+function addLabel(item: DatasetItem): string {
+  return isAdded(item) ? `${item.meta.filename}: đã thêm vào bản đồ` : `Thêm ${item.meta.filename} vào bản đồ`
+}
+
 function add(item: DatasetItem): void {
   if (isAdded(item) || (item.kind === 'raster' && !item.meta.mapDisplayable)) return
   const result = item.kind === 'raster' ? layersApi!.addRaster(item.meta) : layersApi!.addVector(item.meta)
   if (result === 'added') layersApi!.zoomTo(datasetLayerId(item))
+}
+
+function cannotShow(item: DatasetItem): boolean {
+  return item.kind === 'raster' && !item.meta.mapDisplayable
 }
 
 onMounted(refresh)
@@ -49,66 +65,63 @@ defineExpose({ refresh })
 </script>
 
 <template>
-  <section class="mt-4" aria-labelledby="panel-datasets">
-    <h2 id="panel-datasets" class="text-sm font-semibold text-gray-700">Dataset đã lưu</h2>
+  <section aria-labelledby="panel-datasets">
+    <h2 id="panel-datasets" class="sr-only">Dataset đã lưu</h2>
 
-    <p v-if="status === 'loading'" class="mt-1 text-sm text-gray-500" role="status">Đang tải…</p>
-
-    <div v-else-if="status === 'error'" class="mt-1">
-      <p role="alert" class="text-sm text-red-600">Không tải được danh sách.</p>
-      <button
-        type="button"
-        class="mt-1 rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100"
-        @click="refresh"
-      >
-        Thử lại
-      </button>
-    </div>
-
-    <p v-else-if="items.length === 0" class="mt-1 text-sm text-gray-500">
-      Chưa có dataset. Hãy tải lên một GeoTIFF hoặc GeoJSON.
+    <!-- Always in the DOM so the text is announced when it appears. -->
+    <p role="status" :class="status === 'loading' ? 'flex items-center gap-1.5 px-2 py-1.5 text-[13px] text-muted' : 'sr-only'">
+      <template v-if="status === 'loading'">
+        <LoaderCircle :size="14" aria-hidden="true" class="motion-safe:animate-spin" />Đang tải…
+      </template>
     </p>
 
-    <ul v-else class="mt-1 max-h-72 divide-y divide-gray-200 overflow-y-auto rounded border border-gray-200">
-      <li v-for="item in items" :key="`${item.kind}-${item.meta.id}`" class="p-2">
-        <div class="flex items-start gap-2">
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-medium" :title="item.meta.filename">{{ item.meta.filename }}</p>
-            <p class="truncate text-xs text-gray-600" :title="datasetInfo(item)">
-              <span class="mr-1 rounded bg-gray-100 px-1 font-medium text-gray-700">{{
-                item.kind === 'raster' ? 'Raster' : 'Vector'
-              }}</span
-              >{{ datasetInfo(item) }}
-            </p>
-          </div>
-          <!-- A raster that cannot go on the map gets a real disabled button (it is never the focus target).
-               "Đã thêm" uses aria-disabled instead: the button the keyboard user just pressed keeps focus. -->
-          <button
-            v-if="item.kind === 'raster' && !item.meta.mapDisplayable"
-            type="button"
-            disabled
-            class="shrink-0 cursor-not-allowed rounded border border-gray-300 px-2 py-1 text-xs text-gray-400"
-          >
-            Không thêm được
-          </button>
-          <button
-            v-else
-            type="button"
-            :aria-disabled="isAdded(item)"
-            :aria-label="isAdded(item) ? `${item.meta.filename}: đã thêm vào bản đồ` : `Thêm ${item.meta.filename} vào bản đồ`"
-            class="shrink-0 rounded border px-2 py-1 text-xs"
-            :class="
-              isAdded(item)
-                ? 'cursor-default border-gray-300 text-gray-400'
-                : 'border-blue-600 text-blue-700 hover:bg-blue-50'
-            "
-            @click="add(item)"
-          >
-            {{ isAdded(item) ? 'Đã thêm' : 'Thêm vào bản đồ' }}
-          </button>
+    <div v-if="status === 'loading'" aria-hidden="true" class="flex flex-col gap-1">
+      <div v-for="n in 3" :key="n" class="h-[52px] animate-pulse rounded-row bg-surface-raised-strong motion-reduce:animate-none" />
+    </div>
+
+    <div v-else-if="status === 'error'" class="flex flex-col items-start gap-2 px-2 py-3">
+      <p role="alert" class="flex items-start gap-1.5 text-sm text-danger">
+        <CircleAlert :size="16" aria-hidden="true" class="mt-0.5 shrink-0" />Không tải được danh sách.
+      </p>
+      <UiButton @click="refresh">Thử lại</UiButton>
+    </div>
+
+    <div v-else-if="items.length === 0" class="flex flex-col items-center gap-2.5 px-4 pt-4 pb-3 text-center text-muted">
+      <span class="grid size-11 place-items-center rounded-xl bg-surface-raised">
+        <Database :size="22" aria-hidden="true" />
+      </span>
+      <p>Chưa có dataset.</p>
+      <UiButton variant="primary" @click="emit('upload')">{{ UPLOAD_BUTTON_LABEL }}</UiButton>
+    </div>
+
+    <ul v-else class="flex flex-col gap-0.5">
+      <li
+        v-for="item in items"
+        :key="`${item.kind}-${item.meta.id}`"
+        class="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-0.5 rounded-row py-2 pr-1 pl-2 hover:bg-surface-raised"
+      >
+        <div class="flex min-w-0 items-center gap-2">
+          <UiBadge :variant="item.kind === 'raster' ? 'neutral' : 'accent'">{{ item.kind === 'raster' ? 'Raster' : 'Vector' }}</UiBadge>
+          <span class="truncate font-medium" :title="item.meta.filename">{{ item.meta.filename }}</span>
         </div>
-        <p v-if="item.kind === 'raster' && !item.meta.mapDisplayable" class="mt-1 text-xs text-gray-600">
-          {{ mapReasonMessage(item.meta.mapReason?.code) }}
+        <!-- A raster that cannot go on the map gets a real disabled button (it is never the focus target).
+             The add button turns into "đã thêm" in place and uses aria-disabled: the button the keyboard user
+             just pressed keeps focus. -->
+        <span class="col-start-2 row-span-2 row-start-1">
+          <UiButton v-if="cannotShow(item)" size="sm" disabled>Không thêm được</UiButton>
+          <UiIconButton
+            v-else
+            :label="addLabel(item)"
+            :icon="isAdded(item) ? Check : Plus"
+            :aria-disabled="isAdded(item)"
+            :class="isAdded(item) ? 'text-success' : ''"
+            @click="add(item)"
+          />
+        </span>
+        <span class="truncate text-xs text-muted" :title="datasetInfo(item)">{{ datasetInfo(item) }}</span>
+        <p v-if="item.kind === 'raster' && !item.meta.mapDisplayable" class="col-span-2 mt-0.5 flex gap-1.5 text-xs text-warning">
+          <TriangleAlert :size="14" aria-hidden="true" class="mt-px shrink-0" />
+          <span>{{ mapReasonMessage(item.meta.mapReason?.code) }}</span>
         </p>
       </li>
     </ul>

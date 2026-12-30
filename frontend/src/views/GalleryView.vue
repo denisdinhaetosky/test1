@@ -8,20 +8,31 @@ const rasters = ref<RasterMetadata[]>([])
 const loading = ref(true)
 const loadFailed = ref(false)
 
+// Only the newest list request may update the screen: an older response that arrives late must not
+// replace a newer one.
+let latestLoad = 0
+
 async function load() {
+  const mine = ++latestLoad
   loading.value = true
   loadFailed.value = false
   try {
-    rasters.value = await listRasters()
+    const list = await listRasters()
+    if (mine !== latestLoad) return
+    rasters.value = list
   } catch {
+    if (mine !== latestLoad) return
     loadFailed.value = true
   } finally {
-    loading.value = false
+    if (mine === latestLoad) loading.value = false
   }
 }
 
 function onUploaded(raster: RasterMetadata) {
-  rasters.value.unshift(raster)
+  // While the list is still loading or failed to load, it does not contain (or will overwrite) the new
+  // raster, so ask the server again: the upload is already saved and will be in the answer.
+  if (loading.value || loadFailed.value) void load()
+  else rasters.value.unshift(raster)
 }
 
 onMounted(load)

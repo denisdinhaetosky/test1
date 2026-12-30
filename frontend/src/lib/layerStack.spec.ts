@@ -9,6 +9,7 @@ import {
   renderOrder,
   setErrorBySource,
   setOpacity,
+  setVectorStyle,
   setVisible,
   VECTOR_COLORS,
   type LogicalLayer,
@@ -110,6 +111,27 @@ describe('layerStack', () => {
     expect(nextVectorColor([make('r')])).toBe(VECTOR_COLORS[0])
     const all = VECTOR_COLORS.map((color, i) => make(`v${i}`, 'vector', { color }))
     expect(nextVectorColor(all)).toBe(VECTOR_COLORS[0])
+  })
+
+  it('uses the 8 palette colours as automatic colours (CR-08)', () => {
+    expect(VECTOR_COLORS).toHaveLength(8)
+    expect(VECTOR_COLORS[0]).toBe('#d62728')
+  })
+
+  it('skips a colour that is in use by the current colour of a vector (TC-FE23-10)', () => {
+    const style = (color: string) => ({ color, lineWidth: 2, pointRadius: 5, fillOpacity: 0.25 })
+    const layers = [make('a', 'vector', { color: VECTOR_COLORS[0], vectorStyle: style(VECTOR_COLORS[0]) })]
+    expect(nextVectorColor(layers)).toBe(VECTOR_COLORS[1])
+    const recoloured = setVectorStyle(layers, 'layer-vector-a', { color: VECTOR_COLORS[3] })
+    expect(recoloured[0].color).toBe(VECTOR_COLORS[3])
+    expect(nextVectorColor(recoloured)).toBe(VECTOR_COLORS[0])
+  })
+
+  it('changes only vector layers that have a style', () => {
+    const layers = [make('r'), make('a', 'vector')]
+    expect(setVectorStyle(layers, 'layer-raster-r', { color: '#1f77b4' })).toBe(layers)
+    expect(setVectorStyle(layers, 'layer-vector-a', { color: '#1f77b4' })).toBe(layers)
+    expect(setVectorStyle(layers, 'missing', { color: '#1f77b4' })).toBe(layers)
   })
 
   it('recognises overlay sources and leaves basemap sources alone', () => {

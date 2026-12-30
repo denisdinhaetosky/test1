@@ -529,5 +529,5 @@ Basemap raster được dựng thành style JSON trong code: một source `basem
 | 5 | Lỗi style | Tự chuyển "Không nền", cả lúc mở trang; không tự quay về nền trước |
 | 6 | Attribution | Luôn hiện đầy đủ (`compact: false`), theo chính sách tile của OSM |
 | 7 | Màu vector | Giữ bảng 6 màu; khó nhìn trên nền tối thì ghi vào giới hạn đã biết |
-| 8 | Giao diện | `<select>` gốc cuối mục Layer, nhóm Vector/Raster, "Không nền" cuối |
+| 8 | Giao diện | `<select>` gốc cuối mục Layer, nhóm Vector/Raster, "Không nền" cuối. **Thay bởi CR-06** ([`map-viewer-redesign-spec.md`](map-viewer-redesign-spec.md) §7.5): picker nổi có ảnh xem trước, cùng nhóm và thứ tự; hành vi đổi nền không đổi |
 | 9 | Không làm | Người dùng tự nhập URL nền, opacity của basemap, nhãn nằm trên overlay, đổi màu vector theo nền, đồng bộ giữa tab, khoá upload/bộ chọn khi đổi nền, prefetch |

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RasterMetadata, VectorMetadata } from '../lib/api'
 import type { LogicalLayer } from '../lib/layerStack'
 import { rasterDefinition, vectorDefinition } from '../lib/layerStyles'
-import { addToMap, applyOpacity, applyOrder, applyVisibility, removeFromMap, zoomToLayer, type MapLike } from './layerSync'
+import { addToMap, applyOpacity, applyOrder, applyStyle, applyVisibility, removeFromMap, zoomToLayer, type MapLike } from './layerSync'
 
 const ORIGIN = 'http://localhost:5173'
 
@@ -159,5 +159,32 @@ describe('layerSync', () => {
     const layer: LogicalLayer = vectorDefinition(vectorMeta('p', [105.8, 21.0, 105.8, 21.0]), '#000', ORIGIN).layer
     zoomToLayer(map, layer)
     expect(calls).toEqual([['flyTo', { center: [105.8, 21.0], zoom: 14 }]])
+  })
+})
+
+describe('applyStyle', () => {
+  const layer = rasterDefinition(rasterMeta('r1'), ORIGIN).layer
+
+  function tileMap(source: unknown): MapLike {
+    return { getSource: () => source } as unknown as MapLike
+  }
+
+  it('points the source at a new URL', () => {
+    const setTiles: string[][] = []
+    const source = { tiles: ['old'], setTiles: (tiles: string[]) => setTiles.push(tiles) }
+    expect(applyStyle(tileMap(source), layer, 'new')).toBe(true)
+    expect(setTiles).toEqual([['new']])
+  })
+
+  it('does nothing when the URL is already in use (TC-FE21-07)', () => {
+    const setTiles: string[][] = []
+    const source = { tiles: ['same'], setTiles: (tiles: string[]) => setTiles.push(tiles) }
+    expect(applyStyle(tileMap(source), layer, 'same')).toBe(false)
+    expect(setTiles).toEqual([])
+  })
+
+  it('does nothing when the source is not on the map or cannot change its tiles', () => {
+    expect(applyStyle(tileMap(undefined), layer, 'new')).toBe(false)
+    expect(applyStyle(tileMap({}), layer, 'new')).toBe(false)
   })
 })

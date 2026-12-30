@@ -165,3 +165,38 @@ def test_fallback_gray_png_is_la(multiband_undefined_tif: Path, settings: Settin
         png, stretch = _render(src, None, (src.width, src.height), use_stretch=True)
     assert stretch is not None and len(stretch) == 1
     assert _png(png).mode == "LA"
+
+
+# --- Large integer and float64 values (acceptance review finding) -------------------------
+
+
+@pytest.mark.filterwarnings("error")
+def test_int32_values_keep_their_precision_in_the_stretch() -> None:
+    # 2**24 + 1 and 2**24 + 3 are 2 apart; float32 would turn them into the same or a 4-step pair.
+    base = 2**24
+    data = np.array([[[base + 1, base + 2, base + 3]]], dtype=np.int32)
+    valid = np.ones((1, 3), dtype=bool)
+    png = to_png(data, valid, "gray", [{"min": float(base + 1), "max": float(base + 3)}])
+    la = np.asarray(Image.open(io.BytesIO(png)))
+    assert la[0, :, 0].tolist() == [0, 127, 255]
+
+
+@pytest.mark.filterwarnings("error")
+def test_float64_beyond_float32_range_renders_without_warnings() -> None:
+    data = np.array([[[-1e300, 0.0, 1e300, 5e307]]], dtype=np.float64)
+    valid = np.ones((1, 4), dtype=bool)
+    stretch = compute_stretch(data, valid, "gray")
+    assert stretch is not None
+    png = to_png(data, valid, "gray", stretch)
+    la = np.asarray(Image.open(io.BytesIO(png)))
+    assert la.shape == (1, 4, 2)
+    assert (la[..., 1] == 255).all()  # every pixel is valid, so opaque
+
+
+@pytest.mark.filterwarnings("error")
+def test_float64_extreme_range_does_not_overflow() -> None:
+    # max - min itself exceeds the float64 range.
+    data = np.array([[[-1.7e308, 1.7e308]]], dtype=np.float64)
+    valid = np.ones((1, 2), dtype=bool)
+    png = to_png(data, valid, "gray", [{"min": -1.7e308, "max": 1.7e308}])
+    assert Image.open(io.BytesIO(png)).size == (2, 1)

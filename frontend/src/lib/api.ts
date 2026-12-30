@@ -142,6 +142,43 @@ export async function getTileBlob(
   return (await send(tileUrl(id, x, y, size), { signal })).blob()
 }
 
+/** Band statistics for the style controls (CR-07, docs/api-contract.md `GET /api/rasters/{id}/stats`). */
+export interface RasterStats {
+  bands: number[]
+  dtype: string
+  hasColormap: boolean
+  estimated: boolean
+  validCount: number
+  min: number
+  max: number
+  mean: number
+  std: number
+  presets: {
+    minmax: { min: number; max: number }
+    p2_98: { min: number; max: number }
+    mean_std2: { min: number; max: number }
+  }
+  histogram: { min: number; max: number; counts: number[] }
+}
+
+export interface Ramp {
+  id: string
+  name: string
+  /** [position 0..1, "#rrggbb"], position ascending. */
+  stops: [number, string][]
+}
+
+/** `bands`: 1 to 3 band numbers; sorted and without repeats here so equal requests share one cache entry. */
+export function getRasterStats(id: string, bands: number[], signal?: AbortSignal): Promise<RasterStats> {
+  const list = [...new Set(bands)].sort((a, b) => a - b).join(',')
+  return request<RasterStats>(`/api/rasters/${encodeURIComponent(id)}/stats?bands=${list}`, { signal })
+}
+
+export async function getRamps(signal?: AbortSignal): Promise<Ramp[]> {
+  const body = await request<{ items: Ramp[] }>('/api/render/ramps', { signal })
+  return body.items
+}
+
 export async function listVectors(signal?: AbortSignal): Promise<VectorMetadata[]> {
   const body = await request<{ items: VectorMetadata[] }>('/api/vectors', { signal })
   return body.items
