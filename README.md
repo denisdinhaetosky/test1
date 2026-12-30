@@ -213,6 +213,7 @@ Người dùng chọn bản đồ nền ở ô **Bản đồ nền** (cuối m�
 - Cache tile bản đồ nhận `z` tới `MAP_MAX_ZOOM` (22): các request tự động trong vùng của một raster có thể làm đầy đĩa. Dọn bằng cách xóa thư mục `cache/map-tiles/` (xem mục Rollback).
 - Thang giá trị P2–P98 là xấp xỉ, tính trên thumbnail chứ không phải toàn bộ pixel.
 - Raster có nhiều band không có thông tin R/G/B được hiển thị bằng band 1 ở dạng xám (`fallback-gray`); giao diện hiện nhãn "Chỉ hiển thị band 1 / N band". Chưa có cách chọn band khác.
+- Alpha chỉ được dùng làm mặt nạ: pixel có alpha = 0 trong suốt, mọi pixel khác hiển thị đục hoàn toàn. Alpha bán trong suốt (giá trị 1–254) không được giữ lại. Ảnh vệ tinh thường chỉ dùng alpha 0/255 nên giới hạn này ít gặp.
 
 ### Giới hạn riêng của Map Viewer
 
