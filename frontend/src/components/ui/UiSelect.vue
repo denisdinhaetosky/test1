@@ -13,6 +13,10 @@ const props = defineProps<{
   /** Accessible name. */
   label: string
   disabled?: boolean
+  /** Marks the value as missing or wrong: `aria-invalid` and a danger border. */
+  invalid?: boolean
+  /** Id of the text that explains the problem (`aria-describedby`). */
+  describedby?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>()
 
@@ -27,9 +31,11 @@ function onChange(event: Event): void {
 <template>
   <span class="relative block min-w-0">
     <select
-      class="mv-select h-8 w-full cursor-pointer appearance-none truncate rounded-control border border-border-strong bg-surface-raised py-0 pr-7 pl-2.5 enabled:hover:bg-surface-raised-strong disabled:cursor-not-allowed disabled:opacity-50"
+      class="mv-select h-8 w-full cursor-pointer appearance-none truncate rounded-control border border-border-strong bg-surface-raised py-0 pr-7 pl-2.5 enabled:hover:bg-surface-raised-strong disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-danger"
       :value="String(modelValue)"
       :aria-label="label"
+      :aria-invalid="invalid ? true : undefined"
+      :aria-describedby="describedby"
       :disabled="disabled"
       @change="onChange"
     >

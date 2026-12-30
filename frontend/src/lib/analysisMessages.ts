@@ -7,7 +7,16 @@ export const OPEN_DATASET_TAB = 'Mở tab Dataset'
 export const INDEX_LABEL = 'NDVI'
 export const INDEX_FORMULA = '(NIR − Red) / (NIR + Red)'
 export const BAND_PLACEHOLDER = '— Chọn —'
-export const NO_SUGGESTION_HINT = 'Chưa có gợi ý cho raster này. Chọn band Red và NIR.'
+export const NO_SUGGESTION_HINT = 'Chưa có gợi ý cho raster này: file không đủ thông tin để nhận ra band Red và NIR.'
+export const SAME_BAND_TEXT = 'Red và NIR phải là hai band khác nhau.'
+
+/** Says which band is still to be chosen; `null` when both are chosen (FE-32). */
+export function missingBandsText(red: boolean, nir: boolean): string | null {
+  if (red && nir) return 'Chưa chọn band Red và NIR.'
+  if (red) return 'Chưa chọn band Red.'
+  if (nir) return 'Chưa chọn band NIR.'
+  return null
+}
 
 export const SUGGESTION_SOURCE_LABEL = {
   colorInterp: 'kiểu màu của band',

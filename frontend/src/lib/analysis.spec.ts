@@ -93,7 +93,7 @@ describe('bands', () => {
     expect(bandHint(meta(), { red: 3, nir: 1 })).toBe('Gợi ý: Red từ tên band.')
     expect(bandHint(meta(), { red: 1, nir: 2 })).toBeNull()
     const none = meta({ indexBandSuggestion: { red: null, nir: null, source: { red: null, nir: null } } })
-    expect(bandHint(none, { red: null, nir: null })).toBe('Chưa có gợi ý cho raster này. Chọn band Red và NIR.')
+    expect(bandHint(none, { red: null, nir: null })).toBe('Chưa có gợi ý cho raster này: file không đủ thông tin để nhận ra band Red và NIR.')
   })
 })
 
