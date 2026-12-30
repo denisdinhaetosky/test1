@@ -19,9 +19,23 @@ export default defineConfig({
       },
     },
   ],
-  // maplibre-gl alone is about 1 MB and terra-draw (CR-09) adds about 150 kB; the chunk is lazy-loaded with the map route,
-  // so the warning is expected.
-  build: { chunkSizeWarningLimit: 1300 },
+  build: {
+    // maplibre-gl and terra-draw get their own chunks (FE-33): they change only on a dependency update, so the browser
+    // keeps them cached when the app code changes. Both load lazily with the map route, never with the legacy pages.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'maplibre', test: /node_modules[\\/]maplibre-gl[\\/]/ },
+            { name: 'terra-draw', test: /node_modules[\\/]terra-draw/ },
+          ],
+        },
+      },
+    },
+    // maplibre-gl alone is about 990 kB; the limit sits just above it, so a bigger maplibre or an app chunk that grows
+    // past 1 MB shows the warning again.
+    chunkSizeWarningLimit: 1024,
+  },
   server: {
     port: 5173,
     // Docker Desktop bind mounts from Windows do not deliver file events; compose.yaml turns polling on.
