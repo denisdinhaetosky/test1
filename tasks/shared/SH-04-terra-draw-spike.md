@@ -5,7 +5,7 @@
 | Type | Task |
 | Epic | Setup |
 | Ước lượng | 90m |
-| Phụ thuộc | INT-04 xong, nhánh `sprint4` đã mở |
+| Phụ thuộc | Nhánh `sprint4` đã mở (INT-04 tạm dừng, không chặn: quyết định 30/12/2026) |
 | Spec | `region-index-analysis-spec.md` §3 #7, #8, #13; §7.1; §9 |
 
 ## Mô tả

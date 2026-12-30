@@ -26,3 +26,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-29 — CR-07: SH-03 thêm màn j, k (khối Style) và bảng color ramp để duyệt cùng mockup. Xem [tasks/README.md §7.6](../README.md#76-cr-07--chỉnh-hiển-thị-raster-khi-xem).
 - 2026-12-29 — SH-03 xong: mockup được duyệt; đổi gói icon sang `@lucide/vue` (`lucide-vue-next` deprecated); token và vị trí toast/banner cập nhật trong spec CR-06; chiều Spectral ghi ở spec CR-07 §4.3.
 - 2026-12-30 — CR-09 (chọn vùng và tính NDVI, nhánh `sprint4`): thêm SH-04 (điểm dừng: không đạt thì dừng và báo người dùng) và SH-05 (mockup + dữ liệu mẫu). Xem [tasks/README.md §7.8](../README.md#78-cr-09--chọn-vùng-và-tính-ndvi).
+- 2026-12-30 — INT-04 tạm dừng (~85%), không còn chặn SH-04; bỏ điều kiện "INT-04 xong" khỏi SH-04. Chi tiết ở [integration/PROGRESS.md](../integration/PROGRESS.md).

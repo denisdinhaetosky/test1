@@ -45,7 +45,7 @@ Tài liệu này bổ sung [`map-viewer-upgrade-spec.md`](map-viewer-upgrade-spe
 | 9 | Feature ID | Backend gán `fid` số nguyên cố định cho từng feature, ghi vào `id` của feature trong `data.geojson`; `id` gốc giữ ở trường riêng. Không phụ thuộc thứ tự feature |
 | 10 | Nhiều vùng vẽ | Vẽ được nhiều vùng trong phiên; chọn một vùng để tính; "Lưu thành Dataset" lưu vùng đang chọn |
 | 11 | Mockup | Bổ sung toolbar vẽ và tab "Phân tích" vào mockup HTML, duyệt trước khi làm frontend |
-| 12 | Quy trình | Đóng INT-04/`sprint3` trước, mở `sprint4`. Tài liệu CR-09 chưa commit cho tới lúc đó |
+| 12 | Quy trình | `sprint3` đã merge (PR #3), mở `sprint4`. **Cập nhật 30/12/2026:** INT-04 (nghiệm thu CR-06/07/08) tạm dừng ở khoảng 85% theo yêu cầu của người dùng; CR-09 không chờ INT-04. INT-04 làm tiếp sau, chi tiết phần còn lại ở `tasks/integration/PROGRESS.md` |
 | 13 | terra-draw không tương thích | Bước chạy thử ở SH-04 là điểm dừng: không đạt thì dừng và báo người dùng, không tự viết thay thế |
 
 ## 4. Khái niệm và quy tắc tính
@@ -291,7 +291,7 @@ Thay đổi có chủ đích ở dữ liệu đã lưu: `id` của feature trong
 
 | # | ID | Task | Ước lượng | Phụ thuộc |
 |---|---|---|---|---|
-| 1 | SH-04 | Chạy thử terra-draw với MapLibre 6 (điểm dừng), dependency | 90m | INT-04 |
+| 1 | SH-04 | Chạy thử terra-draw với MapLibre 6 (điểm dừng), dependency | 90m | nhánh `sprint4` |
 | 2 | BE-11 | `fid` cho vector, bổ sung dataset cũ, endpoint danh sách feature | 120m | — |
 | 3 | BE-12 | Thông tin band và gợi ý Red/NIR trong metadata | 75m | — |
 | 4 | SH-05 | Mockup toolbar vẽ + tab Phân tích, dữ liệu mẫu | 105m | SH-04 |
