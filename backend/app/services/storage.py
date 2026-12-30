@@ -12,7 +12,7 @@ import tempfile
 import threading
 import uuid
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -83,6 +83,11 @@ def _render_lock(path: Path) -> Iterator[None]:
             entry[1] -= 1
             if entry[1] == 0:
                 del _render_locks[path]
+
+
+def path_lock(path: Path) -> AbstractContextManager[None]:
+    """Mutual exclusion between threads of this process that work on the same file (see ``cached_file``)."""
+    return _render_lock(path)
 
 
 def cached_file(path: Path, render: Callable[[], bytes | None]) -> Path | None:

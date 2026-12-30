@@ -148,9 +148,12 @@ Field legacy giữ nguyên. Các field dưới đây được thêm vào cùng o
   "geometryTypes": ["MultiPolygon", "Polygon"],
   "featureCount": 12,
   "bounds": [105.6, 20.9, 105.9, 21.2],
+  "featureIds": "fid-v1",
   "dataUrl": "/api/vectors/{id}/data.geojson"
 }
 ```
+
+`featureIds` thêm ở CR-09, xem [phần CR-09](#api-contract--chọn-vùng-và-tính-ndvi-cr-09).
 
 - `geometryTypes`: các kiểu geometry có trong file, đã sắp xếp.
 - `featureCount`: số feature trong file, kể cả feature có `geometry: null`.
@@ -275,3 +278,42 @@ Không có tham số style nào → hành vi, header và cache đĩa **giống h
 - Không có `min`/`max`: dùng `metadata.render.stretch` nếu `mode` và `bands` đúng như lúc upload (`rgb`/`rgba` → `rgb` với `render.bands`; `gray`/`fallback-gray` → `gray` với `render.bands`; ngoài ra không có ngoại lệ, kể cả `gray-inverted` và `ramp` cùng band), ngược lại dùng P2–98 gộp của các band đang dùng (`presets.p2_98` của `/stats`, tính và cache khi cần).
 - Resampling: `palette` dùng `nearest`; mode khác dùng như tile mặc định (kể cả quy tắc `MAX_AVERAGED_LEVELS`).
 - Cache: tile có tham số style **không ghi cache đĩa** (không tạo file trong `cache/map-tiles/`). Header theo `v` như tile mặc định: `v` đúng `map.renderVersion` → `public, max-age=31536000, immutable` (URL đã chứa đủ tham số nên nội dung không đổi), thiếu hoặc lệch → `no-cache`. `ETag` tính theo nội dung ảnh (trả 304 khi `If-None-Match` khớp). Tile không giao với raster trả PNG trong suốt dùng chung, `ETag` `"empty-256"`.
+
+---
+
+# API contract — chọn vùng và tính NDVI (CR-09)
+
+Nguồn: [spec CR-09 §5, §6](../specs/region-index-analysis-spec.md). Phần BE-11 (`fid`, danh sách feature) ở dưới; thông tin band (BE-12) và tính chỉ số (BE-13) thêm sau.
+
+## Định danh feature `fid` (BE-11)
+
+- Mỗi feature trong `data.geojson` có `id` là **số nguyên `fid`** (0, 1, 2… theo thứ tự trong file lúc upload), cố định về sau; không bao giờ gán lại.
+- `id` gốc của feature trong file upload (chuỗi hoặc số, có thể trùng hoặc thiếu) nằm ở foreign member `sourceId` của feature (giữ nguyên giá trị và kiểu; feature không có `id` thì không có `sourceId`). `properties` và `geometry` không đổi. `original.*` không đổi.
+- `FeatureCollection` trong `data.geojson` có thêm `"featureIds": "fid-v1"` (đánh dấu đã đánh số, để một file không bị đánh số hai lần).
+- `VectorMetadata.featureIds = "fid-v1"` khi dataset đã được đánh số. Mọi dataset trả về từ API đều có field này.
+- Dataset upload trước CR-09 được đánh số **một lần** khi có request đầu tiên đọc nó (`GET /api/vectors`, `GET /api/vectors/{id}`, `GET /api/vectors/{id}/data.geojson`, `GET /api/vectors/{id}/features`): ghi lại `data.geojson` nguyên tử rồi lưu metadata. Nhiều request đồng thời chỉ đánh số một lần. Lỗi đọc/ghi tạm thời không lưu trạng thái, lần sau thử lại (request đó vẫn trả metadata như cũ, không có `featureIds`).
+- `data.geojson` của dataset cũ đổi nội dung nên `ETag` đổi một lần. Header vẫn là `public, max-age=86400`: trình duyệt đã tải bản cũ trước CR-09 có thể giữ bản thiếu `id` tới 24 giờ (tải lại cứng để lấy bản mới).
+- MapLibre trả `feature.id` = `fid` cho `queryRenderedFeatures` (không bật `generateId`/`promoteId`).
+
+## Endpoint mới (BE-11)
+
+| Method | Endpoint | Thành công | Lỗi có thể có |
+|---|---|---|---|
+| GET | `/api/vectors/{id}/features?geometry=polygon` | 200 `{"items": VectorFeatureItem[]}` | 404, 422 |
+
+`VectorFeatureItem`:
+
+```json
+{ "fid": 3, "label": "Thửa 3", "geometryType": "Polygon" }
+```
+
+- Chỉ feature `Polygon` và `MultiPolygon` (`geometryType` là một trong hai), theo thứ tự `fid` tăng dần. Feature `geometry: null`, điểm, đường không có trong danh sách. Không có polygon nào thì `items` là `[]`.
+- `label`: giá trị của thuộc tính đầu tiên theo thứ tự `name`, `Name`, `NAME`, `ten`, `title` mà giá trị là chuỗi không rỗng (chuỗi chỉ có khoảng trắng bị bỏ qua); giữ nguyên chuỗi. Không có thì `null`.
+- `geometry` mặc định `polygon`; giá trị khác (kể cả rỗng) → 422 `INVALID_REQUEST`. Vector không tồn tại hoặc ID sai định dạng → 404 `VECTOR_NOT_FOUND`.
+- Nếu dataset cũ không đọc/ghi được lúc đánh số → 500 `INTERNAL_ERROR` (thử lại được).
+
+## Mã lỗi mới (CR-09)
+
+| Code | HTTP | Khi nào |
+|---|---|---|
+| `FEATURE_NOT_FOUND` | 404 | `fid` không có trong vector (dùng ở BE-13 khi chọn feature làm vùng) |
