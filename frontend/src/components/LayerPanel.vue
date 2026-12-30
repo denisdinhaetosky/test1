@@ -4,6 +4,7 @@ import { inject, nextTick, ref, watch } from 'vue'
 import { layersKey } from '../composables/layersKey'
 import type { LogicalLayer } from '../lib/layerStack'
 import RasterStylePanel from './RasterStylePanel.vue'
+import VectorStylePanel from './VectorStylePanel.vue'
 import UiButton from './ui/UiButton.vue'
 import UiIconButton from './ui/UiIconButton.vue'
 import UiMenu from './ui/UiMenu.vue'
@@ -181,6 +182,7 @@ const bodyId = (layer: LogicalLayer) => `layer-body-${layer.id}`
             />
             <output class="text-right text-[13px]">{{ percent(layer) }}%</output>
           </div>
+          <VectorStylePanel v-if="layer.kind === 'vector' && layer.vectorStyle" :layer="layer" />
           <RasterStylePanel v-if="layer.kind === 'raster' && layer.style && layersApi.metaOf(layer.id)" :layer="layer" :meta="layersApi.metaOf(layer.id)!" />
         </div>
       </li>

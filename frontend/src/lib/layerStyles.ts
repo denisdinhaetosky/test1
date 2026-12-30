@@ -136,6 +136,7 @@ export function vectorDefinition(meta: VectorMetadata, colorOrStyle: string | Ve
       bounds: meta.bounds,
       color,
       defaultColor: color,
+      geometryTypes: meta.geometryTypes,
       vectorStyle: style,
     },
     source: { type: 'geojson', data: absoluteUrl(meta.dataUrl, origin) },

@@ -27,7 +27,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 37 | [x] | [FE-19](FE-19-dataset-tab-upload-dragdrop.md) | Tab Dataset, nút Upload, kéo-thả, toast tiến độ (CR-06) | 150m | FE-17 |
 | 38 | [x] | [FE-20](FE-20-basemap-picker-popover.md) | Basemap picker nổi với ảnh xem trước (CR-06) | 90m | FE-17, FE-18 |
 | 39 | [x] | [FE-23](FE-23-vector-style-state-sync.md) | State style của vector layer và áp lên map (CR-08) | 60m | FE-18, FE-21 |
-| 40 | [ ] | [FE-24](FE-24-vector-style-panel.md) | Khối Style trong dòng vector layer (CR-08) | 90m | FE-23 |
+| 40 | [x] | [FE-24](FE-24-vector-style-panel.md) | Khối Style trong dòng vector layer (CR-08) | 90m | FE-23 |
 
 Tổng nhóm: ~2105 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285 + CR-06 660 + CR-07 285 + CR-08 150).
 
@@ -56,7 +56,7 @@ Tổng nhóm: ~2105 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + C
 - [x] **FE-19** — Tab Dataset, nút Upload, kéo-thả, toast tiến độ (CR-06)
 - [x] **FE-20** — Basemap picker nổi với ảnh xem trước (CR-06)
 - [x] **FE-23** — State style của vector layer và áp lên map (CR-08)
-- [ ] **FE-24** — Khối Style trong dòng vector layer (CR-08)
+- [x] **FE-24** — Khối Style trong dòng vector layer (CR-08)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 

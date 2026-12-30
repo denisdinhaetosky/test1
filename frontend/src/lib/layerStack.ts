@@ -26,6 +26,8 @@ export interface LogicalLayer {
   maxZoom?: number
   /** Vector only: the current colour (same as `vectorStyle.color`), for the swatch of the row. */
   color?: string
+  /** Vector only: geometry types of the dataset; the Style block shows only the controls that fit them (CR-08). */
+  geometryTypes?: string[]
   /** Vector only: the colour given when the layer was added; "Khôi phục mặc định" goes back to it (CR-08). */
   defaultColor?: string
   /** Vector only: display style chosen while viewing (session only, CR-08). */

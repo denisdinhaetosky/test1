@@ -36,13 +36,13 @@ Bối cảnh: dòng layer mở rộng (FE-18) có Opacity; raster có khối Sty
 
 ## Acceptance Criteria
 
-- [ ] AC1: Khối Style vector đúng spec §6.2 ở 2 theme, 1366 × 768 và 1024 × 768, theo khuôn khối Style raster.
-- [ ] AC2: Chọn 8 màu và màu tùy ý → map và ô màu ở dòng layer đổi ngay; ô đang chọn có dấu tích.
-- [ ] AC3: Slider áp đúng giá trị; control hiện theo loại hình học (điểm, line, vùng, hỗn hợp).
-- [ ] AC4: Khôi phục mặc định đúng; disabled khi đã mặc định, focus không mất.
-- [ ] AC5: Dùng được chỉ bằng bàn phím; nhãn đầy đủ có tên layer; slider đọc giá trị có đơn vị.
-- [ ] AC6: Style giữ khi đổi basemap, theme, thứ tự, ẩn/hiện, Opacity, thu gọn/mở rộng dòng.
-- [ ] AC7: Vitest và build pass.
+- [x] AC1: Khối Style vector đúng spec §6.2 ở 2 theme, 1366 × 768 và 1024 × 768, theo khuôn khối Style raster.
+- [x] AC2: Chọn 8 màu và màu tùy ý → map và ô màu ở dòng layer đổi ngay; ô đang chọn có dấu tích.
+- [x] AC3: Slider áp đúng giá trị; control hiện theo loại hình học (điểm, line, vùng, hỗn hợp).
+- [x] AC4: Khôi phục mặc định đúng; disabled khi đã mặc định, focus không mất.
+- [x] AC5: Dùng được chỉ bằng bàn phím; nhãn đầy đủ có tên layer; slider đọc giá trị có đơn vị.
+- [x] AC6: Style giữ khi đổi basemap, theme, thứ tự, ẩn/hiện, Opacity, thu gọn/mở rộng dòng.
+- [x] AC7: Vitest và build pass.
 
 ## Test cases
 
@@ -63,4 +63,23 @@ Bối cảnh: dòng layer mở rộng (FE-18) có Opacity; raster có khối Sty
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-30.
+
+**Tự động:** `npx vitest run` 33 file, **344 test pass**; `npm run build` (gồm `vue-tsc -b`) pass, không cảnh báo mới.
+
+**Chrome thật** (`playwright-core` + Chrome, backend 18000, Vite 15173, GeoJSON điểm / line / vùng / hỗn hợp; paint đọc trực tiếp từ `map.getPaintProperty`). Hai script, **141 kiểm tra pass, 0 fail**, không lỗi console:
+- TC-FE24-01: 4 loại hình học hiện đúng control (chỉ điểm: Điểm; chỉ line: Nét; vùng: Nét + Vùng tô; hỗn hợp: cả ba). Nhóm 8 màu, ô màu tùy ý và nút Khôi phục đều có. 2 theme × 1366 / 1024, không cuộn ngang, khối nằm trong panel. Đã xem ảnh chụp.
+- TC-FE24-02: chọn Xanh dương, Xanh lá, Cam, Hồng và màu tùy ý `#123456` → paint của cả 4 style-layer đổi đúng mã, ô màu ở dòng layer đổi theo, ô đang chọn có dấu tích, màu tùy ý thì không ô nào được chọn. **Chưa chọn lần lượt cả 8 màu** (mới 4 trong 8 màu của bảng); cả 8 dùng chung một đường code, và 8 mã đã có trong test Vitest.
+- TC-FE24-03: Nét 2→4 thì outline 3; Điểm 5→8; Vùng tô 25→50 %. `aria-valuetext` là "4 px", "8 px", "50%". Opacity layer 50 % × vùng tô 50 % = 0,25; line-opacity 0,5.
+- TC-FE24-04: Khôi phục bằng Enter về đúng màu tự gán và mặc định (2 / 1,5 / 5 / 0,25); nút `aria-disabled` trở lại, focus còn trên nút. Ban đầu nút đã `aria-disabled`.
+- TC-FE24-05: chỉ bàn phím: ← → trên nhóm màu đổi màu (Đỏ→Xanh dương→Xanh lá), slider chỉnh bằng ← →, vòng focus thấy rõ.
+- TC-FE24-06: style giữ sau **đổi basemap thật** (dòng Basemap đổi, layer thêm lại), **đổi theme thật**, ẩn/hiện (`visibility` về `none` rồi lại hiện), đổi thứ tự thật, chỉnh Opacity, thu gọn rồi mở lại dòng (panel hiện đúng giá trị hiện tại).
+- Hai layer vector có màu riêng. Gỡ rồi thêm lại layer thì về màu tự gán đầu tiên chưa dùng, không giữ màu cũ.
+
+**Ghi chú**
+- Lần chạy đầu có vài bước viết lỗi (nút ẩn/hiện là toggle `aria-pressed` nhãn "Hiện layer …", không có nhãn "Ẩn"; đổi basemap ban đầu chưa xác nhận hiệu lực). Đã viết lại và chạy lại kiểm tra từng thao tác có hiệu lực (16 kiểm tra).
+- Dấu tích của ô đang chọn dùng màu trắng cùng mã với viền trắng của điểm (`POINT_STROKE_COLOR`, màu dữ liệu bản đồ), không dùng màu Tailwind mặc định.
+- `LogicalLayer.geometryTypes` được thêm để khối Style biết hiện control nào.
+- Chưa kiểm tra: màn 768 × 1024 và 1920 × 1080 (để INT-04); GeoJSON có đồng thời nhiều layer lớn (hiệu năng).
+- Selector cho INT-04: nhóm màu `role=radiogroup` tên "Màu của {tên}", mỗi ô là radio theo tên màu; "Màu tùy ý của {tên}"; "Độ dày nét của {tên}"; "Cỡ điểm của {tên}"; "Độ đục vùng tô của {tên}"; "Khôi phục mặc định cho {tên}".
+- Cách đọc paint: hook tạm `window.__map` trong `useMapLibre.ts` đã gỡ sau khi chạy (`git diff` của file đó trống). Môi trường tạm (backend 18000, Vite 15173, thư mục tạm) đã dọn.
