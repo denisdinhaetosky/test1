@@ -283,7 +283,7 @@ Không có tham số style nào → hành vi, header và cache đĩa **giống h
 
 # API contract — chọn vùng và tính NDVI (CR-09)
 
-Nguồn: [spec CR-09 §5, §6](../specs/region-index-analysis-spec.md). Phần BE-11 (`fid`, danh sách feature) ở dưới; thông tin band (BE-12) ở dưới; tính chỉ số (BE-13) thêm sau.
+Nguồn: [spec CR-09 §5, §6](../specs/region-index-analysis-spec.md). Phần BE-11 (`fid`, danh sách feature) ở dưới; thông tin band (BE-12) và tính chỉ số trong vùng (BE-13).
 
 ## Định danh feature `fid` (BE-11)
 
@@ -334,8 +334,80 @@ Nguồn: [spec CR-09 §5, §6](../specs/region-index-analysis-spec.md). Phần B
 - Ảnh RGB thường có `red` (từ `colorInterp`) và `nir = null`: không đủ để tính NDVI.
 - Raster upload trước CR-09 được bổ sung hai field này một lần khi đọc metadata (`GET /api/rasters`, `GET /api/rasters/{id}`; chỉ đọc header). File không đọc được vĩnh viễn (mất file, không phải TIFF) được lưu với `bandInfo: []` và gợi ý toàn `null`; lỗi đọc tạm thời chỉ trả cho request đó, không lưu.
 
+## `POST /api/rasters/{id}/analysis/index` (BE-13)
+
+Tính thống kê của một chỉ số (hiện chỉ `ndvi`) trong một vùng, từ **giá trị gốc** của file (không phải ảnh tile đã stretch). Không cache, không ghi vào storage.
+
+Request (JSON, tối đa 10 MB; vượt → 413 `FILE_TOO_LARGE`; không phải JSON hoặc không phải object → 422 `INVALID_ANALYSIS_PARAMS`):
+
+```json
+{
+  "index": "ndvi",
+  "bands": { "red": 3, "nir": 4 },
+  "scaling": { "nir": { "scale": 0.0001, "offset": -0.1 } },
+  "region": { "type": "geometry", "geometry": { "type": "Polygon", "coordinates": [[[13.40, 48.25], [13.42, 48.25], [13.42, 48.26], [13.40, 48.25]]] } }
+}
+```
+
+- `index`: `"ndvi"` (`(NIR − Red) / (NIR + Red)`, khoảng lý thuyết [−1, 1]).
+- `bands`: đúng hai khoá `red`, `nir`; số nguyên (không phải `true`, chuỗi hay số thực) trong `1..bandCount`, khác nhau.
+- `scaling` (tuỳ chọn): khoá là `red` và/hoặc `nir`; mỗi mục cần cả `scale` (hữu hạn, khác 0) và `offset` (hữu hạn). **Ghi đè thay hoàn toàn** giá trị scale/offset của file cho band đó (không cộng dồn). Không có ghi đè thì dùng giá trị của file (`bandInfo[].scale/offset`); file khai scale 0 hoặc không hữu hạn thì phải gửi `scaling` cho band đó (422 `INVALID_ANALYSIS_PARAMS`). Giá trị vật lý = giá trị thô × scale + offset, áp đúng một lần; NoData so trên giá trị thô.
+- `region` là một trong hai:
+  - `{ "type": "geometry", "geometry": Polygon | MultiPolygon }`: WGS84, thứ tự lon/lat, ring đóng ≥ 4 vị trí (2 hoặc 3 số hữu hạn), tối đa `MAX_ANALYSIS_VERTICES` đỉnh cho cả vùng, không có cạnh vắt qua kinh tuyến 180 (độ chênh lon giữa hai đỉnh liên tiếp > 180). Ring đầu là ngoài, các ring sau là lỗ.
+  - `{ "type": "vectorFeature", "vectorId": "…", "fid": 5 }`: geometry lấy từ `data.geojson` đã lưu theo `fid` (dataset cũ được đánh số khi cần, xem BE-11); `fid` là số nguyên ≥ 0.
+- Không kiểm tra polygon tự cắt. Vùng vẽ bằng terra-draw được chặn tự cắt ở frontend; feature tự cắt trong dataset cho kết quả theo quy tắc rasterize của GDAL và diện tích geodesic có thể sai.
+
+Cách tính:
+
+- Vùng được thêm đỉnh trên các cạnh (mỗi đoạn ≤ 1/100 cạnh dài của bbox vùng, tối đa thêm 10 000 đỉnh) rồi chuyển sang CRS của raster; chỉ đọc cửa sổ bao vùng của hai band.
+- Pixel thuộc vùng khi **tâm pixel** nằm trong polygon (lỗ bị loại). Pixel hợp lệ: thuộc vùng, không NoData/mask ở cả hai band (theo mask của GDAL: NoData, alpha, mask), giá trị hữu hạn, `NIR + Red ≠ 0`.
+- Cửa sổ lớn hơn `MAX_ANALYSIS_PIXELS` được đọc thu nhỏ (`nearest`, GDAL dùng overview nếu có): `resolution.estimated = true`, `decimation` = hệ số thu nhỏ mỗi chiều (số nguyên ≥ 2); các con số là ước lượng.
+- Raster phải có CRS và geotransform hướng bắc lên (không xoay, không lật); khác → 422 `RASTER_NOT_GEOREFERENCED`.
+
+Response 200:
+
+```json
+{
+  "index": "ndvi", "rasterId": "…",
+  "bands": { "red": 3, "nir": 4 },
+  "scaling": { "red": { "scale": 1.0, "offset": 0.0, "source": "file" }, "nir": { "scale": 0.0001, "offset": -0.1, "source": "override" } },
+  "region": { "type": "vectorFeature", "vectorId": "…", "fid": 5, "regionAreaM2": 152340.2, "validAreaM2": 149900.0, "coverage": 1.0 },
+  "pixels": { "inRegion": 1523, "valid": 1499, "nodata": 24, "zeroDenominator": 0 },
+  "resolution": { "pixelSizeX": 10.0, "pixelSizeY": 10.0, "unit": "metre", "decimation": 1, "estimated": false },
+  "stats": { "min": -0.12, "max": 0.86, "mean": 0.54, "median": 0.58, "std": 0.17, "p10": 0.29, "p90": 0.74 },
+  "outOfRange": 0,
+  "histogram": { "min": -1, "max": 1, "counts": [0, 0, "… 100 số nguyên"] },
+  "classes": [ { "id": "water", "min": null, "max": 0.0, "count": 12, "percent": 0.8 }, "…" ]
+}
+```
+
+- `region`: với `geometry` chỉ có `type`; với `vectorFeature` có thêm `vectorId`, `fid`. `regionAreaM2`: diện tích geodesic WGS84 của vùng (trừ lỗ; cạnh là đường geodesic giữa các đỉnh). `validAreaM2`: tổng diện tích các pixel hợp lệ (CRS chiếu: diện tích pixel từ transform và đơn vị CRS; CRS địa lý: diện tích geodesic từng hàng pixel). `coverage` = diện tích các pixel thuộc vùng nằm trong raster (kể cả NoData) ÷ `regionAreaM2`, tối đa 1 (gần đúng).
+- `pixels`: `inRegion = valid + nodata + zeroDenominator`. `nodata` gồm pixel bị mask ở một trong hai band và pixel có giá trị không hữu hạn (NaN, hoặc tràn số khi scale ghi đè quá lớn).
+- `resolution`: `pixelSizeX`, `pixelSizeY` là kích thước pixel của **file** (đơn vị CRS; `unit` là `degree` hoặc tên đơn vị tuyến tính như `metre`), không đổi khi đọc thu nhỏ.
+- `stats`: trên pixel hợp lệ; `std` là độ lệch chuẩn tổng thể (ddof = 0); phân vị nội suy tuyến tính. Giá trị trung gian lưu `float32`, sai số ≤ 1e-7.
+- `outOfRange`: số pixel hợp lệ có giá trị ngoài [−1, 1] (thường do scale/offset sai). `histogram`: 100 bin đều trên [−1, 1], giá trị ngoài khoảng dồn vào bin đầu hoặc cuối.
+- `classes`: tỷ lệ theo ngưỡng tham khảo trên pixel hợp lệ, mỗi pixel thuộc đúng một lớp, `percent` là 0–100, `min` gồm, `max` không gồm, `null` là không giới hạn: `water` (< 0), `bare` (0 đến < 0,2), `sparse` (0,2 đến < 0,5), `dense` (≥ 0,5).
+
+Lỗi (định dạng lỗi hiện có). Thứ tự kiểm tra: raster (404) → tham số (422) → vùng (422, 404 vector/feature) → raster có georeference → vùng giao raster → pixel hợp lệ:
+
+| Code | HTTP | Khi nào |
+|---|---|---|
+| `RASTER_NOT_FOUND`, `VECTOR_NOT_FOUND` | 404 | Không có raster hoặc vector (ID sai định dạng cũng là 404) |
+| `FEATURE_NOT_FOUND` | 404 | Không có `fid` trong vector |
+| `INVALID_ANALYSIS_PARAMS` | 422 | `index` lạ, `bands`/`scaling`/`region` sai dạng hoặc sai giá trị, body không phải JSON object |
+| `INVALID_REGION` | 422 | Geometry không phải Polygon/MultiPolygon, ring hở hoặc thiếu đỉnh, toạ độ ngoài lon/lat, quá `MAX_ANALYSIS_VERTICES`, vắt qua kinh tuyến 180 |
+| `FEATURE_NOT_POLYGON` | 422 | Feature được chọn không có geometry hoặc không phải Polygon/MultiPolygon |
+| `RASTER_NOT_GEOREFERENCED` | 422 | Raster không có CRS hoặc transform, hoặc bị xoay/lật |
+| `REGION_OUTSIDE_RASTER` | 422 | Vùng không giao raster, hoặc không chuyển được sang CRS của raster |
+| `NO_VALID_PIXELS` | 422 | Không có pixel hợp lệ (toàn NoData hoặc mẫu số 0, hoặc vùng không chứa tâm pixel nào) |
+| `FILE_TOO_LARGE` | 413 | (dùng lại) body lớn hơn 10 MB |
+| `INTERNAL_ERROR` | 500 | File gốc của raster không đọc được (thông báo không lộ đường dẫn) |
+
+Cấu hình qua env: `MAX_ANALYSIS_PIXELS` (mặc định 25 000 000: số pixel tối đa đọc cho một lần tính), `MAX_ANALYSIS_VERTICES` (mặc định 100 000).
+
 ## Mã lỗi mới (CR-09)
 
 | Code | HTTP | Khi nào |
 |---|---|---|
-| `FEATURE_NOT_FOUND` | 404 | `fid` không có trong vector (dùng ở BE-13 khi chọn feature làm vùng) |
+| `FEATURE_NOT_FOUND` | 404 | `fid` không có trong vector |
+| `INVALID_ANALYSIS_PARAMS`, `INVALID_REGION`, `FEATURE_NOT_POLYGON`, `RASTER_NOT_GEOREFERENCED`, `REGION_OUTSIDE_RASTER`, `NO_VALID_PIXELS` | 422 | Xem bảng lỗi của `POST /api/rasters/{id}/analysis/index` |

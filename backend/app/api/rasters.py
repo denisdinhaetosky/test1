@@ -1,6 +1,7 @@
 """Raster endpoints: upload, list, get metadata, thumbnail, tiles."""
 
 import hashlib
+import json
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
@@ -8,11 +9,12 @@ from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFi
 from app.api.responses import file_response, png_bytes_response, png_file_response
 from app.config import Settings, get_settings
 from app.errors import AppError
+from app.services.analysis import analyse_index
 from app.services.bands import ensure_band_info
 from app.services.geo import ensure_map_metadata
 from app.services.map_tile import EMPTY_ETAG, EMPTY_PNG, get_map_tile_path, get_styled_map_tile
 from app.services.stats import get_stats_path
-from app.services.storage import Storage
+from app.services.storage import Storage, VectorStorage
 from app.services.tile import get_tile_path
 from app.services.upload import process_upload
 
@@ -126,6 +128,41 @@ def get_map_tile(
     if path is None:
         return png_bytes_response(EMPTY_PNG, EMPTY_ETAG, request, cache_control)
     return png_file_response(path, request, cache_control)
+
+
+MAX_ANALYSIS_BODY_BYTES = 10 * 1024 * 1024  # a region may carry a large geometry
+
+
+async def read_analysis_body(request: Request) -> Any:
+    """The JSON body of an analysis request, read with a size limit (413) and parsed (422 when it is not JSON)."""
+    too_large = AppError("FILE_TOO_LARGE", 413, f"The request body exceeds the limit of {MAX_ANALYSIS_BODY_BYTES} bytes.")
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_ANALYSIS_BODY_BYTES:
+        raise too_large
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_ANALYSIS_BODY_BYTES:
+            raise too_large
+        chunks.append(chunk)
+    try:
+        return json.loads(b"".join(chunks).decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise AppError("INVALID_ANALYSIS_PARAMS", 422, "The request body is not valid JSON.") from None
+
+
+@router.post("/{raster_id}/analysis/index")
+def analyse_raster_index(
+    raster_id: str,
+    body: Any = Depends(read_analysis_body),
+    storage: Storage = Depends(get_storage),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    metadata = storage.load_metadata(raster_id)
+    if metadata is None:
+        raise _not_found(raster_id)
+    return analyse_index(storage, VectorStorage(settings.storage_dir), metadata, body, settings)
 
 
 @router.get("/{raster_id}/stats")

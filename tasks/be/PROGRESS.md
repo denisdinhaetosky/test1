@@ -16,7 +16,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 30 | [x] | [BE-10](BE-10-map-tile-style-params.md) | Tham số style trên URL map tile (CR-07) | 120m | BE-09 |
 | 43 | [x] | [BE-11](BE-11-vector-feature-ids.md) | `fid` cố định cho vector, bổ sung dataset cũ, danh sách feature (CR-09) | 120m | — |
 | 44 | [x] | [BE-12](BE-12-band-info-suggestion.md) | Thông tin band và gợi ý Red/NIR trong metadata (CR-09) | 75m | — |
-| 46 | [ ] | [BE-13](BE-13-index-analysis-api.md) | Endpoint tính chỉ số trong vùng (NDVI) (CR-09) | 210m | BE-11, BE-12 |
+| 46 | [x] | [BE-13](BE-13-index-analysis-api.md) | Endpoint tính chỉ số trong vùng (NDVI) (CR-09) | 210m | BE-11, BE-12 |
 
 Tổng nhóm: ~1245 phút (MVP 195 + CR-04 435 + CR-07 210 + CR-09 405).
 
@@ -34,7 +34,7 @@ Tổng nhóm: ~1245 phút (MVP 195 + CR-04 435 + CR-07 210 + CR-09 405).
 - [x] **BE-10** — Tham số style trên URL map tile (CR-07)
 - [x] **BE-11** — `fid` cố định cho vector, bổ sung dataset cũ, danh sách feature (CR-09)
 - [x] **BE-12** — Thông tin band và gợi ý Red/NIR trong metadata (CR-09)
-- [ ] **BE-13** — Endpoint tính chỉ số trong vùng (NDVI) (CR-09)
+- [x] **BE-13** — Endpoint tính chỉ số trong vùng (NDVI) (CR-09)
 
 Lệnh test chung: `docker compose run --rm backend pytest -q`
 
@@ -48,3 +48,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-30 — CR-09 (chọn vùng và tính NDVI, nhánh `sprint4`): thêm BE-11, BE-12, BE-13, làm trong lúc chờ duyệt mockup SH-05. Xem [tasks/README.md §7.8](../README.md#78-cr-09--chọn-vùng-và-tính-ndvi).
 - 2026-12-30 — BE-11 xong: `fid` cố định trong `id` của feature (`sourceId` giữ id gốc), đánh số một lần cho dataset cũ, `GET /api/vectors/{id}/features`; pytest 315. Thêm marker `featureIds` trong `data.geojson` để chịu được dừng giữa chừng. Chi tiết trong [BE-11](BE-11-vector-feature-ids.md).
 - 2026-12-30 — BE-12 xong: `bandInfo` và `indexBandSuggestion` (colorInterp > description > wavelength, không đoán theo mã band), bổ sung một lần cho raster cũ; pytest 365. `sentinel2_small.tif` thật có tên band nên gợi ý 3/4. Chi tiết trong [BE-12](BE-12-band-info-suggestion.md).
+- 2026-12-30 — BE-13 xong: `POST /api/rasters/{id}/analysis/index` (NDVI trong vùng từ giá trị gốc, scale/offset áp một lần, đọc thu nhỏ khi vượt `MAX_ANALYSIS_PIXELS`); pytest 456; vùng nhỏ < 80 ms, toàn raster 95 triệu pixel ≈ 1 s. Chi tiết và điểm cần biết trong [BE-13](BE-13-index-analysis-api.md).
