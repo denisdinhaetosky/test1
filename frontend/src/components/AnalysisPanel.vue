@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronRight, Focus, Info, LoaderCircle } from '@lucide/vue'
+import { ChevronDown, ChevronRight, CircleAlert, Focus, Info, LoaderCircle } from '@lucide/vue'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { drawKey } from '../composables/drawKey'
 import { toastsKey } from '../composables/toastsKey'
@@ -15,6 +15,8 @@ import {
   COMPUTING_LABEL,
   COMPUTING_STATUS,
   hiddenRastersNote,
+  missingBandsText,
+  SAME_BAND_TEXT,
   NO_COVERING_RASTER_TEXT,
   NO_COVERING_RASTER_TITLE,
   INDEX_FORMULA,
@@ -60,6 +62,10 @@ const overriding = computed(() => analysis.override.value.enabled)
 const fileText = computed(() => (analysis.raster.value ? fileScalingText(analysis.raster.value.meta, analysis.bands.value) : ''))
 const scaleNote = computed(() => (overriding.value ? SCALE_OVERRIDE_ACTIVE : fileText.value))
 const sameBands = computed(() => analysis.reason.value === 'sameBand')
+/** Bands still to choose: the selects are marked and a line says what is missing, so the blocked Compute button explains itself (FE-32). */
+const missing = computed(() => ({ red: !!analysis.raster.value && analysis.bands.value.red === null, nir: !!analysis.raster.value && analysis.bands.value.nir === null }))
+const missingText = computed(() => missingBandsText(missing.value.red, missing.value.nir))
+const bandMessageId = computed(() => (sameBands.value ? 'mv-an-bands-same' : missingText.value ? 'mv-an-bands-missing' : undefined))
 
 const SCALE_ROWS = [
   { role: 'red', name: 'Red' },
@@ -154,18 +160,36 @@ const status = computed(() => (analysis.computing.value ? COMPUTING_STATUS : ana
         <div class="grid grid-cols-2 gap-2">
           <div class="flex flex-col gap-1">
             <span class="text-[13px] text-muted">Red</span>
-            <UiSelect :model-value="analysis.bands.value.red ?? NONE" :options="options" label="Band Red" @update:model-value="onBand('red', $event)" />
+            <UiSelect
+              :model-value="analysis.bands.value.red ?? NONE"
+              :options="options"
+              label="Band Red"
+              :invalid="missing.red || sameBands"
+              :describedby="missing.red || sameBands ? bandMessageId : undefined"
+              @update:model-value="onBand('red', $event)"
+            />
           </div>
           <div class="flex flex-col gap-1">
             <span class="text-[13px] text-muted">NIR</span>
-            <UiSelect :model-value="analysis.bands.value.nir ?? NONE" :options="options" label="Band NIR" @update:model-value="onBand('nir', $event)" />
+            <UiSelect
+              :model-value="analysis.bands.value.nir ?? NONE"
+              :options="options"
+              label="Band NIR"
+              :invalid="missing.nir || sameBands"
+              :describedby="missing.nir || sameBands ? bandMessageId : undefined"
+              @update:model-value="onBand('nir', $event)"
+            />
           </div>
         </div>
-        <p v-if="sameBands" class="m-0 flex items-start gap-2 text-[13px] text-danger" role="alert">
-          <Info :size="14" aria-hidden="true" class="mt-0.5 shrink-0" />
-          <span>Red và NIR phải là hai band khác nhau.</span>
+        <p v-if="sameBands" id="mv-an-bands-same" class="m-0 flex items-start gap-2 text-[13px] text-danger" role="alert">
+          <CircleAlert :size="14" aria-hidden="true" class="mt-0.5 shrink-0" />
+          <span>{{ SAME_BAND_TEXT }}</span>
         </p>
-        <p v-else-if="analysis.hint.value" class="m-0 flex items-start gap-2 text-[13px] text-muted">
+        <p v-else-if="missingText" id="mv-an-bands-missing" class="m-0 flex items-start gap-2 text-[13px] text-danger">
+          <CircleAlert :size="14" aria-hidden="true" class="mt-0.5 shrink-0" />
+          <span>{{ missingText }}</span>
+        </p>
+        <p v-if="analysis.hint.value && !sameBands" class="m-0 flex items-start gap-2 text-[13px] text-muted">
           <Info :size="14" aria-hidden="true" class="mt-0.5 shrink-0" />
           <span>{{ analysis.hint.value }}</span>
         </p>

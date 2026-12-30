@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analysisErrorText, ERROR_TEXT, coverageNotice, coverageSuffix, hiddenRastersNote, outOfRangeNotice, rasterSwitchedNotice, suggestionHint, zoomToRasterLabel } from './analysisMessages'
+import { analysisErrorText, ERROR_TEXT, coverageNotice, coverageSuffix, hiddenRastersNote, outOfRangeNotice, rasterSwitchedNotice, suggestionHint, zoomToRasterLabel, missingBandsText } from './analysisMessages'
 
 describe('analysisErrorText', () => {
   const CODES = [
@@ -50,5 +50,14 @@ describe('rasters for the region (FE-30)', () => {
     expect(rasterSwitchedNotice('b.tif')).toBe('Đã chuyển sang raster b.tif vì raster trước không phủ vùng này.')
     expect(hiddenRastersNote(2)).toBe('2 raster khác trên map không phủ vùng này.')
     expect(coverageSuffix(62)).toBe(' (phủ ≈ 62 %)')
+  })
+})
+
+describe('missing bands (FE-32)', () => {
+  it('names the band still to be chosen, nothing when both are chosen', () => {
+    expect(missingBandsText(true, true)).toBe('Chưa chọn band Red và NIR.')
+    expect(missingBandsText(true, false)).toBe('Chưa chọn band Red.')
+    expect(missingBandsText(false, true)).toBe('Chưa chọn band NIR.')
+    expect(missingBandsText(false, false)).toBeNull()
   })
 })
