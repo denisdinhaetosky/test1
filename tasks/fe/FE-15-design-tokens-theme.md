@@ -36,10 +36,10 @@ Bối cảnh: `style.css` hiện chỉ có `@import "tailwindcss"`. Task này đ
 
 ## Acceptance Criteria
 
-- [ ] AC1: `readTheme` trả `dark` khi không có giá trị, giá trị lạ, hoặc storage ném lỗi; trả đúng giá trị đã ghi.
-- [ ] AC2: Mở `/` lần đầu → `data-theme="dark"`; đặt `light` trong storage và tải lại → `light`; không nhấp nháy theme khác khi tải.
-- [ ] AC3: Trong `.mv-root` font là Inter; `/raster-viewer` vẫn font hệ thống và màu cũ (so ảnh chụp trước/sau).
-- [ ] AC4: Build: chunk của legacy không chứa Inter; Vitest và build pass.
+- [x] AC1: `readTheme` trả `dark` khi không có giá trị, giá trị lạ, hoặc storage ném lỗi; trả đúng giá trị đã ghi.
+- [x] AC2: Mở `/` lần đầu → `data-theme="dark"`; đặt `light` trong storage và tải lại → `light`; không nhấp nháy theme khác khi tải.
+- [x] AC3: Trong `.mv-root` font là Inter; `/raster-viewer` vẫn font hệ thống và màu cũ (so ảnh chụp trước/sau).
+- [x] AC4: Build: chunk của legacy không chứa Inter; Vitest và build pass.
 
 ## Test cases
 
@@ -58,4 +58,18 @@ Bối cảnh: `style.css` hiện chỉ có `@import "tailwindcss"`. Task này đ
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày: 2026-12-30.
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `npx vitest run` | Pass: 22 file, 246 test (mới: `theme.spec.ts` 5 test, TC-FE15-01..03) |
+| `npx vue-tsc --noEmit` | Không lỗi |
+| `npm run build` | Pass (TC-FE15-06). `dist/assets` có đúng 3 file font (latin, latin-ext, vietnamese, tổng 140 KB). CSS toàn cục (`index-*.css`) không có `@font-face` hay `woff2`; chỉ `MapView-*.css` có |
+| TC-FE15-04 (Chrome thật, `playwright-core`, Vite cổng 15173, backend cổng 18000) | Không có storage → `data-theme="dark"`; `light` → `light`; `dark` → `dark`; giá trị lạ `blue` → `dark`. `MutationObserver` cài trước khi tải trang chỉ thấy đúng một giá trị theme mỗi lần (`["light"]`, `["dark"]`), không có theme khác lúc tải. `color-scheme` và biến `--mv-*` đúng bảng spec §5.2 ở cả 2 theme |
+| TC-FE15-05 | `.mv-root` có `font-family: "Inter Variable", system-ui, sans-serif` và font Inter đã tải; `html`/`body` vẫn font hệ thống, không có `data-theme`, không có biến `--mv-*`. Ảnh chụp `/raster-viewer` trước (stash) và sau FE-15 **giống từng byte** (cùng SHA-256) |
+
+Ghi chú:
+- Font khai báo trong `frontend/src/styles/inter.css` (3 subset, copy luật `unicode-range` từ `@fontsource-variable/inter/wght.css`) thay vì import `wght.css`, vì `wght.css` kéo cả 8 subset (kể cả Cyrillic, Greek). File này chỉ được import trong `MapView.vue`.
+- Giá trị token giữ nguyên bảng spec §5.2 đã chốt ở SH-03; không cần sửa spec.
+- Khác task: `MapView.vue` chưa đặt nền/màu chữ theo token trên phần tử gốc. Giao diện hiện tại (sidebar nền trắng, chữ `gray-*`) chưa dùng token, nên đặt `color` theo theme tối lúc này sẽ làm chữ khó đọc cho tới FE-17. Phần nền/chữ theo token làm ở FE-17 khi panel được style lại.
+- `--font-sans` của Tailwind không bị đổi; font Map Viewer dùng token mới `--font-mv` (utility `font-mv`).

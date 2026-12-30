@@ -1,1 +1,89 @@
 @import "tailwindcss";
+
+/*
+ * Map Viewer design tokens (CR-06, spec §5). Values live in `.mv-root` only, so the legacy Raster Viewer is untouched.
+ * `@theme inline` makes Tailwind utilities (`bg-surface`, `text-muted`, `border-border`, …) read these variables.
+ * Utilities are generated globally but have a value only inside `.mv-root`: use them in the Map Viewer only.
+ */
+@theme inline {
+  --color-surface: var(--mv-surface);
+  --color-surface-raised: var(--mv-surface-raised);
+  --color-surface-raised-strong: var(--mv-surface-raised-strong);
+  --color-border: var(--mv-border);
+  --color-border-strong: var(--mv-border-strong);
+  --color-text: var(--mv-text);
+  --color-muted: var(--mv-text-muted);
+  --color-accent: var(--mv-accent);
+  --color-accent-solid: var(--mv-accent-solid);
+  --color-on-accent: var(--mv-on-accent);
+  --color-danger: var(--mv-danger);
+  --color-warning: var(--mv-warning);
+  --color-success: var(--mv-success);
+
+  --radius-control: 6px;
+  --radius-row: 10px;
+  --radius-panel: 14px;
+
+  --shadow-float: var(--mv-shadow-float);
+
+  /* A new name: `--font-sans` stays as it is, so the legacy pages keep the system font. */
+  --font-mv: "Inter Variable", system-ui, sans-serif;
+}
+
+.mv-root {
+  font-family: var(--font-mv);
+  font-variant-numeric: tabular-nums;
+}
+
+.mv-root[data-theme="dark"] {
+  color-scheme: dark;
+  --mv-surface: rgb(15 23 42 / 0.92);
+  --mv-surface-raised: rgb(255 255 255 / 0.07);
+  --mv-surface-raised-strong: rgb(255 255 255 / 0.12);
+  --mv-border: #334155;
+  --mv-border-strong: #8696ad;
+  --mv-text: #e2e8f0;
+  --mv-text-muted: #94a3b8;
+  --mv-accent: #22d3ee;
+  --mv-accent-solid: #06b6d4;
+  --mv-on-accent: #020617;
+  --mv-danger: #fca5a5;
+  --mv-warning: #fbbf24;
+  --mv-success: #34d399;
+  --mv-shadow-float: 0 8px 24px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+.mv-root[data-theme="light"] {
+  color-scheme: light;
+  --mv-surface: rgb(255 255 255 / 0.94);
+  --mv-surface-raised: rgb(15 23 42 / 0.06);
+  --mv-surface-raised-strong: rgb(15 23 42 / 0.11);
+  --mv-border: #e2e8f0;
+  --mv-border-strong: #64748b;
+  --mv-text: #0f172a;
+  --mv-text-muted: #475569;
+  --mv-accent: #155e75;
+  --mv-accent-solid: #0e7490;
+  --mv-on-accent: #ffffff;
+  --mv-danger: #b91c1c;
+  --mv-warning: #92400e;
+  --mv-success: #065f46;
+  --mv-shadow-float: 0 8px 24px rgb(15 23 42 / 0.16), 0 1px 3px rgb(15 23 42 / 0.2);
+}
+
+/* One focus style for the whole Map Viewer (spec §5.3): 2 px ring, 2 px offset, keyboard focus only. */
+.mv-root :focus-visible {
+  outline: 2px solid var(--mv-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-root *,
+  .mv-root *::before,
+  .mv-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

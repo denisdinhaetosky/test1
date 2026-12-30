@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import 'maplibre-gl/dist/maplibre-gl.css'
+import '../styles/inter.css'
 import { provide, ref } from 'vue'
 import BasemapPicker from '../components/BasemapPicker.vue'
 import DatasetList from '../components/DatasetList.vue'
@@ -8,6 +9,7 @@ import MapUploadPanel, { type UploadedDataset } from '../components/MapUploadPan
 import { layersKey } from '../composables/layersKey'
 import { useLayers } from '../composables/useLayers'
 import { useMapLibre } from '../composables/useMapLibre'
+import { useTheme } from '../composables/useTheme'
 import { basemapErrorMessage } from '../lib/basemapMessages'
 import { layerIdOf } from '../lib/layerStack'
 import { UPLOADED_AND_ADDED_MESSAGE, uploadedNotDisplayableMessage } from '../lib/mapReasonMessages'
@@ -15,6 +17,7 @@ import { UPLOADED_AND_ADDED_MESSAGE, uploadedNotDisplayableMessage } from '../li
 const mapContainer = ref<HTMLElement | null>(null)
 const { map, ready, catalog, basemapId, basemapLoading, basemapError, setBasemap } = useMapLibre(mapContainer)
 const layersApi = useLayers(map, ready)
+const { theme } = useTheme()
 provide(layersKey, layersApi)
 
 const datasets = ref<InstanceType<typeof DatasetList> | null>(null)
@@ -45,7 +48,7 @@ function onUploadCanceled(): void {
 </script>
 
 <template>
-  <div class="flex h-screen overflow-hidden">
+  <div class="mv-root flex h-screen overflow-hidden" :data-theme="theme">
     <aside class="w-80 shrink-0 overflow-y-auto border-r border-gray-200 bg-white p-4" aria-label="Bảng điều khiển">
       <h1 class="text-xl font-semibold">Map Viewer</h1>
       <RouterLink :to="{ name: 'gallery' }" class="text-sm text-blue-600 underline">Raster Viewer (cũ)</RouterLink>

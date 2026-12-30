@@ -19,7 +19,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 25 | [x] | [FE-13](FE-13-basemap-switch-mechanism.md) | Cơ chế đổi basemap, giữ overlay, xử lý lỗi (CR-05) | 150m | FE-10, FE-12 |
 | 26 | [x] | [FE-14](FE-14-basemap-picker-ui.md) | Ô chọn basemap, trạng thái tải, banner, attribution (CR-05) | 75m | FE-11, FE-13 |
 | 31 | [x] | [FE-21](FE-21-raster-style-state-sync.md) | State style của raster layer và đồng bộ URL tile (CR-07) | 120m | BE-09, BE-10 |
-| 32 | [ ] | [FE-15](FE-15-design-tokens-theme.md) | Design tokens hai theme, font, cơ chế đổi theme (CR-06) | 60m | SH-03 |
+| 32 | [x] | [FE-15](FE-15-design-tokens-theme.md) | Design tokens hai theme, font, cơ chế đổi theme (CR-06) | 60m | SH-03 |
 | 33 | [ ] | [FE-16](FE-16-ui-components.md) | Bộ component dùng chung, gồm `UiSelect` (CR-06, CR-07) | 135m | FE-15, mockup đã duyệt |
 | 34 | [ ] | [FE-17](FE-17-layout-floating-panel.md) | Bố cục map-first, panel nổi có tab, theme toggle, control MapLibre, toast (CR-06) | 120m | FE-16 |
 | 35 | [ ] | [FE-18](FE-18-layer-tab.md) | Tab Layer: dòng gọn, menu ⋯, Opacity, dòng Basemap (CR-06) | 120m | FE-17 |
@@ -46,7 +46,7 @@ Tổng nhóm: ~1955 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + C
 - [x] **FE-13** — Cơ chế đổi basemap, giữ overlay, xử lý lỗi (CR-05)
 - [x] **FE-14** — Ô chọn basemap, trạng thái tải, banner, attribution (CR-05)
 - [x] **FE-21** — State style của raster layer và đồng bộ URL tile (CR-07)
-- [ ] **FE-15** — Design tokens hai theme, font, cơ chế đổi theme (CR-06)
+- [x] **FE-15** — Design tokens hai theme, font, cơ chế đổi theme (CR-06)
 - [ ] **FE-16** — Bộ component dùng chung, gồm `UiSelect` (CR-06, CR-07)
 - [ ] **FE-17** — Bố cục map-first, panel nổi có tab, theme toggle, control MapLibre, toast (CR-06)
 - [ ] **FE-18** — Tab Layer: dòng gọn, menu ⋯, Opacity, dòng Basemap (CR-06)

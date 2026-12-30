@@ -12,6 +12,7 @@
 - Chỉ dùng token màu (`bg-surface`, `text-muted`, `border-border`, `text-accent`…, khai báo trong `src/style.css`, có từ FE-15). Không dùng màu Tailwind mặc định (`gray-*`, `blue-*`, `red-*`, `amber-*`…) hay mã màu cứng trong code mới hoặc code đang sửa.
 - Mọi màu mới phải có giá trị cho cả theme `dark` và `light`, và đạt tương phản ở spec §5.2 (chữ ≥ 4.5:1, viền control ≥ 3:1).
 - Token, font Inter và `data-theme` chỉ nằm trong phần tử `.mv-root`; không đặt lên `<html>`/`<body>`. Font và icon chỉ import trong chunk của Map Viewer.
+- Theme: `useTheme()` (`theme`, `toggleTheme()`; nhớ trong `localStorage` khóa `mapViewer.theme`, mặc định `dark`), logic thuần ở `src/lib/theme.ts`. Utility font của Map Viewer là `font-mv`; font Inter chỉ khai báo trong `src/styles/inter.css` (3 subset), import duy nhất ở `MapView.vue`.
 - Icon: `@lucide/vue`, import từng icon (`import { Eye } from '@lucide/vue'`). Icon trang trí có `aria-hidden="true"`.
 
 ## Component
