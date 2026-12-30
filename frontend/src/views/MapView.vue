@@ -3,12 +3,12 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import '../styles/inter.css'
 import { CircleAlert, Moon, PanelLeftClose, PanelLeftOpen, Sun, Upload } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import AnalysisPanel from '../components/AnalysisPanel.vue'
 import BasemapPicker from '../components/BasemapPicker.vue'
 import DatasetList from '../components/DatasetList.vue'
 import DrawToolbar from '../components/DrawToolbar.vue'
 import LayerPanel from '../components/LayerPanel.vue'
 import MapUploadPanel from '../components/MapUploadPanel.vue'
-import VectorFeaturePicker from '../components/VectorFeaturePicker.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiPanel from '../components/ui/UiPanel.vue'
 import UiTabs from '../components/ui/UiTabs.vue'
@@ -183,12 +183,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
           </div>
         </template>
         <template #analysis>
-          <!-- FE-28 replaces this with the analysis form; for now the tab only carries the drawing toolbar. -->
-          <div class="px-3 pt-2 pb-3">
-            <p class="text-sm text-muted">Chọn công cụ ở bên phải bản đồ để vẽ vùng.</p>
-            <!-- FE-27: the form of the feature source; FE-28 moves it into the analysis form. -->
-            <div class="mt-3 border-t border-border pt-3"><VectorFeaturePicker /></div>
-          </div>
+          <AnalysisPanel @open-dataset-tab="tabsRef?.select('dataset', true)" />
         </template>
       </UiTabs>
       <footer class="border-t border-border px-3.5 py-2 text-xs">

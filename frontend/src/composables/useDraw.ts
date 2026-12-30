@@ -260,7 +260,24 @@ export function useDraw(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolean>
     return id
   }
 
-  return { state, regions, selectedId, selected, mode, setMode, select, removeSelected }
+  /** Moves the map to a drawn region. */
+  function zoomTo(id: string): void {
+    const region = state.value.regions.find((r) => r.id === id)
+    const instance = map.value
+    if (!region || !instance) return
+    const points = region.geometry.coordinates.flat()
+    const lons = points.map((p) => p[0])
+    const lats = points.map((p) => p[1])
+    instance.fitBounds(
+      [
+        [Math.min(...lons), Math.min(...lats)],
+        [Math.max(...lons), Math.max(...lats)],
+      ],
+      { padding: 60, maxZoom: 18 },
+    )
+  }
+
+  return { state, regions, selectedId, selected, mode, setMode, select, removeSelected, zoomTo }
 }
 
 export type DrawApi = ReturnType<typeof useDraw>

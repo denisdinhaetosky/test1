@@ -228,7 +228,7 @@ Tab thứ ba của panel nổi (`UiTabs`). Bố cục chốt ở mockup:
   - **Trống:** không có raster phù hợp ("Thêm raster có từ 2 band lên map để tính NDVI"); chưa có vùng ("Vẽ vùng hoặc chọn feature").
   - **Đang tính:** nút Tính chuyển trạng thái bận, có thể huỷ (AbortController); vùng kết quả `aria-busy`.
   - **Lỗi:** toast lỗi với câu theo mã lỗi (`analysisMessages.ts`), giữ kết quả cũ nếu có và đánh dấu "đã cũ".
-  - **Thành công:** thẻ kết quả; `estimated` → nhãn "ước lượng"; `outOfRange > 0` → cảnh báo kiểm tra scale/offset; `coverage < 1` → "Vùng nằm ngoài raster một phần (≈ x %)".
+  - **Thành công:** thẻ kết quả; `estimated` → nhãn "ước lượng"; `outOfRange > 0` → cảnh báo kiểm tra scale/offset; `coverage < 0,95` → "Vùng nằm ngoài raster một phần (≈ x %)" (backend tính `coverage` gần đúng theo pixel nên vùng nằm trọn trong raster vẫn có thể ra 0,97–1; ngưỡng 0,95 tránh cảnh báo sai, đổi trong FE-28).
   - **Đã cũ:** đổi raster, band, scale/offset, sửa/xoá vùng, đổi feature → kết quả mờ đi kèm nhãn "Đã cũ — bấm Tính lại". Không tự tính lại.
 - Số định dạng `vi-VN`, `tabular-nums`. Histogram có nhãn văn bản cho trình đọc màn hình (tóm tắt theo lớp), không truyền thông tin chỉ bằng màu.
 
