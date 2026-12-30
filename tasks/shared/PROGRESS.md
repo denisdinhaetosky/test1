@@ -7,12 +7,16 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 1 | [x] | [SH-01](SH-01-setup-repo-docker-contract.md) | Repo, khung dự án, Docker dev, API contract | 30m | — |
 | 14 | [x] | [SH-02](SH-02-map-viewer-deps-contract-samples.md) | Dependency, API contract, dữ liệu mẫu cho Map Viewer (CR-04) | 45m | — |
 | 28 | [x] | [SH-03](SH-03-redesign-deps-mockup.md) | Dependency và HTML mockup để duyệt thiết kế (CR-06, CR-07) | 105m | — |
+| 42 | [ ] | [SH-04](SH-04-terra-draw-spike.md) | Chạy thử terra-draw với MapLibre 6, dependency — điểm dừng (CR-09) | 90m | `sprint4` |
+| 45 | [ ] | [SH-05](SH-05-analysis-mockup-samples.md) | Mockup toolbar vẽ + tab Phân tích, dữ liệu mẫu (CR-09) | 105m | SH-04 |
 
 ## Checklist
 
 - [x] **SH-01** — Repo, khung dự án, Docker dev, API contract
 - [x] **SH-02** — Dependency, API contract, dữ liệu mẫu cho Map Viewer (CR-04)
 - [x] **SH-03** — Dependency và HTML mockup để duyệt thiết kế (CR-06, CR-07)
+- [ ] **SH-04** — Chạy thử terra-draw với MapLibre 6, dependency — điểm dừng (CR-09)
+- [ ] **SH-05** — Mockup toolbar vẽ + tab Phân tích, dữ liệu mẫu (CR-09)
 
 ## Ghi chú
 
@@ -21,3 +25,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-29 — CR-06 (thiết kế lại giao diện Map Viewer): thêm SH-03. Xem [tasks/README.md §7.5](../README.md#75-cr-06--thiết-kế-lại-giao-diện-map-viewer).
 - 2026-12-29 — CR-07: SH-03 thêm màn j, k (khối Style) và bảng color ramp để duyệt cùng mockup. Xem [tasks/README.md §7.6](../README.md#76-cr-07--chỉnh-hiển-thị-raster-khi-xem).
 - 2026-12-29 — SH-03 xong: mockup được duyệt; đổi gói icon sang `@lucide/vue` (`lucide-vue-next` deprecated); token và vị trí toast/banner cập nhật trong spec CR-06; chiều Spectral ghi ở spec CR-07 §4.3.
+- 2026-12-30 — CR-09 (chọn vùng và tính NDVI, nhánh `sprint4`): thêm SH-04 (điểm dừng: không đạt thì dừng và báo người dùng) và SH-05 (mockup + dữ liệu mẫu). Xem [tasks/README.md §7.8](../README.md#78-cr-09--chọn-vùng-và-tính-ndvi).

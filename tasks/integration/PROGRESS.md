@@ -8,6 +8,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 23 | [x] | [INT-02](INT-02-map-viewer-regression-readme-acceptance.md) | Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04) | 120m | SH-02, BE-05..08, FE-08..11 |
 | 27 | [x] | [INT-03](INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | 120m | FE-12..14 |
 | 41 | [ ] | [INT-04](INT-04-redesign-regression-acceptance.md) | Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08) | 185m | SH-03, FE-15..24, BE-09, BE-10 |
+| 52 | [ ] | [INT-05](INT-05-region-ndvi-acceptance.md) | Regression, README, nghiệm thu (CR-09) | 150m | SH-04, SH-05, BE-11..13, FE-25..29 |
 
 ## Checklist
 
@@ -15,6 +16,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 - [x] **INT-02** — Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04)
 - [x] **INT-03** — Kịch bản đổi basemap, README, nghiệm thu lại (CR-05)
 - [ ] **INT-04** — Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08)
+- [ ] **INT-05** — Regression, README, nghiệm thu (CR-09)
 
 ## Nghiệm thu cuối (§10 của spec)
 
@@ -129,3 +131,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-29 — CR-06 (thiết kế lại giao diện Map Viewer): thêm INT-04; tiêu chí nghiệm thu ở spec CR-06 §12. Xem [tasks/README.md §7.5](../README.md#75-cr-06--thiết-kế-lại-giao-diện-map-viewer).
 - 2026-12-29 — CR-07 (chỉnh hiển thị raster khi xem): INT-04 nghiệm thu chung CR-06 + CR-07 (spec CR-07 §11). Xem [tasks/README.md §7.6](../README.md#76-cr-07--chỉnh-hiển-thị-raster-khi-xem).
 - 2026-12-30 — CR-08 (chỉnh hiển thị vector khi xem): INT-04 nghiệm thu chung CR-06 + CR-07 + CR-08 (spec CR-08 §9), +20m. Xem [tasks/README.md §7.7](../README.md#77-cr-08--chỉnh-hiển-thị-vector-khi-xem).
+- 2026-12-30 — CR-09 (chọn vùng và tính NDVI, nhánh `sprint4`): thêm INT-05 (nghiệm thu spec CR-09 §10). Xem [tasks/README.md §7.8](../README.md#78-cr-09--chọn-vùng-và-tính-ndvi).
