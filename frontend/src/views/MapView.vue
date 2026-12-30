@@ -133,11 +133,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
     @dragleave="onDragLeave"
     @drop="onDrop"
   >
-    <!-- maplibre-gl.css sets position: relative on the map element, so the sizing wrapper is separate. -->
-    <div class="absolute inset-0">
-      <div ref="mapContainer" class="h-full w-full" aria-label="Bản đồ" />
-    </div>
-
     <UiPanel
       v-show="panelOpen"
       label="Bảng điều khiển"
@@ -175,10 +170,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
       </footer>
     </UiPanel>
 
-    <BasemapPicker v-model:open="basemapOpen" :catalog="catalog" :selected-id="basemapId" :loading="basemapLoading" @select="setBasemap" />
-
     <div v-show="!panelOpen" class="mv-float absolute top-3 left-3 z-20 rounded-[12px] p-1">
       <UiIconButton id="mv-open-panel" label="Mở panel" :icon="PanelLeftOpen" tooltip-align="start" @click="setPanelOpen(true)" />
+    </div>
+
+    <BasemapPicker v-model:open="basemapOpen" :catalog="catalog" :selected-id="basemapId" :loading="basemapLoading" @select="setBasemap" />
+
+    <!-- After the panel and the Basemap button in the DOM, so Tab reaches the panel first (spec §9); the map and its
+         MapLibre controls follow. Painted below them: the panel, button, banner and toasts have a z-index.
+         maplibre-gl.css sets position: relative on the map element, so the sizing wrapper is separate. -->
+    <div class="absolute inset-0">
+      <div ref="mapContainer" class="h-full w-full" aria-label="Bản đồ" />
     </div>
 
     <!-- Centred in the map area to the right of the panel (the whole window when the panel is collapsed). -->

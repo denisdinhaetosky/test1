@@ -111,7 +111,7 @@ Giá trị chốt ở SH-03 (29/12/2026, mockup đã duyệt), đã đo tương 
 | `border` | Viền panel, phân cách | `#334155` (slate-700) | `#e2e8f0` (slate-200) |
 | `border-strong` | Viền control (slider track, ô chọn) | `#8696ad` | `#64748b` (slate-500) |
 | `text` | Chữ chính | `#e2e8f0` (slate-200) | `#0f172a` (slate-900) |
-| `text-muted` | Chữ phụ, ghi chú | `#94a3b8` (slate-400) | `#475569` (slate-600) |
+| `text-muted` | Chữ phụ, ghi chú | `#a9b6c9` (chỉnh ở INT-04 từ slate-400 `#94a3b8`, vì chỉ 3,85:1 trên ô raised-strong khi map nền trắng) | `#475569` (slate-600) |
 | `accent` | Focus ring, tab chọn, trạng thái chọn | `#22d3ee` (cyan-400) | `#155e75` (cyan-800) |
 | `accent-solid` / `on-accent` | Nút primary | `#06b6d4` / `#020617` | `#0e7490` / `#ffffff` |
 | `danger` | Lỗi | `#fca5a5` (red-300) | `#b91c1c` (red-700) |
