@@ -113,6 +113,11 @@ export function fileScalingText(meta: RasterMetadata, bands: BandChoice): string
   return sameScaling(red, nir) ? `Từ file: ${one(red)}` : `Từ file: Red ${one(red)} · NIR ${one(nir)}`
 }
 
+/** Line of the result card: the scale and offset the server used for one band, not rounded, and where they came from. */
+export function resultScalingText(band: number, s: { scale: number; offset: number; source: string }): string {
+  return `Band ${band}: scale ${formatPlain(s.scale)} · offset ${formatPlain(s.offset)} (${s.source === 'override' ? 'ghi đè' : 'từ file'})`.replace(/-/g, '−')
+}
+
 function parseScaling(fields: ScaleFields): BandScaling | null {
   const scale = parseDecimal(fields.scale)
   const offset = parseDecimal(fields.offset)

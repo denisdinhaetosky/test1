@@ -29,6 +29,7 @@ import {
   overrideFromFile,
   parseDecimal,
   resultContext,
+  resultScalingText,
   suggestedBands,
   type AnalysisInputs,
   type AnalysisRegionChoice,
@@ -107,6 +108,11 @@ describe('scale and offset', () => {
     expect(fileScalingText(meta(), { red: 3, nir: 4 })).toBe('Từ file: 1 / 0')
     const scaled = meta({ bandInfo: [info(3, 'red', 1, 0), info(4, 'nir', 0.0001, -0.1)] } as never)
     expect(fileScalingText(scaled, { red: 3, nir: 4 })).toBe('Từ file: Red 1 / 0 · NIR 0,0001 / −0,1')
+  })
+
+  it('shows the scale and offset the server used without rounding them (INT-05)', () => {
+    expect(resultScalingText(3, { scale: 0.0001, offset: -0.1, source: 'file' })).toBe('Band 3: scale 0,0001 · offset −0,1 (từ file)')
+    expect(resultScalingText(4, { scale: 1, offset: 0, source: 'override' })).toBe('Band 4: scale 1 · offset 0 (ghi đè)')
   })
 
   it('starts the override boxes with the values of the file', () => {
