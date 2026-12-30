@@ -20,6 +20,12 @@ export interface MapLike {
   flyTo(options: { center: [number, number]; zoom: number }): unknown
 }
 
+/** What the overlay raster sources offer: the tile URL list and a way to replace it (MapLibre `RasterTileSource`). */
+export interface TileSourceLike {
+  tiles?: string[]
+  setTiles?(tiles: string[]): unknown
+}
+
 /** Adds the source and style-layers on top of everything (no `beforeId`). A source already on the map is kept. */
 export function addToMap(map: MapLike, definition: LayerDefinition): void {
   if (map.getSource(definition.layer.sourceId)) return
@@ -47,6 +53,17 @@ export function applyOpacity(map: MapLike, layer: LogicalLayer): void {
 export function removeFromMap(map: MapLike, layer: LogicalLayer): void {
   for (const id of layer.styleLayerIds) if (map.getLayer(id)) map.removeLayer(id)
   if (map.getSource(layer.sourceId)) map.removeSource(layer.sourceId)
+}
+
+/**
+ * Points a raster source at a new tile URL template. Does nothing when the URL is the one in use, so a repeated style
+ * does not reload tiles. MapLibre drops the loaded tiles and requests the new ones.
+ */
+export function applyStyle(map: MapLike, layer: LogicalLayer, url: string): boolean {
+  const source = map.getSource(layer.sourceId) as TileSourceLike | undefined
+  if (!source || typeof source.setTiles !== 'function' || source.tiles?.[0] === url) return false
+  source.setTiles([url])
+  return true
 }
 
 export function zoomToLayer(map: MapLike, layer: LogicalLayer): void {

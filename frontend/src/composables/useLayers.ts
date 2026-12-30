@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { getCurrentScope, onScopeDispose, ref, watch, type Ref, type ShallowRef } from 'vue'
-import type { RasterMetadata, VectorMetadata } from '../lib/api'
+import type { RasterMetadata, RasterStats, VectorMetadata } from '../lib/api'
 import {
   addLayer,
   layerIdOf,
@@ -10,12 +10,25 @@ import {
   removeLayer,
   setErrorBySource,
   setOpacity,
+  setStyle,
   setVisible,
   type LogicalLayer,
 } from '../lib/layerStack'
+import { defaultStyle, tileUrlFor, type RasterStyle } from '../lib/rasterStyle'
 import { createSourceHealth } from '../lib/sourceHealth'
 import { rasterDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
-import { addToMap, applyOpacity, applyOrder, applyVisibility, removeFromMap, zoomToLayer } from '../map/layerSync'
+import {
+  addToMap,
+  applyOpacity,
+  applyOrder,
+  applyStyle,
+  applyVisibility,
+  removeFromMap,
+  zoomToLayer,
+} from '../map/layerSync'
+
+/** Wait after the last style change before the map loads the new tiles (CR-07 spec §4.4). */
+export const STYLE_DEBOUNCE_MS = 300
 
 export const LAYER_ERROR_MESSAGE = 'Không tải được dữ liệu của layer này.'
 
@@ -32,6 +45,10 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   const layers = ref<LogicalLayer[]>([])
   // Definition of every layer in the list (by layer id), kept to add the overlays again after a basemap change.
   const definitions = new Map<string, LayerDefinition>()
+  // Raster metadata and the last statistics of every raster layer: the tile URL of a style needs both.
+  const metas = new Map<string, RasterMetadata>()
+  const stats = new Map<string, RasterStats>()
+  const styleTimers = new Map<string, ReturnType<typeof setTimeout>>()
   let listening: MapLibreMap | null = null
   const health = createSourceHealth()
   let recheck: ReturnType<typeof setTimeout> | undefined
@@ -43,7 +60,13 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     const wait = health.nextCheckIn()
     if (wait !== null) recheck = setTimeout(checkRecovery, wait + 1)
   }
-  if (getCurrentScope()) onScopeDispose(() => clearTimeout(recheck))
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      clearTimeout(recheck)
+      for (const timer of styleTimers.values()) clearTimeout(timer)
+      styleTimers.clear()
+    })
+  }
 
   function liveMap(): MapLibreMap | null {
     return ready.value ? map.value : null
@@ -101,7 +124,10 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   function addRaster(meta: RasterMetadata): AddResult {
     if (layers.value.some((l) => l.id === layerIdOf('raster', meta.id))) return 'existed'
     if (!meta.mapDisplayable || !meta.map) return 'not-displayable'
-    return insert(rasterDefinition(meta))
+    const definition = rasterDefinition(meta)
+    const result = insert({ ...definition, layer: { ...definition.layer, style: defaultStyle(meta) } })
+    if (result === 'added') metas.set(definition.layer.id, meta)
+    return result
   }
 
   function addVector(meta: VectorMetadata): AddResult {
@@ -114,6 +140,9 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     if (!layer) return
     layers.value = removeLayer(layers.value, id)
     definitions.delete(id)
+    metas.delete(id)
+    stats.delete(id)
+    cancelStyleTimer(id)
     health.forget(layer.sourceId)
     checkRecovery()
     const instance = liveMap()
@@ -138,6 +167,45 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     const layer = find(id)
     const instance = liveMap()
     if (layer && instance) applyOpacity(instance, layer)
+  }
+
+  function cancelStyleTimer(id: string): void {
+    clearTimeout(styleTimers.get(id))
+    styleTimers.delete(id)
+  }
+
+  /** Makes the map load the tiles of the layer's current style. The definition is updated too, for `flush`. */
+  function applyStyleNow(id: string): void {
+    cancelStyleTimer(id)
+    const layer = find(id)
+    const meta = metas.get(id)
+    const definition = definitions.get(id)
+    if (!layer?.style || !meta || !definition) return
+    const url = tileUrlFor(meta, layer.style, stats.get(id) ?? null)
+    if (definition.source.type === 'raster') {
+      definitions.set(id, { ...definition, source: { ...definition.source, tiles: [url] } })
+    }
+    const instance = liveMap()
+    if (instance) applyStyle(instance, layer, url)
+  }
+
+  /**
+   * Stores the style of a raster layer at once (the panel shows it straight away) and lets the map follow after
+   * `STYLE_DEBOUNCE_MS` without another change, so dragging a slider does not request tiles for every step.
+   * `layerStats` are the statistics of the style's bands, when known (needed to draw Palette on a file without colormap).
+   */
+  function setLayerStyle(id: string, style: RasterStyle, layerStats?: RasterStats | null): void {
+    if (!metas.has(id) || !find(id)) return
+    if (layerStats) stats.set(id, layerStats)
+    else if (layerStats === null) stats.delete(id)
+    layers.value = setStyle(layers.value, id, style)
+    cancelStyleTimer(id)
+    styleTimers.set(id, setTimeout(() => applyStyleNow(id), STYLE_DEBOUNCE_MS))
+  }
+
+  /** Applies the style now, without waiting (end of a slider drag, a choice from a list). */
+  function commitStyle(id: string): void {
+    if (styleTimers.has(id)) applyStyleNow(id)
   }
 
   /** The camera does not depend on the style, so this runs while a basemap is still loading. */
@@ -165,6 +233,8 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     moveDown: (id: string) => reorder(moveDown(layers.value, id)),
     setVisible: setLayerVisible,
     setOpacity: setLayerOpacity,
+    setStyle: setLayerStyle,
+    commitStyle,
     zoomTo,
   }
 }

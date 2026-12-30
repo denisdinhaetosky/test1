@@ -1,29 +1,46 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef } from 'vue'
-import type { RasterMetadata, VectorMetadata } from '../lib/api'
+import type { RasterMetadata, RasterStats, VectorMetadata } from '../lib/api'
+import type { RasterStyle } from '../lib/rasterStyle'
 import { RECOVERY_QUIET_MS } from '../lib/sourceHealth'
-import { LAYER_ERROR_MESSAGE, useLayers } from './useLayers'
+import { LAYER_ERROR_MESSAGE, STYLE_DEBOUNCE_MS, useLayers } from './useLayers'
 
 type Handler = (event: Record<string, unknown>) => void
 
 /** A map that remembers its sources and layers and lets a test fire events. */
 function fakeMap() {
   const sources = new Set<string>()
+  const tileSources = new Map<string, { tiles: string[]; setTiles(tiles: string[]): void }>()
+  const setTilesCalls: [string, string[]][] = []
   const layers: string[] = []
   const handlers: Record<string, Handler[]> = {}
   const flies: unknown[] = []
   const calls: unknown[][] = []
   const map = {
-    getSource: (id: string) => (sources.has(id) ? {} : undefined),
-    addSource: (id: string) => sources.add(id),
+    getSource: (id: string) => (sources.has(id) ? (tileSources.get(id) ?? {}) : undefined),
+    addSource: (id: string, spec: { type: string; tiles?: string[] }) => {
+      sources.add(id)
+      if (spec?.type !== 'raster') return
+      const source = {
+        tiles: [...(spec.tiles ?? [])],
+        setTiles(tiles: string[]) {
+          source.tiles = tiles
+          setTilesCalls.push([id, tiles])
+        },
+      }
+      tileSources.set(id, source)
+    },
     addLayer: (layer: { id: string }) => layers.push(layer.id),
     moveLayer: (id: string) => {
       layers.splice(layers.indexOf(id), 1)
       layers.push(id)
     },
     removeLayer: (id: string) => layers.splice(layers.indexOf(id), 1),
-    removeSource: (id: string) => sources.delete(id),
+    removeSource: (id: string) => {
+      sources.delete(id)
+      tileSources.delete(id)
+    },
     getLayer: (id: string) => (layers.includes(id) ? {} : undefined),
     setLayoutProperty: (...args: unknown[]) => calls.push(['setLayoutProperty', ...args]),
     setPaintProperty: (...args: unknown[]) => calls.push(['setPaintProperty', ...args]),
@@ -32,13 +49,16 @@ function fakeMap() {
     on: (type: string, handler: Handler) => (handlers[type] ??= []).push(handler),
   }
   const fire = (type: string, event: Record<string, unknown>) => handlers[type]?.forEach((h) => h(event))
-  return { map: map as unknown as MapLibreMap, sources, layers, fire, flies, calls, listeners: handlers }
+  return { map: map as unknown as MapLibreMap, sources, tileSources, setTilesCalls, layers, fire, flies, calls, listeners: handlers }
 }
 
 const rasterMeta = (id: string, displayable = true) =>
   ({
     id,
     filename: `${id}.tif`,
+    bandCount: 3,
+    dtypes: ['uint8', 'uint8', 'uint8'],
+    render: { version: 1, mode: 'rgb', bands: [1, 2, 3], stretch: null },
     mapDisplayable: displayable,
     mapReason: null,
     map: displayable
@@ -252,6 +272,7 @@ describe('useLayers', () => {
     /** What MapLibre does on setStyle: every source and layer, including the overlays, is gone. */
     function replaceStyle(fake: ReturnType<typeof fakeMap>): void {
       fake.sources.clear()
+      fake.tileSources.clear()
       fake.layers.length = 0
     }
 
@@ -335,6 +356,118 @@ describe('useLayers', () => {
         ready.value = true
       }
       expect(fake.layers).toEqual(before)
+    })
+  })
+
+  describe('raster style (CR-07)', () => {
+    const BASE = 'http://localhost:5173/api/rasters/a/map-tiles/{z}/{x}/{y}.png?v=v'
+    const gray: RasterStyle = { mode: 'gray', bands: [1], ramp: 'viridis', preset: 'custom', min: 10, max: 200 }
+    const grayUrl = `${BASE}&mode=gray&bands=1&min=10&max=200`
+
+    function withTimers() {
+      vi.useFakeTimers()
+      const ctx = setup(true)
+      ctx.api.addRaster(rasterMeta('a'))
+      return ctx
+    }
+    afterEach(() => vi.useRealTimers())
+
+    it('starts with the default style and the plain tile URL', () => {
+      const { fake, api } = withTimers()
+      expect(api.layers.value[0].style).toMatchObject({ mode: 'rgb', bands: [1, 2, 3], preset: 'default' })
+      expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([BASE])
+    })
+
+    it('keeps only the last of quick changes and loads it 300 ms after (TC-FE21-07)', () => {
+      const { fake, api } = withTimers()
+      for (let i = 0; i < 5; i++) {
+        api.setStyle('layer-raster-a', { ...gray, min: i })
+        if (i < 4) vi.advanceTimersByTime(40)
+      }
+      // The state follows at once, the map does not.
+      expect(api.layers.value[0].style).toMatchObject({ min: 4 })
+      expect(fake.setTilesCalls).toEqual([])
+      vi.advanceTimersByTime(STYLE_DEBOUNCE_MS - 1)
+      expect(fake.setTilesCalls).toEqual([])
+      vi.advanceTimersByTime(1)
+      expect(fake.setTilesCalls).toEqual([['src-raster-a', [`${BASE}&mode=gray&bands=1&min=4&max=200`]]])
+    })
+
+    it('commitStyle loads at once; an unchanged URL does not reload (TC-FE21-07)', () => {
+      const { fake, api } = withTimers()
+      api.setStyle('layer-raster-a', gray)
+      api.commitStyle('layer-raster-a')
+      expect(fake.setTilesCalls).toEqual([['src-raster-a', [grayUrl]]])
+      vi.advanceTimersByTime(STYLE_DEBOUNCE_MS * 2)
+      expect(fake.setTilesCalls).toHaveLength(1) // the timer was cancelled by the commit
+
+      api.setStyle('layer-raster-a', { ...gray })
+      vi.advanceTimersByTime(STYLE_DEBOUNCE_MS)
+      expect(fake.setTilesCalls).toHaveLength(1)
+      api.commitStyle('layer-raster-a') // nothing pending
+      expect(fake.setTilesCalls).toHaveLength(1)
+    })
+
+    it('going back to the default style uses the plain URL again', () => {
+      const { fake, api } = withTimers()
+      api.setStyle('layer-raster-a', gray)
+      api.commitStyle('layer-raster-a')
+      api.setStyle('layer-raster-a', { mode: 'rgb', bands: [1, 2, 3], ramp: 'viridis', preset: 'default', min: null, max: null })
+      api.commitStyle('layer-raster-a')
+      expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([BASE])
+    })
+
+    it('uses the statistics when Palette is chosen on a file without colormap', () => {
+      const { fake, api } = withTimers()
+      const palette: RasterStyle = { mode: 'palette', bands: [1], ramp: 'viridis', preset: 'default', min: null, max: null }
+      const stats = { hasColormap: false, presets: { p2_98: { min: 5, max: 50 } } } as unknown as RasterStats
+      api.setStyle('layer-raster-a', palette, stats)
+      api.commitStyle('layer-raster-a')
+      expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([`${BASE}&mode=gray&bands=1&min=5&max=50`])
+    })
+
+    it('ignores layers that are not rasters in the list', () => {
+      const { fake, api } = withTimers()
+      api.addVector(vectorMeta('v'))
+      api.setStyle('layer-vector-v', gray)
+      api.setStyle('missing', gray)
+      vi.advanceTimersByTime(STYLE_DEBOUNCE_MS)
+      expect(fake.setTilesCalls).toEqual([])
+      expect(api.layers.value.find((l) => l.id === 'layer-vector-v')!.style).toBeUndefined()
+    })
+
+    it('removing the layer cancels the pending change', () => {
+      const { fake, api } = withTimers()
+      api.setStyle('layer-raster-a', gray)
+      api.remove('layer-raster-a')
+      vi.advanceTimersByTime(STYLE_DEBOUNCE_MS)
+      expect(fake.setTilesCalls).toEqual([])
+    })
+
+    it('keeps the style across a basemap change (TC-FE21-08)', () => {
+      const { fake, ready, api } = withTimers()
+      api.setStyle('layer-raster-a', gray)
+      api.commitStyle('layer-raster-a')
+      ready.value = false
+      fake.sources.clear()
+      fake.tileSources.clear()
+      fake.layers.length = 0
+      ready.value = true
+      expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([grayUrl])
+      expect(api.layers.value[0].style).toMatchObject({ mode: 'gray', min: 10 })
+    })
+
+    it('a change made while the map is not ready is applied by the next flush', () => {
+      const { fake, ready, api } = withTimers()
+      ready.value = false
+      api.setStyle('layer-raster-a', gray)
+      vi.advanceTimersByTime(STYLE_DEBOUNCE_MS)
+      expect(fake.setTilesCalls).toEqual([])
+      fake.sources.clear()
+      fake.tileSources.clear()
+      fake.layers.length = 0
+      ready.value = true
+      expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([grayUrl])
     })
   })
 })

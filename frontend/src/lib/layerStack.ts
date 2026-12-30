@@ -3,6 +3,8 @@
  * `layers[0]` is the TOP layer, like the panel.
  */
 
+import type { RasterStyle } from './rasterStyle'
+
 export type LayerKind = 'raster' | 'vector'
 export type Bounds = [number, number, number, number]
 
@@ -23,6 +25,8 @@ export interface LogicalLayer {
   maxZoom?: number
   /** Vector only. */
   color?: string
+  /** Raster only: display style chosen while viewing (session only, CR-07). */
+  style?: RasterStyle
   /** Last load error of this overlay (tiles or data). */
   error?: string
 }
@@ -78,6 +82,10 @@ export function setVisible(layers: LogicalLayer[], id: string, visible: boolean)
 export function setOpacity(layers: LogicalLayer[], id: string, opacity: number): LogicalLayer[] {
   const value = Number.isFinite(opacity) ? Math.min(1, Math.max(0, opacity)) : 1
   return update(layers, id, { opacity: value })
+}
+
+export function setStyle(layers: LogicalLayer[], id: string, style: RasterStyle): LogicalLayer[] {
+  return update(layers, id, { style })
 }
 
 /** Records or clears the load error of the layer that owns `sourceId`. */
