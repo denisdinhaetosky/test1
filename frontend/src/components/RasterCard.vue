@@ -14,7 +14,7 @@ const notice = computed(() => renderNotice(props.raster))
 
 const imageEl = ref<HTMLImageElement | null>(null)
 const {
-  tile, popoverVisible, status, previewSrc, highlight, anchor,
+  tile, popoverVisible, status, previewSrc, highlight, placement,
   onMove, onLeaveImage, onEnterPopover, onLeavePopover, closeNow,
 } = useTileHover(() => props.raster, imageEl)
 
@@ -75,7 +75,7 @@ function onClickImage(event: MouseEvent) {
     </p>
 
     <TilePreviewPopover
-      v-if="popoverVisible && tile && anchor"
+      v-if="popoverVisible && tile && placement"
       :raster-id="raster.id"
       :tile-size="raster.tileSize"
       :raster-width="raster.width"
@@ -83,7 +83,7 @@ function onClickImage(event: MouseEvent) {
       :tile="tile"
       :status="status"
       :src="previewSrc"
-      :anchor="anchor"
+      :position="placement"
       @enter="onEnterPopover"
       @leave="onLeavePopover"
     />

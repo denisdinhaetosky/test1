@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { PreviewStatus } from '../composables/useTileHover'
-import { placePopover, POPOVER_SIZE, type ScreenRect } from '../lib/popoverPlacement'
 import { tileWindow, type Point } from '../lib/tileMath'
 
 const props = defineProps<{
@@ -13,20 +12,14 @@ const props = defineProps<{
   tile: Point
   status: PreviewStatus
   src: string | null
-  anchor: ScreenRect
+  /** Top-left corner in viewport coordinates, from the hover logic (beside the image). */
+  position: { left: number; top: number }
 }>()
 
 const emit = defineEmits<{ enter: []; leave: [] }>()
 
 const router = useRouter()
 
-const position = computed(() =>
-  placePopover(
-    props.anchor,
-    POPOVER_SIZE,
-    { width: window.innerWidth, height: window.innerHeight },
-  ),
-)
 const win = computed(() =>
   tileWindow(props.tile.x, props.tile.y, props.tileSize, props.rasterWidth, props.rasterHeight),
 )

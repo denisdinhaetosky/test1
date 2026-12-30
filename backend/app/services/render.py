@@ -79,7 +79,11 @@ def _to_uint8(data: np.ndarray, stretch: list[dict[str, Any]] | None) -> np.ndar
         return np.clip(np.nan_to_num(data), 0, 255).astype(np.uint8)
     out = np.empty(data.shape, dtype=np.uint8)
     for i, (band, s) in enumerate(zip(data, stretch)):
-        scaled = (band.astype(np.float32) - s["min"]) / (s["max"] - s["min"]) * 255
+        # float64: float32 cannot hold every int32 exactly, and float64 data can exceed its range.
+        # Values beyond the float range overflow to +-inf; they are clipped to 0 or 255 below.
+        with np.errstate(over="ignore", invalid="ignore"):
+            span = float(s["max"]) - float(s["min"])
+            scaled = (band.astype(np.float64) - float(s["min"])) / span * 255
         out[i] = np.clip(np.nan_to_num(scaled), 0, 255).astype(np.uint8)
     return out
 

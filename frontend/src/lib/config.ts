@@ -1,6 +1,11 @@
 /** UI constants. The tile size is NOT here: it always comes from the raster metadata. */
 export const HOVER_DELAY_MS = 250
 export const CLOSE_DELAY_MS = 200
+/**
+ * While the popover is open and the pointer keeps moving towards it, switching to the tile being
+ * crossed waits until the pointer has paused this long, so it can reach the popover.
+ */
+export const POPOVER_INTENT_MS = 150
 export const PREVIEW_SIZE = 128
 export const DETAIL_SIZE = 512
 /** Minimum side of the highlight rectangle on the thumbnail, in displayed pixels. */
