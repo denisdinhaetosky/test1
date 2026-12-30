@@ -3,6 +3,7 @@ import type { PolygonGeometry } from './drawRegions'
 import type { LogicalLayer } from './layerStack'
 import {
   BLOCKED_REASON,
+  coverageSuffix,
   NDVI_CLASS_INFO,
   NO_SUGGESTION_HINT,
   SUGGESTION_SOURCE_LABEL,
@@ -278,4 +279,65 @@ export const COVERAGE_WARNING_BELOW = 0.95
 /** Percent of the region that lies inside the raster when that is worth a warning, else `null`. */
 export function coverageWarningPercent(coverage: number): number | null {
   return coverage < COVERAGE_WARNING_BELOW ? Math.round(coverage * 100) : null
+}
+
+// ---------- rasters that cover the region (FE-30) ----------
+
+/** [west, south, east, north] in lon/lat. */
+export type Bbox = [number, number, number, number]
+
+export function polygonBbox(geometry: PolygonGeometry): Bbox | null {
+  const points = geometry.coordinates.flat()
+  if (points.length === 0) return null
+  const lons = points.map((p) => p[0])
+  const lats = points.map((p) => p[1])
+  return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)]
+}
+
+/**
+ * Share of the region's bounding box that the raster's bounding box covers, 0..1 (plane lon/lat: enough to rank
+ * and filter; the server still checks the real overlap). A region with no width or height counts as covered when
+ * it touches the raster.
+ */
+export function bboxCoverage(region: Bbox, raster: Bbox): number {
+  const w = Math.min(region[2], raster[2]) - Math.max(region[0], raster[0])
+  const h = Math.min(region[3], raster[3]) - Math.max(region[1], raster[1])
+  if (w < 0 || h < 0) return 0
+  const area = (region[2] - region[0]) * (region[3] - region[1])
+  if (area <= 0) return 1
+  return Math.min(1, (w * h) / area)
+}
+
+export interface RasterCandidate {
+  raster: AnalysableRaster
+  /** Share of the region it covers, or `null` when there is no region to compare with. */
+  coverage: number | null
+}
+
+export interface RasterCandidates {
+  candidates: RasterCandidate[]
+  /** Analysable rasters left out because they do not cover the region. */
+  hidden: number
+}
+
+/** The rasters to offer for a region: only those that cover it, the most covering first (map order on a tie). */
+export function rasterCandidates(rasters: AnalysableRaster[], region: Bbox | null): RasterCandidates {
+  if (!region) return { candidates: rasters.map((raster) => ({ raster, coverage: null })), hidden: 0 }
+  const covering = rasters
+    .map((raster, order) => ({ raster, coverage: bboxCoverage(region, raster.layer.bounds), order }))
+    .filter((c) => c.coverage > 0)
+    .sort((a, b) => b.coverage - a.coverage || a.order - b.order)
+  return { candidates: covering.map(({ raster, coverage }) => ({ raster, coverage })), hidden: rasters.length - covering.length }
+}
+
+/** Keeps the chosen raster while it still covers the region; otherwise the most covering one. */
+export function chooseRaster(current: string | null, candidates: RasterCandidate[]): string | null {
+  if (current !== null && candidates.some((c) => c.raster.layer.id === current)) return current
+  return candidates[0]?.raster.layer.id ?? null
+}
+
+/** Name in the raster list; a raster that covers only part of the region says how much. */
+export function candidateLabel(candidate: RasterCandidate): string {
+  const c = candidate.coverage
+  return candidate.raster.layer.name + (c !== null && c < COVERAGE_WARNING_BELOW ? coverageSuffix(Math.max(1, Math.round(c * 100))) : '')
 }

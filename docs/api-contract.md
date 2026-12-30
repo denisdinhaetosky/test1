@@ -304,11 +304,12 @@ Nguồn: [spec CR-09 §5, §6](../specs/region-index-analysis-spec.md). Phần B
 `VectorFeatureItem`:
 
 ```json
-{ "fid": 3, "label": "Thửa 3", "geometryType": "Polygon" }
+{ "fid": 3, "label": "Thửa 3", "geometryType": "Polygon", "bbox": [105.0, 20.0, 105.5, 20.5] }
 ```
 
 - Chỉ feature `Polygon` và `MultiPolygon` (`geometryType` là một trong hai), theo thứ tự `fid` tăng dần. Feature `geometry: null`, điểm, đường không có trong danh sách. Không có polygon nào thì `items` là `[]`.
 - `label`: giá trị của thuộc tính đầu tiên theo thứ tự `name`, `Name`, `NAME`, `ten`, `title` mà giá trị là chuỗi không rỗng (chuỗi chỉ có khoảng trắng bị bỏ qua); giữ nguyên chuỗi. Không có thì `null`.
+- `bbox` (BE-14): `[west, south, east, north]` của feature, WGS84 lon/lat, gồm mọi phần của MultiPolygon, bỏ độ cao của vị trí 3D. Frontend dùng để lọc raster phủ vùng (FE-30); không dùng thay hình học khi tính.
 - `geometry` mặc định `polygon`; giá trị khác (kể cả rỗng) → 422 `INVALID_REQUEST`. Vector không tồn tại hoặc ID sai định dạng → 404 `VECTOR_NOT_FOUND`.
 - Nếu dataset cũ không đọc/ghi được lúc đánh số → 500 `INTERNAL_ERROR` (thử lại được).
 

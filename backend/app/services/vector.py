@@ -344,12 +344,22 @@ def _label(properties: Any) -> str | None:
     return None
 
 
+def _bbox(geometry: dict[str, Any]) -> list[float]:
+    """[west, south, east, north] of a Polygon or MultiPolygon (stored data is WGS84 lon/lat, already validated)."""
+    rings = geometry["coordinates"] if geometry["type"] == "Polygon" else [r for p in geometry["coordinates"] for r in p]
+    lons = [position[0] for ring in rings for position in ring]
+    lats = [position[1] for ring in rings for position in ring]
+    return [min(lons), min(lats), max(lons), max(lats)]
+
+
 def list_polygon_features(storage: VectorStorage, vector_id: str) -> list[dict[str, Any]]:
-    """`{fid, label, geometryType}` of every Polygon and MultiPolygon feature, in `fid` order."""
+    """`{fid, label, geometryType, bbox}` of every Polygon and MultiPolygon feature, in `fid` order."""
     items = []
     for feature in _load_numbered_features(storage, vector_id):
         geometry = feature.get("geometry")
         kind = geometry.get("type") if isinstance(geometry, dict) else None
         if kind in ("Polygon", "MultiPolygon"):
-            items.append({"fid": feature["id"], "label": _label(feature.get("properties")), "geometryType": kind})
+            items.append(
+                {"fid": feature["id"], "label": _label(feature.get("properties")), "geometryType": kind, "bbox": _bbox(geometry)}
+            )
     return items

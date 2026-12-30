@@ -48,6 +48,7 @@ Tài liệu này bổ sung [`map-viewer-upgrade-spec.md`](map-viewer-upgrade-spe
 | 12 | Quy trình | `sprint3` đã merge (PR #3), mở `sprint4`. **Cập nhật 30/12/2026:** INT-04 (nghiệm thu CR-06/07/08) tạm dừng ở khoảng 85% theo yêu cầu của người dùng; CR-09 không chờ INT-04. INT-04 làm tiếp sau, chi tiết phần còn lại ở `tasks/integration/PROGRESS.md` |
 | 13 | terra-draw không tương thích | Bước chạy thử ở SH-04 là điểm dừng: không đạt thì dừng và báo người dùng, không tự viết thay thế |
 | 14 | Duyệt mockup SH-05 | **Đã duyệt 30/12/2026**, theo đúng đề xuất: (a) không có Backspace bỏ đỉnh, hướng dẫn chỉ ghi Enter, bấm đúp, bấm đỉnh đầu, Esc; (b) toolbar vẽ chỉ hiện khi tab Phân tích mở, rời tab thì huỷ polygon đang vẽ dở và về chế độ chưa chọn, vùng đã vẽ vẫn hiện; (c) "đã cũ" làm mờ biểu đồ và đổi số sang màu chữ phụ, không làm mờ chữ; (d) cảnh báo "Chỉ ≈ x % diện tích vùng nằm trong raster" với x = `coverage`; (e) chọn vùng đã vẽ bằng danh sách radio, feature đang chọn cùng màu vùng vẽ `#c026d3`; (f) ngưỡng NDVI tham khảo giữ như §4.5, không cho sửa; (g) polygon vẽ dở bị huỷ khi đổi basemap, kèm toast thông tin "Vùng đang vẽ dở đã bị huỷ khi đổi basemap."; (h) gợi ý band: nguồn đầu tiên khớp mơ hồ thì `null`, không thử nguồn tiếp theo |
+| 15 | Danh sách raster theo vùng (bổ sung 30/12/2026, người dùng yêu cầu sau FE-28) | Khi đã chọn vùng, tab Phân tích chỉ liệt kê raster có khung bao giao khung bao vùng (phủ nhiều nhất trước, phủ một phần ghi "(phủ ≈ x %)", có dòng đếm raster bị ẩn). Đổi vùng: raster đang chọn còn phủ thì giữ, không thì tự chuyển sang raster phủ nhiều nhất kèm thông báo; không tự tính lại. Khung bao feature do backend trả (`bbox` trong danh sách feature, BE-14), không tải lại `data.geojson`. Chỉ so khung bao; backend vẫn báo lỗi khi vùng không có pixel hợp lệ. Task BE-14, FE-30, làm trước FE-29 |
 
 ## 4. Khái niệm và quy tắc tính
 
@@ -103,7 +104,7 @@ Danh sách chỉ số khai báo ở backend (`services/indices.py`): id, tên, v
 - `original.*` không đổi. Metadata có thêm `featureIds: "fid-v1"`.
 - Dataset đã upload trước CR-09: backend bổ sung một lần khi đọc metadata/dữ liệu (như `ensure_map_metadata` của CR-04), ghi nguyên tử, rồi lưu `featureIds` vào metadata.
 - Frontend dùng `feature.id` mà MapLibre trả về (`queryRenderedFeatures`) làm `fid`; không bật `generateId`/`promoteId`.
-- Endpoint mới `GET /api/vectors/{id}/features?geometry=polygon`: danh sách `{fid, label, geometryType}` của feature Polygon/MultiPolygon, để chọn bằng bàn phím. `label` lấy từ thuộc tính `name`/`Name`/`NAME`/`ten`/`title` đầu tiên có giá trị chuỗi, nếu không có thì `null`.
+- Endpoint mới `GET /api/vectors/{id}/features?geometry=polygon`: danh sách `{fid, label, geometryType, bbox}` của feature Polygon/MultiPolygon, để chọn bằng bàn phím. `bbox` = `[west, south, east, north]` WGS84 của feature (BE-14), dùng để lọc raster theo vùng (§3 #15). `label` lấy từ thuộc tính `name`/`Name`/`NAME`/`ten`/`title` đầu tiên có giá trị chuỗi, nếu không có thì `null`.
 
 ## 6. API (BE-11..BE-13 cập nhật `docs/api-contract.md`)
 
@@ -221,11 +222,11 @@ Tab thứ ba của panel nổi (`UiTabs`). Bố cục chốt ở mockup:
 │ Nước 0,8% · Đất trống 6% · Thưa 31% · Dày 62%│
 ```
 
-- Raster: chỉ raster layer đang có trên map, `mapDisplayable`, ≥ 2 band.
+- Raster: chỉ raster layer đang có trên map, `mapDisplayable`, ≥ 2 band. Khi đã chọn vùng, chỉ raster có khung bao giao khung bao vùng (§3 #15, FE-30): phủ nhiều nhất trước, phủ < 0,95 ghi "(phủ ≈ x %)", dòng "n raster khác trên map không phủ vùng này."; đổi vùng mà raster đang chọn không phủ thì tự chuyển kèm thông báo "Đã chuyển sang raster X vì raster trước không phủ vùng này.".
 - Band: `UiSelect` có tên band (`description`) khi có; nhãn "gợi ý (nguồn)" khi điền từ `indexBandSuggestion`. Red = NIR → nút Tính disabled kèm lý do.
 - Scale/offset: mặc định thu gọn, hiện giá trị từ file; "Ghi đè" mở hai ô số cho từng band.
 - Trạng thái:
-  - **Trống:** không có raster phù hợp ("Thêm raster có từ 2 band lên map để tính NDVI"); chưa có vùng ("Vẽ vùng hoặc chọn feature").
+  - **Trống:** không có raster phù hợp ("Thêm raster có từ 2 band lên map để tính NDVI"); chưa có vùng ("Vẽ vùng hoặc chọn feature"); không raster nào phủ vùng ("Không có raster nào phủ vùng này", nút Tính bị chặn).
   - **Đang tính:** nút Tính chuyển trạng thái bận, có thể huỷ (AbortController); vùng kết quả `aria-busy`.
   - **Lỗi:** toast lỗi với câu theo mã lỗi (`analysisMessages.ts`), giữ kết quả cũ nếu có và đánh dấu "đã cũ".
   - **Thành công:** thẻ kết quả; `estimated` → nhãn "ước lượng"; `outOfRange > 0` → cảnh báo kiểm tra scale/offset; `coverage < 0,95` → "Vùng nằm ngoài raster một phần (≈ x %)" (backend tính `coverage` gần đúng theo pixel nên vùng nằm trọn trong raster vẫn có thể ra 0,97–1; ngưỡng 0,95 tránh cảnh báo sai, đổi trong FE-28).
@@ -303,5 +304,7 @@ Thay đổi có chủ đích ở dữ liệu đã lưu: `id` của feature trong
 | 9 | FE-28 | Tab Phân tích: chọn raster/band/scale, tính, kết quả, trạng thái | 210m | BE-13, FE-26, FE-27 |
 | 10 | FE-29 | Lưu vùng thành Dataset | 60m | FE-26 |
 | 11 | INT-05 | Regression, README, nghiệm thu CR-09 | 150m | tất cả |
+| 12 | BE-14 | `bbox` của feature trong danh sách feature (bổ sung) | 45m | BE-11 |
+| 13 | FE-30 | Danh sách raster theo vùng, tự chọn raster phủ vùng (bổ sung) | 90m | FE-28, BE-14 |
 
-Tổng ~1440 phút ≈ 24 giờ (chưa tính thời gian chờ duyệt mockup). BE-11, BE-12, BE-13 làm trong lúc chờ duyệt mockup (như CR-07).
+Tổng ~1575 phút ≈ 26 giờ (gồm BE-14, FE-30 bổ sung 30/12; chưa tính thời gian chờ duyệt mockup). BE-14, FE-30 làm trước FE-29. BE-11, BE-12, BE-13 làm trong lúc chờ duyệt mockup (như CR-07).

@@ -7,13 +7,16 @@ import { useAnalysis } from '../composables/useAnalysis'
 import { layersKey } from '../composables/layersKey'
 import { pickKey } from '../composables/pickKey'
 import { useRamps } from '../composables/useRamps'
-import { bandOptions, fileScaling, fileScalingText, parseDecimal } from '../lib/analysis'
+import { bandOptions, candidateLabel, fileScaling, fileScalingText, parseDecimal } from '../lib/analysis'
 import {
   BAND_PLACEHOLDER,
   CANCEL_LABEL,
   COMPUTE_LABEL,
   COMPUTING_LABEL,
   COMPUTING_STATUS,
+  hiddenRastersNote,
+  NO_COVERING_RASTER_TEXT,
+  NO_COVERING_RASTER_TITLE,
   INDEX_FORMULA,
   INDEX_LABEL,
   NO_RASTER_TEXT,
@@ -48,7 +51,7 @@ const ramps = useRamps()
 const ramp = computed(() => ramps.value.find((r) => r.id === 'rdylgn')?.stops ?? null)
 
 const NONE = 0
-const rasterOptions = computed(() => analysis.rasters.value.map((r) => ({ value: r.layer.id, label: r.layer.name })))
+const rasterOptions = computed(() => analysis.candidates.value.map((c) => ({ value: c.raster.layer.id, label: candidateLabel(c) })))
 const options = computed(() => (analysis.raster.value ? [{ value: NONE, label: BAND_PLACEHOLDER }, ...bandOptions(analysis.raster.value.meta)] : []))
 const scaleOpen = ref(false)
 const overriding = computed(() => analysis.override.value.enabled)
@@ -114,6 +117,10 @@ const status = computed(() => (analysis.computing.value ? COMPUTING_STATUS : ana
   <div class="flex flex-col gap-4 px-3 pt-2 pb-3">
     <section aria-label="Đầu vào" class="flex flex-col gap-2.5">
       <h2 class="m-0 text-xs font-semibold tracking-wide text-muted uppercase">Đầu vào</h2>
+      <p role="status" :class="analysis.rasterNotice.value ? 'm-0 flex items-start gap-2 rounded-control border border-accent px-2.5 py-1.5 text-[13px]' : 'sr-only'">
+        <Info v-if="analysis.rasterNotice.value" :size="14" aria-hidden="true" class="mt-0.5 shrink-0 text-accent" />
+        <span>{{ analysis.rasterNotice.value }}</span>
+      </p>
       <div v-if="analysis.rasters.value.length === 0" class="flex items-start gap-2 rounded-control border border-border bg-surface-raised p-2.5 text-[13px]">
         <Info :size="16" aria-hidden="true" class="mt-px shrink-0 text-accent" />
         <div class="flex flex-col items-start gap-2">
@@ -124,10 +131,18 @@ const status = computed(() => (analysis.computing.value ? COMPUTING_STATUS : ana
           <UiButton size="sm" @click="$emit('open-dataset-tab')">{{ OPEN_DATASET_TAB }}</UiButton>
         </div>
       </div>
+      <div v-else-if="analysis.candidates.value.length === 0" class="flex items-start gap-2 rounded-control border border-border bg-surface-raised p-2.5 text-[13px]">
+        <Info :size="16" aria-hidden="true" class="mt-px shrink-0 text-accent" />
+        <div>
+          <b class="block">{{ NO_COVERING_RASTER_TITLE }}</b>
+          {{ NO_COVERING_RASTER_TEXT }}
+        </div>
+      </div>
       <template v-else>
         <div class="grid grid-cols-[56px_1fr] items-center gap-x-2 gap-y-2">
           <span class="text-[13px] text-muted">Raster</span>
           <UiSelect :model-value="analysis.rasterLayerId.value ?? ''" :options="rasterOptions" label="Raster" @update:model-value="analysis.setRaster(String($event))" />
+          <p v-if="analysis.hiddenRasters.value > 0" class="col-start-2 m-0 -mt-1 text-xs text-muted">{{ hiddenRastersNote(analysis.hiddenRasters.value) }}</p>
           <span class="text-[13px] text-muted">Chỉ số</span>
           <span class="flex items-baseline gap-2">{{ INDEX_LABEL }} <span class="text-xs text-muted">{{ INDEX_FORMULA }}</span></span>
         </div>

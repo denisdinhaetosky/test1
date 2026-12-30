@@ -42,7 +42,9 @@ function remove(id: string): void {
     </div>
     <template v-else>
       <p class="m-0 text-xs text-muted">{{ regionCountNote(rows.length) }}</p>
-      <ul ref="list" role="radiogroup" aria-label="Vùng đã vẽ" class="m-0 flex list-none flex-col gap-1 p-0">
+      <!-- The group is on a wrapper: a role on the <ul> would take the list semantics away from its <li>. -->
+      <div ref="list" role="radiogroup" aria-label="Vùng đã vẽ">
+      <ul class="m-0 flex list-none flex-col gap-1 p-0">
         <li v-for="r in rows" :key="r.id" class="flex items-center gap-1">
           <label
             :class="[
@@ -61,6 +63,7 @@ function remove(id: string): void {
           <UiIconButton :label="`Xoá ${r.name}`" :icon="Trash2" tooltip-align="end" @click="remove(r.id)" />
         </li>
       </ul>
+      </div>
     </template>
   </div>
 </template>

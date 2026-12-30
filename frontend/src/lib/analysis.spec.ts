@@ -3,6 +3,11 @@ import type { AnalysisResponse, RasterMetadata } from './api'
 import {
   analysableRasters,
   analysisKey,
+  bboxCoverage,
+  candidateLabel,
+  chooseRaster,
+  polygonBbox,
+  rasterCandidates,
   bandHint,
   bandOptions,
   blockedReason,
@@ -304,5 +309,55 @@ describe('coverageWarningPercent', () => {
     expect(coverageWarningPercent(0.62)).toBe(62)
     expect(coverageWarningPercent(0.9449)).toBe(94)
     expect(coverageWarningPercent(0)).toBe(0)
+  })
+})
+
+describe('rasters that cover the region (FE-30)', () => {
+  const raster = (id: string, bounds: [number, number, number, number]) => ({ layer: { id, name: `${id}.tif`, bounds } as LogicalLayer, meta: meta() })
+  const west = raster('west', [100, 10, 101, 11])
+  const east = raster('east', [110, 10, 111, 11])
+  const half = raster('half', [100.5, 10, 101.5, 11])
+
+  it('takes the bounding box of a drawn polygon', () => {
+    expect(polygonBbox({ type: 'Polygon', coordinates: [[[1, 2], [3, 2], [3, 5], [1, 2]]] })).toEqual([1, 2, 3, 5])
+    expect(polygonBbox({ type: 'Polygon', coordinates: [] })).toBeNull()
+  })
+
+  it('measures how much of the region box the raster box covers', () => {
+    expect(bboxCoverage([100.2, 10.2, 100.4, 10.4], [100, 10, 101, 11])).toBe(1)
+    expect(bboxCoverage([100.8, 10, 101.2, 11], [100, 10, 101, 11])).toBeCloseTo(0.5)
+    expect(bboxCoverage([102, 10, 103, 11], [100, 10, 101, 11])).toBe(0)
+    expect(bboxCoverage([100.5, 10.5, 100.5, 10.5], [100, 10, 101, 11])).toBe(1)
+    expect(bboxCoverage([101, 10, 102, 11], [100, 10, 101, 11])).toBe(0)
+  })
+
+  it('offers every raster when there is no region', () => {
+    expect(rasterCandidates([west, east], null)).toEqual({ candidates: [{ raster: west, coverage: null }, { raster: east, coverage: null }], hidden: 0 })
+  })
+
+  it('offers only the rasters that cover the region, the most covering first, and counts the others', () => {
+    const result = rasterCandidates([half, west, east], [100.2, 10.2, 100.8, 10.8])
+    expect(result.candidates.map((c) => [c.raster.layer.id, Math.round(c.coverage! * 100)])).toEqual([['west', 100], ['half', 50]])
+    expect(result.hidden).toBe(1)
+  })
+
+  it('keeps the map order between rasters that cover the region equally', () => {
+    const other = raster('other', [100, 10, 101, 11])
+    expect(rasterCandidates([west, other], [100.2, 10.2, 100.4, 10.4]).candidates.map((c) => c.raster.layer.id)).toEqual(['west', 'other'])
+  })
+
+  it('keeps the chosen raster while it covers the region, otherwise takes the most covering one', () => {
+    const list = rasterCandidates([half, west], [100.2, 10.2, 100.8, 10.8]).candidates
+    expect(chooseRaster('half', list)).toBe('half')
+    expect(chooseRaster('east', list)).toBe('west')
+    expect(chooseRaster(null, list)).toBe('west')
+    expect(chooseRaster('west', [])).toBeNull()
+  })
+
+  it('says how much of the region a raster covers only when it is partial', () => {
+    expect(candidateLabel({ raster: west, coverage: null })).toBe('west.tif')
+    expect(candidateLabel({ raster: west, coverage: 0.97 })).toBe('west.tif')
+    expect(candidateLabel({ raster: half, coverage: 0.5 })).toBe('half.tif (phủ ≈ 50 %)')
+    expect(candidateLabel({ raster: half, coverage: 0.001 })).toBe('half.tif (phủ ≈ 1 %)')
   })
 })

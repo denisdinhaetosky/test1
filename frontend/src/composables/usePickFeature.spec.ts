@@ -218,7 +218,7 @@ describe('usePickFeature', () => {
   })
 
   describe('feature list (TC-FE27-03)', () => {
-    const items: VectorFeatureItem[] = [{ fid: 0, label: 'A', geometryType: 'Polygon' }]
+    const items: VectorFeatureItem[] = [{ fid: 0, label: 'A', geometryType: 'Polygon', bbox: [0, 0, 1, 1] }]
 
     it('loads the polygons of the layer through its dataset id', async () => {
       const fetchFeatures = vi.fn().mockResolvedValue(items)
@@ -250,7 +250,7 @@ describe('usePickFeature', () => {
       const first = t.pick.loadFeatures('layer-vector-1')
       await t.pick.loadFeatures('layer-vector-2')
       expect(signals[0].aborted).toBe(true)
-      resolveFirst([{ fid: 9, label: 'late', geometryType: 'Polygon' }])
+      resolveFirst([{ fid: 9, label: 'late', geometryType: 'Polygon', bbox: [0, 0, 1, 1] }])
       await first
       expect(t.pick.featureList.value).toEqual({ layerId: 'layer-vector-2', status: 'ready', items })
     })

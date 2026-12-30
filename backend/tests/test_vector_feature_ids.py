@@ -18,6 +18,7 @@ from tests.test_vector import HOLE, SQUARE, collection, feature, post
 
 POINT = {"type": "Point", "coordinates": [105.0, 21.0]}
 POLYGON = {"type": "Polygon", "coordinates": [SQUARE, HOLE]}
+SQUARE_BBOX = [105.0, 20.0, 105.5, 20.5]
 MULTI = {"type": "MultiPolygon", "coordinates": [[SQUARE], [[[106.0, 23.0], [106.5, 23.0], [106.5, 23.5], [106.0, 23.0]]]]}
 
 
@@ -230,14 +231,23 @@ def test_features_lists_only_polygons_with_labels(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {
         "items": [
-            {"fid": 1, "label": "Field A", "geometryType": "Polygon"},
-            {"fid": 2, "label": "Field B", "geometryType": "MultiPolygon"},
-            {"fid": 3, "label": "Thửa 3", "geometryType": "Polygon"},
-            {"fid": 4, "label": "Title only", "geometryType": "Polygon"},
-            {"fid": 5, "label": None, "geometryType": "Polygon"},
+            {"fid": 1, "label": "Field A", "geometryType": "Polygon", "bbox": SQUARE_BBOX},
+            {"fid": 2, "label": "Field B", "geometryType": "MultiPolygon", "bbox": [105.0, 20.0, 106.5, 23.5]},
+            {"fid": 3, "label": "Thửa 3", "geometryType": "Polygon", "bbox": SQUARE_BBOX},
+            {"fid": 4, "label": "Title only", "geometryType": "Polygon", "bbox": SQUARE_BBOX},
+            {"fid": 5, "label": None, "geometryType": "Polygon", "bbox": SQUARE_BBOX},
         ]
     }
     assert client.get(f"/api/vectors/{body['id']}/features").json() == response.json()
+
+
+# TC-BE14-01: the bbox covers every part of a MultiPolygon, ignores the height of 3D positions and is in lon/lat.
+def test_features_bbox_of_multipolygon_and_3d_positions(client: TestClient) -> None:
+    three_d = {"type": "Polygon", "coordinates": [[[100.0, -5.0, 12.0], [101.0, -5.0, 9.0], [101.0, -4.0, 30.0], [100.0, -5.0, 12.0]]]}
+    far = {"type": "MultiPolygon", "coordinates": [[[[-10.0, 50.0], [-9.0, 50.0], [-9.0, 51.0], [-10.0, 50.0]]], [[[20.0, -30.0], [21.0, -30.0], [21.0, -29.0], [20.0, -30.0]]]]}
+    body = post(client, collection(feature(three_d), feature(far))).json()
+    items = client.get(f"/api/vectors/{body['id']}/features").json()["items"]
+    assert [item["bbox"] for item in items] == [[100.0, -5.0, 101.0, -4.0], [-10.0, -30.0, 21.0, 51.0]]
 
 
 def test_features_of_a_dataset_without_polygons_is_empty(client: TestClient) -> None:

@@ -24,7 +24,8 @@ function meta(id: string, over: Partial<RasterMetadata> = {}): RasterMetadata {
   } as unknown as RasterMetadata
 }
 
-const rasterLayer = (id: string) => ({ id: `layer-raster-${id}`, datasetId: id, kind: 'raster', name: `${id}.tif`, visible: true }) as LogicalLayer
+const WORLD: [number, number, number, number] = [-10, -10, 10, 10]
+const rasterLayer = (id: string, bounds = WORLD) => ({ id: `layer-raster-${id}`, datasetId: id, kind: 'raster', name: `${id}.tif`, visible: true, bounds }) as LogicalLayer
 const vectorLayer = (id: string) => ({ id: `layer-vector-${id}`, datasetId: id, kind: 'vector', name: `${id}.geojson`, visible: true }) as LogicalLayer
 
 const region = (id: string, name: string, x = 0): DrawRegion => ({
@@ -42,15 +43,19 @@ const response = (over: Partial<AnalysisResponse> = {}): AnalysisResponse =>
     ...over,
   }) as AnalysisResponse
 
-function setup(analyse = vi.fn().mockResolvedValue(response())) {
-  const metas: Record<string, RasterMetadata> = { 'layer-raster-a': meta('a'), 'layer-raster-b': meta('b', { indexBandSuggestion: { red: null, nir: null, source: { red: null, nir: null } } }) }
-  const layers = ref<LogicalLayer[]>([rasterLayer('a'), rasterLayer('b'), vectorLayer('v1')])
+function setup(analyse = vi.fn().mockResolvedValue(response()), extra: LogicalLayer[] = []) {
+  const metas: Record<string, RasterMetadata> = {
+    'layer-raster-a': meta('a'),
+    'layer-raster-b': meta('b', { indexBandSuggestion: { red: null, nir: null, source: { red: null, nir: null } } }),
+    'layer-raster-c': meta('c', { indexBandSuggestion: { red: 1, nir: 2, source: { red: 'description', nir: 'description' } } }),
+  }
+  const layers = ref<LogicalLayer[]>([rasterLayer('a'), rasterLayer('b'), vectorLayer('v1'), ...extra])
   const layersApi = { layers, metaOf: (id: string) => metas[id] } as unknown as LayersApi
   const regions = ref<DrawRegion[]>([region('r1', 'Vùng 1'), region('r2', 'Vùng 2', 5)])
   const selectedId = ref<string | null>('r2')
   const draw = { regions, selectedId, selected: computed(() => regions.value.find((r) => r.id === selectedId.value) ?? null) } as unknown as DrawApi
   const selection = ref<{ layerId: string; fid: number } | null>(null)
-  const selectedItem = ref<{ label: string | null } | null>(null)
+  const selectedItem = ref<{ label: string | null; bbox?: [number, number, number, number] } | null>(null)
   const pick = { selection, selectedItem } as unknown as PickApi
   const toasts = { show: vi.fn() }
   const scope = effectScope()
@@ -256,5 +261,79 @@ describe('useAnalysis', () => {
     t.regions.value = [{ ...region('r2', 'Vùng 2'), geometry: { type: 'Polygon', coordinates: [[[-179, 0], [179, 0], [179, 1], [-179, 0]]] } }]
     expect(t.a.reason.value).toBe('badRegion')
     expect(t.a.reasonText.value).toContain('kinh tuyến 180')
+  })
+
+  describe('rasters that cover the region (FE-30)', () => {
+    const far = rasterLayer('c', [20, 0, 22, 2])
+
+    it('lists only the rasters that cover the selected drawn region and counts the others', () => {
+      const t = setup(undefined, [far])
+      expect(t.a.candidates.value.map((c) => c.raster.layer.id)).toEqual(['layer-raster-a', 'layer-raster-b'])
+      expect(t.a.hiddenRasters.value).toBe(1)
+      t.selectedId.value = null
+      expect(t.a.candidates.value).toHaveLength(3)
+      expect(t.a.hiddenRasters.value).toBe(0)
+    })
+
+    it('switches to the raster that covers a region drawn elsewhere, says so, and fills its bands', async () => {
+      const t = setup(undefined, [far])
+      await t.a.compute()
+      t.regions.value = [...t.regions.value, region('r3', 'Vùng 3', 20.5)]
+      t.selectedId.value = 'r3'
+      expect(t.a.rasterLayerId.value).toBe('layer-raster-c')
+      expect(t.a.rasterNotice.value).toBe('Đã chuyển sang raster c.tif vì raster trước không phủ vùng này.')
+      await nextTick()
+      expect(t.a.bands.value).toEqual({ red: 1, nir: 2 })
+      expect(t.a.stale.value).toBe(true)
+      expect(t.analyse).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the chosen raster when it still covers the new region, and forgets an old notice', () => {
+      const t = setup(undefined, [far])
+      t.a.setRaster('layer-raster-b')
+      t.regions.value = [...t.regions.value, region('r3', 'Vùng 3', 20.5)]
+      t.selectedId.value = 'r3'
+      expect(t.a.rasterNotice.value).not.toBe('')
+      t.selectedId.value = 'r3'
+      t.regions.value = [...t.regions.value, region('r4', 'Vùng 4', 21)]
+      t.selectedId.value = 'r4'
+      expect(t.a.rasterLayerId.value).toBe('layer-raster-c')
+      expect(t.a.rasterNotice.value).toBe('')
+    })
+
+    it('keeps the notice when the layers change for another reason (statistics loaded, opacity)', () => {
+      const t = setup(undefined, [far])
+      t.regions.value = [...t.regions.value, region('r3', 'Vùng 3', 20.5)]
+      t.selectedId.value = 'r3'
+      expect(t.a.rasterNotice.value).not.toBe('')
+      t.layers.value = t.layers.value.map((l) => ({ ...l }))
+      expect(t.a.rasterNotice.value).not.toBe('')
+    })
+
+    it('blocks with its own reason when no raster on the map covers the region', () => {
+      const t = setup()
+      t.regions.value = [region('r9', 'Vùng 9', 50)]
+      t.selectedId.value = 'r9'
+      expect(t.a.candidates.value).toEqual([])
+      expect(t.a.rasterLayerId.value).toBeNull()
+      expect(t.a.reason.value).toBe('noCoveringRaster')
+      expect(t.a.hiddenRasters.value).toBe(2)
+    })
+
+    it('does not accept a raster that does not cover the region', () => {
+      const t = setup(undefined, [far])
+      t.a.setRaster('layer-raster-c')
+      expect(t.a.rasterLayerId.value).toBe('layer-raster-a')
+    })
+
+    it('uses the bbox of the picked feature, and every raster while that bbox is not known yet', () => {
+      const t = setup(undefined, [far])
+      t.a.setSource('feature')
+      t.selection.value = { layerId: 'layer-vector-v1', fid: 3 }
+      expect(t.a.candidates.value).toHaveLength(3)
+      t.selectedItem.value = { label: 'Ruộng', bbox: [20.2, 0.2, 20.4, 0.4] }
+      expect(t.a.candidates.value.map((c) => c.raster.layer.id)).toEqual(['layer-raster-c'])
+      expect(t.a.rasterLayerId.value).toBe('layer-raster-c')
+    })
   })
 })

@@ -215,6 +215,8 @@ export interface VectorFeatureItem {
   fid: number
   label: string | null
   geometryType: 'Polygon' | 'MultiPolygon'
+  /** [west, south, east, north], WGS84 (BE-14): to list the rasters that cover the feature. */
+  bbox: [number, number, number, number]
 }
 
 export async function getVectorFeatures(id: string, signal?: AbortSignal): Promise<VectorFeatureItem[]> {

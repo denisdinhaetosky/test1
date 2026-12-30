@@ -7,6 +7,10 @@ import {
   blockedReason,
   blockedText,
   buildRequest,
+  chooseRaster,
+  polygonBbox,
+  rasterCandidates,
+  type Bbox,
   isStale,
   noOverride,
   overrideFromFile,
@@ -17,7 +21,7 @@ import {
   type BandChoice,
   type ScaleFields,
 } from '../lib/analysis'
-import { analysisErrorText } from '../lib/analysisMessages'
+import { analysisErrorText, rasterSwitchedNotice } from '../lib/analysisMessages'
 import { toWgs84Polygon } from '../lib/drawRegions'
 import type { ToastsApi } from './useToasts'
 import type { DrawApi } from './useDraw'
@@ -57,16 +61,48 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
   const announcement = ref('')
   let controller: AbortController | null = null
 
-  const raster = computed(() => rasters.value.find((r) => r.layer.id === rasterLayerId.value) ?? null)
+  const region = computed<AnalysisRegionChoice | null>(() => {
+    if (source.value === 'drawn') {
+      const drawn = draw.selected.value
+      const geometry = drawn ? toWgs84Polygon(drawn.geometry) : null
+      return drawn && geometry ? { kind: 'drawn', id: drawn.id, geometry } : null
+    }
+    const selection = pick.selection.value
+    const layer = selection ? layersApi.layers.value.find((l) => l.id === selection.layerId) : undefined
+    return selection && layer ? { kind: 'feature', vectorId: layer.datasetId, fid: selection.fid } : null
+  })
 
-  // Keep the chosen raster one that is still on the map; the first one is the default.
+  /** Bounding box of the region to analyse; a picked feature's comes from the feature list (BE-14). */
+  const regionBbox = computed<Bbox | null>(() => {
+    const r = region.value
+    if (!r) return null
+    if (r.kind === 'drawn') return polygonBbox(r.geometry)
+    return pick.selectedItem.value?.bbox ?? null
+  })
+  const ranked = computed(() => rasterCandidates(rasters.value, regionBbox.value))
+  const candidates = computed(() => ranked.value.candidates)
+  const hiddenRasters = computed(() => ranked.value.hidden)
+  const raster = computed(() => candidates.value.find((c) => c.raster.layer.id === rasterLayerId.value)?.raster ?? null)
+  /** Said once when the raster was changed for the user because the old one does not cover the new region. */
+  const rasterNotice = ref('')
+  let noticeRegion: string | null = null
+
+  // Keep the chosen raster while it covers the region (and is still on the map); otherwise take the most covering one.
   watch(
-    rasters,
+    candidates,
     (list) => {
-      if (list.some((r) => r.layer.id === rasterLayerId.value)) return
-      rasterLayerId.value = list[0]?.layer.id ?? null
+      const previous = rasterLayerId.value
+      const next = chooseRaster(previous, list)
+      // The notice tells about the last change of region; layer updates (statistics, opacity) must not hide it.
+      const regionKey = JSON.stringify(regionBbox.value)
+      if (regionKey !== noticeRegion) rasterNotice.value = ''
+      noticeRegion = regionKey
+      if (next === previous) return
+      const stillOnMap = previous !== null && rasters.value.some((r) => r.layer.id === previous)
+      rasterNotice.value = stillOnMap && next !== null ? rasterSwitchedNotice(list.find((c) => c.raster.layer.id === next)!.raster.layer.name) : ''
+      rasterLayerId.value = next
     },
-    { immediate: true },
+    { immediate: true, flush: 'sync' },
   )
 
   // A new raster: the bands the file suggests (never a guess), the file's scale and offset.
@@ -79,17 +115,6 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
     },
     { immediate: true },
   )
-
-  const region = computed<AnalysisRegionChoice | null>(() => {
-    if (source.value === 'drawn') {
-      const drawn = draw.selected.value
-      const geometry = drawn ? toWgs84Polygon(drawn.geometry) : null
-      return drawn && geometry ? { kind: 'drawn', id: drawn.id, geometry } : null
-    }
-    const selection = pick.selection.value
-    const layer = selection ? layersApi.layers.value.find((l) => l.id === selection.layerId) : undefined
-    return selection && layer ? { kind: 'feature', vectorId: layer.datasetId, fid: selection.fid } : null
-  })
 
   const regionLabel = computed(() => {
     if (source.value === 'drawn') return draw.selected.value?.name ?? ''
@@ -107,6 +132,7 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
   const reason = computed(() => {
     // A selected drawn region that cannot be sent is a different problem from having no region.
     if (source.value === 'drawn' && draw.selected.value && !region.value && raster.value && bands.value.red !== null && bands.value.nir !== null) return 'badRegion' as const
+    if (!raster.value && rasters.value.length > 0 && candidates.value.length === 0) return 'noCoveringRaster' as const
     return blockedReason(inputs.value)
   })
   const reasonText = computed(() => blockedText(reason.value))
@@ -115,7 +141,9 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
   const hint = computed(() => (raster.value ? bandHint(raster.value.meta, bands.value) : null))
 
   function setRaster(layerId: string): void {
-    if (rasters.value.some((r) => r.layer.id === layerId)) rasterLayerId.value = layerId
+    if (!candidates.value.some((c) => c.raster.layer.id === layerId)) return
+    rasterLayerId.value = layerId
+    rasterNotice.value = ''
   }
   function setBand(role: Role, band: number | null): void {
     bands.value = { ...bands.value, [role]: band }
@@ -175,6 +203,10 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
 
   return {
     rasters,
+    candidates,
+    hiddenRasters,
+    rasterNotice,
+    regionBbox,
     rasterLayerId,
     raster,
     bands,

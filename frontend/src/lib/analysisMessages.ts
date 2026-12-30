@@ -43,8 +43,15 @@ export const ESTIMATED_BADGE = 'Ước lượng'
 export const STALE_BADGE = 'Đã cũ'
 export const STALE_NOTE = 'Đã cũ — bấm Tính lại'
 
+export const NO_COVERING_RASTER_TITLE = 'Không có raster nào phủ vùng này'
+export const NO_COVERING_RASTER_TEXT = 'Chọn vùng khác, hoặc thêm lên map một raster có từ 2 band nằm ở vùng này.'
+export const hiddenRastersNote = (count: number): string => `${count} raster khác trên map không phủ vùng này.`
+export const rasterSwitchedNotice = (name: string): string => `Đã chuyển sang raster ${name} vì raster trước không phủ vùng này.`
+export const coverageSuffix = (percent: number): string => ` (phủ ≈ ${percent} %)`
+
 export const BLOCKED_REASON = {
   noRaster: 'Cần một raster có từ 2 band.',
+  noCoveringRaster: 'Không có raster nào trên map phủ vùng này.',
   noBands: 'Chọn band Red và NIR.',
   sameBand: 'Red và NIR phải là hai band khác nhau.',
   badScale: 'Scale phải là số khác 0 và offset là số hữu hạn.',
