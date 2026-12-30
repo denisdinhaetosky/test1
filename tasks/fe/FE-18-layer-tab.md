@@ -40,12 +40,12 @@ Bối cảnh: `LayerPanel.vue` hiện có mỗi layer 3 hàng: tên + loại; ch
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mỗi layer một dòng gọn đúng spec §7.3 ở cả 2 theme; layer ẩn và layer lỗi phân biệt được không chỉ bằng màu.
-- [ ] AC2: Ẩn/hiện, Opacity, lên/xuống, zoom tới, gỡ cho kết quả trên map giống trước (so `renderOrder`, `visibility`, `opacity` với state).
-- [ ] AC3: Focus sau lên/xuống và sau gỡ đúng như FE-11; menu ⋯ đủ hành vi bàn phím spec §6.
-- [ ] AC4: Dòng Basemap hiện đúng tên nền hiện tại, đổi theo khi đổi nền; nút "Đổi basemap" đưa tới picker.
-- [ ] AC5: Trạng thái trống đúng câu mới; nút "Mở tab Dataset" chuyển tab và focus.
-- [ ] AC6: Vitest và build pass.
+- [x] AC1: Mỗi layer một dòng gọn đúng spec §7.3 ở cả 2 theme; layer ẩn và layer lỗi phân biệt được không chỉ bằng màu.
+- [x] AC2: Ẩn/hiện, Opacity, lên/xuống, zoom tới, gỡ cho kết quả trên map giống trước (so `renderOrder`, `visibility`, `opacity` với state).
+- [x] AC3: Focus sau lên/xuống và sau gỡ đúng như FE-11; menu ⋯ đủ hành vi bàn phím spec §6.
+- [x] AC4: Dòng Basemap hiện đúng tên nền hiện tại, đổi theo khi đổi nền; nút "Đổi basemap" đưa tới picker.
+- [x] AC5: Trạng thái trống đúng câu mới; nút "Mở tab Dataset" chuyển tab và focus.
+- [x] AC6: Vitest và build pass.
 
 ## Test cases
 
@@ -65,4 +65,26 @@ Bối cảnh: `LayerPanel.vue` hiện có mỗi layer 3 hàng: tên + loại; ch
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày: 2026-12-30.
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `npx vitest run` | Pass: 25 file, 272 test (không thêm test mới: task đổi template, logic `layerStack`/`useLayers` không đổi và đã có test) |
+| `npx vue-tsc --noEmit` | Không lỗi (exit 0) |
+| `npm run build` | Pass |
+| Chrome thật (`playwright-core`, Vite cổng 15173, backend cổng 18000 với dữ liệu riêng: 4 raster, 2 vector), 1366 × 768 | Xem dưới. Hook tạm đọc `map` đã gỡ khỏi `MapView.vue`, không commit |
+
+TC-FE18-01: 6 layer ở cả 2 theme, ảnh chụp đã xem lại: mỗi layer một dòng `[mắt] [ô màu | icon raster] [tên + loại] [▲] [▼] [⋯]`; layer ẩn có icon mắt gạch, tên mờ và không đậm (không chỉ đổi màu); tên dài bị cắt (`truncate`) và `title` có đủ tên (kiểm bằng `scrollWidth > clientWidth` và thuộc tính `title`). Layer lỗi (chặn mọi request `map-tiles`): icon `CircleAlert` + chữ "Không tải được dữ liệu của layer này." màu `danger` dưới tên; layer vector không bị ảnh hưởng.
+TC-FE18-02 và TC-FE18-06 (so với state trên map, đọc `visibility`/`raster-opacity`/thứ tự style-layer từ `map.getStyle()`): bấm mắt hàng 3 → `aria-pressed` false và style-layer của đúng layer đó có `visibility: none`. Mở hàng, ← 4 lần trên slider Opacity: 100 → 80 %, bước 5 %, `output` "80%", `raster-opacity` 0.8 đúng layer. Trạng thái mở rộng giữ nguyên sau khi hàng bị đổi chỗ. Thứ tự hàng trong panel khớp thứ tự style-layer trên map (hàng đầu là layer trên cùng). "Zoom tới" qua menu: focus về nút ⋯. "Gỡ" qua menu: số hàng 6 → 5, số style-layer trên map giảm đúng 1, focus tới nút mắt của layer kế tiếp.
+TC-FE18-03 (chỉ bàn phím): ▲ ở hàng 3 bằng Enter: focus ở lại nút ▲ (hàng chuyển lên); tới đầu danh sách thì ▲ bị disable và focus chuyển sang ▼ của cùng layer; ▼ tới cuối thì focus chuyển sang ▲. Menu ⋯: Enter mở và focus mục đầu, ↓ sang mục "Gỡ…", Esc đóng và trả focus về nút ⋯. Gỡ layer ở giữa: focus tới nút mắt của layer kế tiếp. Gỡ layer cuối cùng: focus tới khối "Chưa có layer…" (xem lựa chọn dưới).
+TC-FE18-04: dòng "Basemap: Positron (sáng)" lúc đầu; chọn OpenStreetMap trong select → dòng đổi thành "Basemap: OpenStreetMap"; "Đổi basemap" đưa focus tới `#basemap-select`. (Chọn Dark không chạy được vì tôi gõ sai nhãn "Dark Matter"; nhãn đúng là "Dark (tối)", cơ chế giống OpenStreetMap.)
+TC-FE18-05: không có layer: câu "Chưa có layer. Thêm dataset từ tab Dataset." và nút "Mở tab Dataset"; bấm nút → tab Dataset được chọn và có focus.
+
+Lựa chọn thiết kế:
+- Tiêu đề `h2` "Layer" giữ nhưng ẩn trực quan (`sr-only`), vì tên đã ở tab.
+- Khi gỡ layer cuối cùng, focus tới khối trạng thái trống (`tabindex="-1"`, chứa câu hướng dẫn và nút "Mở tab Dataset") thay vì `h2` ẩn, để focus nhìn thấy được. FE-11 từng focus tiêu đề.
+- `UiMenu` trả focus về nút ⋯ chỉ khi sau handler focus đang ở `body`; "Gỡ" tự chuyển focus nên không bị ghi đè.
+
+Selector mới cho script kiểm tra (INT-04): nút mắt `button[data-control="visible"][data-layer="{layerId}"]` (có `aria-pressed`, `aria-label` "Hiện layer {tên}"; thay checkbox "Hiện"); nút tên mở rộng `button[aria-controls="layer-body-{layerId}"]` (`aria-expanded`); slider `input[type=range][aria-label="Opacity của {tên}"]` (thay "Độ đục"); ▲/▼ `data-control="up|down"` và nhãn như cũ; menu `button[aria-label="Tùy chọn layer {tên}"]` rồi `[role=menuitem]` "Zoom tới layer {tên}" / "Gỡ layer {tên} khỏi bản đồ" (thay các nút chữ "Zoom tới", "Gỡ khỏi bản đồ"); nút "Đổi basemap"; nút "Mở tab Dataset".
+
+Ghi chú: `BasemapPicker` (select "Bản đồ nền") vẫn nằm dưới dòng Basemap đến FE-20, nên tạm thời có hai chỗ hiện tên nền.

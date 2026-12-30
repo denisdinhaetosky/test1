@@ -37,6 +37,8 @@ const tabs = computed(() => [
   { id: 'layer', label: 'Layer', badge: layersApi.layers.value.length },
   { id: 'dataset', label: 'Dataset' },
 ])
+const tabsRef = ref<InstanceType<typeof UiTabs> | null>(null)
+const basemapName = computed(() => catalog.find((b) => b.id === basemapId.value)?.name ?? '')
 const themeLabel = computed(() => (theme.value === 'dark' ? 'Chuyển sang theme sáng' : 'Chuyển sang theme tối'))
 
 /** Collapsing moves focus to the button that opens the panel again, and the other way round. */
@@ -89,10 +91,10 @@ function onUploadCanceled(): void {
         <UiIconButton :label="themeLabel" :icon="theme === 'dark' ? Sun : Moon" @click="toggleTheme" />
         <UiIconButton id="mv-collapse-panel" label="Thu gọn panel" :icon="PanelLeftClose" @click="setPanelOpen(false)" />
       </div>
-      <UiTabs v-model="activeTab" :tabs="tabs" label="Khu vực của panel" id-prefix="mv">
+      <UiTabs ref="tabsRef" v-model="activeTab" :tabs="tabs" label="Khu vực của panel" id-prefix="mv">
         <template #layer>
           <div class="px-3 pt-1 pb-3">
-            <LayerPanel>
+            <LayerPanel :basemap-name="basemapName" @open-dataset-tab="tabsRef?.select('dataset', true)">
               <BasemapPicker :catalog="catalog" :selected-id="basemapId" :loading="basemapLoading" @select="setBasemap" />
             </LayerPanel>
           </div>
