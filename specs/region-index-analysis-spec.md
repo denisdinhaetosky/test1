@@ -273,17 +273,19 @@ Thay đổi có chủ đích ở dữ liệu đã lưu: `id` của feature trong
 
 ## 10. Tiêu chí nghiệm thu CR-09
 
-- [ ] 1. terra-draw chạy được với MapLibre của repo; vẽ rectangle, polygon; sửa đỉnh; xoá vùng.
-- [ ] 2. Đổi basemap qua mọi nền: vùng vẽ, vùng đang chọn, feature đang chọn giữ nguyên, vẫn nằm trên mọi overlay; thêm layer mới không che vùng vẽ.
-- [ ] 3. Chọn polygon từ vector layer bằng click và bằng danh sách; backend dùng đúng geometry gốc theo `fid`, kể cả dataset upload trước CR-09 và dataset có `id` gốc trùng/thiếu/chuỗi.
-- [ ] 4. NDVI đúng trên raster mẫu biết trước giá trị (sai số ≤ 1e-6), có NoData, vùng có lỗ, vùng một phần ngoài raster, raster CRS khác WGS84.
-- [ ] 5. Scale/offset: từ file, ghi đè, không áp hai lần; kết quả hiện nguồn scale/offset.
-- [ ] 6. Gợi ý Red/NIR đúng quy tắc mục 6.2; không gợi ý khi không đủ thông tin (ví dụ `sentinel2_small.tif`).
-- [ ] 7. Lỗi rõ ràng cho mọi mã ở mục 6.1; UI có đủ trạng thái trống, đang tính, lỗi, thành công, đã cũ.
+Nghiệm thu ở INT-05 ngày 30/12/2026: đạt 10/10 mục (mục 8 hoãn cùng FE-29). Bằng chứng ở [INT-05](../tasks/integration/INT-05-region-ndvi-acceptance.md#kết-quả-test).
+
+- [x] 1. terra-draw chạy được với MapLibre của repo; vẽ rectangle, polygon; sửa đỉnh; xoá vùng.
+- [x] 2. Đổi basemap qua mọi nền: vùng vẽ, vùng đang chọn, feature đang chọn giữ nguyên, vẫn nằm trên mọi overlay; thêm layer mới không che vùng vẽ.
+- [x] 3. Chọn polygon từ vector layer bằng click và bằng danh sách; backend dùng đúng geometry gốc theo `fid`, kể cả dataset upload trước CR-09 và dataset có `id` gốc trùng/thiếu/chuỗi.
+- [x] 4. NDVI đúng trên raster mẫu biết trước giá trị (sai số ≤ 1e-6), có NoData, vùng có lỗ, vùng một phần ngoài raster, raster CRS khác WGS84.
+- [x] 5. Scale/offset: từ file, ghi đè, không áp hai lần; kết quả hiện nguồn scale/offset.
+- [x] 6. Gợi ý Red/NIR đúng quy tắc mục 6.2; không gợi ý khi không đủ thông tin (ví dụ `sentinel2_small.tif`). *Đính chính 30/12/2026: file `sentinel2_small.tif` thật có tên band blue/green/red/nir nên được gợi ý 3/4 (BE-12); file mẫu không có thông tin là `geotiff_4band_no_names.tif`.*
+- [x] 7. Lỗi rõ ràng cho mọi mã ở mục 6.1; UI có đủ trạng thái trống, đang tính, lỗi, thành công, đã cũ.
 - [ ] 8. *(Hoãn cùng FE-29, không tính vào nghiệm thu CR-09.)* Lưu vùng thành Dataset: xuất hiện trong tab Dataset, thêm lên map được, chọn lại được làm vùng (`fid` 0).
-- [ ] 9. Bàn phím: mọi thao tác trừ vẽ; nhãn và focus đúng; axe không có lỗi `serious`/`critical` trên toolbar và tab Phân tích.
-- [ ] 10. pytest, Vitest, build pass; legacy, style raster/vector, upload, đổi basemap không đổi.
-- [ ] 11. README có mục chọn vùng, tính NDVI, scale/offset và giới hạn đã biết.
+- [x] 9. Bàn phím: mọi thao tác trừ vẽ; nhãn và focus đúng; axe không có lỗi `serious`/`critical` trên toolbar và tab Phân tích.
+- [x] 10. pytest, Vitest, build pass; legacy, style raster/vector, upload, đổi basemap không đổi.
+- [x] 11. README có mục chọn vùng, tính NDVI, scale/offset và giới hạn đã biết.
 
 ## 11. Để sau (ghi nhận)
 
