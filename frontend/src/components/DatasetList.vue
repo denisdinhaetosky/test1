@@ -50,32 +50,32 @@ defineExpose({ refresh })
 
 <template>
   <section class="mt-4" aria-labelledby="panel-datasets">
-    <h2 id="panel-datasets" class="text-sm font-semibold text-gray-700">Dataset đã lưu</h2>
+    <h2 id="panel-datasets" class="text-sm font-semibold text-text">Dataset đã lưu</h2>
 
-    <p v-if="status === 'loading'" class="mt-1 text-sm text-gray-500" role="status">Đang tải…</p>
+    <p v-if="status === 'loading'" class="mt-1 text-sm text-muted" role="status">Đang tải…</p>
 
     <div v-else-if="status === 'error'" class="mt-1">
-      <p role="alert" class="text-sm text-red-600">Không tải được danh sách.</p>
+      <p role="alert" class="text-sm text-danger">Không tải được danh sách.</p>
       <button
         type="button"
-        class="mt-1 rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100"
+        class="mt-1 rounded border border-border-strong px-3 py-1 text-sm hover:bg-surface-raised"
         @click="refresh"
       >
         Thử lại
       </button>
     </div>
 
-    <p v-else-if="items.length === 0" class="mt-1 text-sm text-gray-500">
+    <p v-else-if="items.length === 0" class="mt-1 text-sm text-muted">
       Chưa có dataset. Hãy tải lên một GeoTIFF hoặc GeoJSON.
     </p>
 
-    <ul v-else class="mt-1 max-h-72 divide-y divide-gray-200 overflow-y-auto rounded border border-gray-200">
+    <ul v-else class="mt-1 divide-y divide-border rounded border border-border">
       <li v-for="item in items" :key="`${item.kind}-${item.meta.id}`" class="p-2">
         <div class="flex items-start gap-2">
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-medium" :title="item.meta.filename">{{ item.meta.filename }}</p>
-            <p class="truncate text-xs text-gray-600" :title="datasetInfo(item)">
-              <span class="mr-1 rounded bg-gray-100 px-1 font-medium text-gray-700">{{
+            <p class="truncate text-xs text-muted" :title="datasetInfo(item)">
+              <span class="mr-1 rounded bg-surface-raised-strong px-1 font-medium text-text">{{
                 item.kind === 'raster' ? 'Raster' : 'Vector'
               }}</span
               >{{ datasetInfo(item) }}
@@ -87,7 +87,7 @@ defineExpose({ refresh })
             v-if="item.kind === 'raster' && !item.meta.mapDisplayable"
             type="button"
             disabled
-            class="shrink-0 cursor-not-allowed rounded border border-gray-300 px-2 py-1 text-xs text-gray-400"
+            class="shrink-0 cursor-not-allowed rounded border border-border-strong px-2 py-1 text-xs text-muted"
           >
             Không thêm được
           </button>
@@ -99,15 +99,15 @@ defineExpose({ refresh })
             class="shrink-0 rounded border px-2 py-1 text-xs"
             :class="
               isAdded(item)
-                ? 'cursor-default border-gray-300 text-gray-400'
-                : 'border-blue-600 text-blue-700 hover:bg-blue-50'
+                ? 'cursor-default border-border-strong text-muted'
+                : 'border-accent text-accent hover:bg-surface-raised'
             "
             @click="add(item)"
           >
             {{ isAdded(item) ? 'Đã thêm' : 'Thêm vào bản đồ' }}
           </button>
         </div>
-        <p v-if="item.kind === 'raster' && !item.meta.mapDisplayable" class="mt-1 text-xs text-gray-600">
+        <p v-if="item.kind === 'raster' && !item.meta.mapDisplayable" class="mt-1 text-xs text-muted">
           {{ mapReasonMessage(item.meta.mapReason?.code) }}
         </p>
       </li>

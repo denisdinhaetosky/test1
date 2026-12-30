@@ -69,7 +69,7 @@ Ngày: 2026-12-30.
 
 | Lệnh / kiểm tra | Kết quả |
 |---|---|
-| `npx vitest run` | Pass: 25 file, 272 test. Mới: `rovingFocus.spec.ts` 9 (TC-FE16-01, 02), `toasts.spec.ts` 12 (TC-FE16-03..06), `menuPlacement.spec.ts` 4 |
+| `npx vitest run` | Pass: 25 file, 272 test. Mới: `rovingFocus.spec.ts` 9 (TC-FE16-01, 02), `toasts.spec.ts` 13 (TC-FE16-03..06), `menuPlacement.spec.ts` 4 |
 | `npx vue-tsc --noEmit` | Không lỗi (exit 0) |
 | `npm run build` | Pass |
 | TC-FE16-07: tìm `gray-`, `blue-`, `red-`, `amber-`, `green-`, `slate-`, `zinc-` + số trong `components/ui/` | 0 kết quả |

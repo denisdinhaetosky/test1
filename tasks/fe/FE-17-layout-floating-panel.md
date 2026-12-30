@@ -43,13 +43,13 @@ Bối cảnh: `MapView.vue` hiện là `aside` rộng 320 px xếp dọc Upload 
 
 ## Acceptance Criteria
 
-- [ ] AC1: Map toàn màn hình; panel nổi đúng kích thước theo 3 khoảng viewport; chỉ một vùng cuộn trong panel.
-- [ ] AC2: Thu gọn/mở panel bằng chuột và bàn phím; focus chuyển đúng; map vẫn pan/zoom được dưới vùng panel đã thu gọn.
-- [ ] AC3: Tabs dùng được bằng ←/→/Home/End; badge số layer đúng; đổi tab không mất trạng thái upload hay danh sách.
-- [ ] AC4: Nút đổi theme đổi ngay giao diện và nhớ sau khi tải lại; basemap, overlay, camera, tab và trạng thái panel không đổi khi đổi theme.
-- [ ] AC5: Thông báo upload hiện bằng toast đúng loại; mọi chức năng CR-04/CR-05 hiện có vẫn chạy (upload, thêm/gỡ layer, đổi basemap).
-- [ ] AC6: Control MapLibre và attribution đúng theme, đọc được; banner lỗi không che panel, nút zoom hay attribution ở 1024 × 768, 1366 × 768, 1920 × 1080.
-- [ ] AC7: Vitest và build pass.
+- [x] AC1: Map toàn màn hình; panel nổi đúng kích thước theo 3 khoảng viewport; chỉ một vùng cuộn trong panel.
+- [x] AC2: Thu gọn/mở panel bằng chuột và bàn phím; focus chuyển đúng; map vẫn pan/zoom được dưới vùng panel đã thu gọn.
+- [x] AC3: Tabs dùng được bằng ←/→/Home/End; badge số layer đúng; đổi tab không mất trạng thái upload hay danh sách.
+- [x] AC4: Nút đổi theme đổi ngay giao diện và nhớ sau khi tải lại; basemap, overlay, camera, tab và trạng thái panel không đổi khi đổi theme.
+- [x] AC5: Thông báo upload hiện bằng toast đúng loại; mọi chức năng CR-04/CR-05 hiện có vẫn chạy (upload, thêm/gỡ layer, đổi basemap).
+- [x] AC6: Control MapLibre và attribution đúng theme, đọc được; banner lỗi không che panel, nút zoom hay attribution ở 1024 × 768, 1366 × 768, 1920 × 1080.
+- [x] AC7: Vitest và build pass.
 
 ## Test cases
 
@@ -69,4 +69,26 @@ Bối cảnh: `MapView.vue` hiện là `aside` rộng 320 px xếp dọc Upload 
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày: 2026-12-30.
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `npx vitest run` | Pass: 25 file, 272 test (không thêm test mới: task này chỉ ghép component và đổi màu class) |
+| `npx vue-tsc --noEmit` | Không lỗi (exit 0) |
+| `npm run build` | Pass |
+| Chrome thật (`playwright-core`, Vite cổng 15173, backend cổng 18000 với dữ liệu riêng: 8 raster, 3 vector, tải lên qua API) | Xem dưới |
+
+TC-FE17-01 (bố cục): 1920 × 1080, 1366 × 768, 1024 × 768, 900 × 700, 375 × 700, cả 2 theme, 3 layer. Panel cách mép 12 px; rộng 360 px ở ≥ 1024, 320 px ở 900, 351 px (= 100% − 24) ở 375. Map luôn đúng kích thước cửa sổ (không có cuộn ngang). Số phần tử cuộn trong panel: 0 ở tab Layer (3 layer), 1 ở tab Dataset (12 dataset) ở mọi kích thước, tức là một vùng cuộn duy nhất (nội dung tab). Ảnh chụp đã xem lại (1366 × 768 hai theme, 1024 × 768 tab Dataset).
+TC-FE17-02 (thu gọn): bấm chuột → panel ẩn, focus ở "Mở panel"; Enter → panel mở, focus ở "Thu gọn panel"; Enter → thu gọn, focus ở "Mở panel". Kéo map và cuộn chuột ở vùng panel cũ: thước tỉ lệ đổi từ 2000 km sang 1000 km, map vẫn pan/zoom được. Panel chỉ ẩn bằng `v-show`, nên không mất state.
+TC-FE17-03 (tab): → chuyển và kích hoạt tab Dataset, focus theo; Home/End/→ quay vòng đúng. Badge: `Layer 0` → `Layer 2` sau khi thêm 2 layer. Upload file 108 MB (`large_rgb_6000x6000…`) ở tab Dataset, chuyển sang tab Layer lúc đang upload: thanh tiến độ vẫn nằm trong panel Dataset đang ẩn, quay lại thì còn hiển thị.
+TC-FE17-04 (theme): đổi sáng → tối → sáng: số layer, tab, basemap (giá trị select), thước tỉ lệ (camera) và trạng thái panel không đổi. Tải lại: giữ `light`.
+TC-FE17-05 (toast): upload GeoJSON → toast `success` "Đã tải lên và thêm vào bản đồ."; upload raster không CRS → toast `warning` với lý do "Không có thông tin định vị (CRS)…" ; cả hai nằm trong vùng `aria-live`.
+TC-FE17-06 (banner): chặn `openfreemap.org` rồi chọn Bright, ở 1920 × 1080, 1366 × 768, 1024 × 768, 2 theme: banner `role="alert"` căn giữa vùng map bên phải panel, không chồng lên panel, nút zoom; viền màu `danger` đúng theme (`#fca5a5` / `#b91c1c`). Attribution không có ở trạng thái "Không nền" nên chỉ xem được ở ảnh có basemap: đọc được ở cả 2 theme.
+Không có lỗi console (không tính favicon).
+
+Ghi chú:
+- Lỗi tìm thấy và sửa: class `.mv-float` nằm ngoài `@layer`, nên thắng mọi utility Tailwind và viền `border-danger` của banner/toast lỗi không hiện. Đã đưa vào `@layer components` (cũng sửa cho `UiToast` ở FE-16).
+- Tiêu đề "Layer" và "Dataset đã lưu" trong tab còn lặp lại tên tab; FE-18 và FE-19 viết lại hàng và tiêu đề.
+- Đã để chỗ cho nút Basemap ở góc phải trên (nhóm zoom bắt đầu cách mép trên 52 px); chưa có nút (FE-20).
+- `MapUploadPanel` vẫn tự hiển thị tiến độ và `emit('started')` nhưng `MapView` không còn nghe; FE-19 chuyển tiến độ sang toast.
+- Lúc kiểm tra, tôi chạy backend với `-e STORAGE_DIR=/tmp/…` trong Git Bash mà thiếu `MSYS_NO_PATHCONV=1`, nên đường dẫn bị đổi thành đường dẫn Windows và dữ liệu thử (khoảng 375 MB) được ghi vào thư mục lạ `backend/C…`. Đã xoá thư mục này (chỉ chứa dữ liệu thử của tôi), `git status` sạch. Thư mục `storage/` của bạn không bị ghi.

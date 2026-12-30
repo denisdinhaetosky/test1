@@ -26,7 +26,8 @@
   - `UiToastRegion` (`api` = kết quả `createToasts()`) và `UiToast`: vùng `aria-live` luôn có trong DOM; lỗi là `role="alert"`, mỗi lần cập nhật là phần tử mới. Vị trí do nơi dùng đặt bằng class.
   - `UiSlider`: `v-model` (số), `min`, `max`, `step`, `label`, `disabled`; emit `update:modelValue` khi kéo, `change` khi chốt giá trị.
   - `UiSelect`: `v-model`, `options` (`{ value, label, disabled? }`, giá trị số vẫn là số), `label`, `disabled`; là `<select>` gốc.
-  - `UiBadge`: `variant` (`neutral` | `accent` | `warning` | `danger`).
+  - `UiBadge`: `variant` (`neutral`   - Mặt phẳng nổi (panel, menu, toast, nút nổi) dùng class `mv-float` (nền `surface` + viền + đổ bóng + blur); đặt trong ` components` nên utility như `border-danger` vẫn ghi đè được viền.
+| `accent` | `warning` | `danger`).
 - Không thêm thư viện UI component, Pinia, Storybook.
 - Thông báo cho người dùng trong Map Viewer dùng toast, không thêm dòng chữ trạng thái rời rạc. `MapView` gọi `createToasts()` một lần và `provide(toastsKey, …)`; nơi khác dùng `useToasts()`: `show({ kind, title, text?, progress?, action? })` trả id (`kind`: `info` | `success` | `warning` | `error` | `progress`), `update(id, patch)`, `dismiss(id)`. `info`/`success` tự tắt sau 5 s (dừng khi hover/focus), `warning`/`error`/`progress` không tự tắt; tối đa 4 toast cùng lúc. Logic hàng đợi ở `src/lib/toasts.ts`.
 

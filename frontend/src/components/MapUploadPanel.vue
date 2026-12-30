@@ -125,10 +125,10 @@ onBeforeUnmount(() => controller?.abort())
       accept=".tif,.tiff,.geojson,.json"
       :disabled="busy"
       aria-describedby="map-upload-note"
-      class="block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-white disabled:cursor-not-allowed disabled:opacity-50"
+      class="block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-accent-solid file:px-3 file:py-1.5 file:text-on-accent disabled:cursor-not-allowed disabled:opacity-50"
       @change="onChange"
     />
-    <p id="map-upload-note" class="mt-1 text-xs text-gray-600">{{ MAP_UPLOAD_NOTE }}</p>
+    <p id="map-upload-note" class="mt-1 text-xs text-muted">{{ MAP_UPLOAD_NOTE }}</p>
 
     <div v-if="busy" class="mt-3">
       <p class="mb-1 truncate text-sm font-medium" :title="filename">{{ filename }}</p>
@@ -139,27 +139,27 @@ onBeforeUnmount(() => controller?.abort())
         aria-valuemax="100"
         :aria-valuenow="state === 'uploading' && percent !== null ? percent : undefined"
         :aria-valuetext="state === 'processing' ? 'Đang xử lý trên máy chủ' : statusText"
-        class="h-2 w-full overflow-hidden rounded bg-gray-200"
+        class="h-2 w-full overflow-hidden rounded bg-border-strong"
       >
         <div
           v-if="state === 'uploading'"
-          class="h-full bg-blue-600 transition-[width]"
+          class="h-full bg-accent transition-[width]"
           :style="{ width: `${percent ?? 0}%` }"
         />
-        <div v-else class="h-full w-1/3 animate-pulse rounded bg-blue-600" />
+        <div v-else class="h-full w-1/3 animate-pulse rounded bg-accent" />
       </div>
       <button
         ref="cancelButton"
         type="button"
-        class="mt-2 rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100"
+        class="mt-2 rounded border border-border-strong px-3 py-1 text-sm hover:bg-surface-raised"
         @click="cancel"
       >
         Hủy
       </button>
     </div>
 
-    <p v-if="state !== 'error'" class="mt-2 text-sm text-gray-700" aria-hidden="true">{{ statusText }}</p>
+    <p v-if="state !== 'error'" class="mt-2 text-sm text-text" aria-hidden="true">{{ statusText }}</p>
     <p class="sr-only" aria-live="polite">{{ announcement }}</p>
-    <p v-if="state === 'error'" :key="errorKey" role="alert" class="mt-2 text-sm text-red-600">{{ message }}</p>
+    <p v-if="state === 'error'" :key="errorKey" role="alert" class="mt-2 text-sm text-danger">{{ message }}</p>
   </div>
 </template>

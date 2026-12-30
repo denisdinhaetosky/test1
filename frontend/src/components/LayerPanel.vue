@@ -50,33 +50,33 @@ function percent(layer: LogicalLayer): number {
   return Math.round(layer.opacity * 100)
 }
 
-const BUTTON = 'rounded border border-gray-400 px-2 py-0.5 text-xs hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
+const BUTTON = 'rounded border border-border-strong px-2 py-0.5 text-xs hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
 </script>
 
 <template>
   <section class="mt-4" aria-labelledby="panel-layers">
-    <h2 id="panel-layers" ref="heading" tabindex="-1" class="text-sm font-semibold text-gray-700">Layer</h2>
+    <h2 id="panel-layers" ref="heading" tabindex="-1" class="text-sm font-semibold text-text">Layer</h2>
 
-    <p v-if="layers.length === 0" class="mt-1 text-sm text-gray-500">
+    <p v-if="layers.length === 0" class="mt-1 text-sm text-muted">
       Chưa có layer. Chọn dataset ở trên để thêm vào bản đồ.
     </p>
 
     <template v-else>
-      <ul ref="list" class="mt-1 max-h-96 divide-y divide-gray-200 overflow-y-auto rounded border border-gray-200">
+      <ul ref="list" class="mt-1 divide-y divide-border rounded border border-border">
         <li v-for="(layer, index) in layers" :key="layer.id" class="p-2">
           <div class="flex items-center gap-2">
             <span
               v-if="layer.kind === 'vector'"
-              class="inline-block h-3 w-3 shrink-0 rounded-sm border border-gray-400"
+              class="inline-block h-3 w-3 shrink-0 rounded-sm border border-border-strong"
               :style="{ backgroundColor: layer.color }"
               aria-hidden="true"
             />
             <p class="min-w-0 flex-1 truncate text-sm font-medium" :title="layer.name">{{ layer.name }}</p>
-            <span class="shrink-0 rounded bg-gray-100 px-1 text-xs font-medium text-gray-700">{{
+            <span class="shrink-0 rounded bg-surface-raised-strong px-1 text-xs font-medium text-text">{{
               layer.kind === 'raster' ? 'Raster' : 'Vector'
             }}</span>
           </div>
-          <p v-if="layer.error" class="mt-1 text-xs text-red-600">{{ layer.error }}</p>
+          <p v-if="layer.error" class="mt-1 text-xs text-danger">{{ layer.error }}</p>
 
           <div class="mt-1 flex items-center gap-2 text-xs">
             <label class="flex items-center gap-1">
@@ -147,7 +147,7 @@ const BUTTON = 'rounded border border-gray-400 px-2 py-0.5 text-xs hover:bg-gray
           </div>
         </li>
       </ul>
-      <p class="mt-1 text-xs text-gray-500">Bản đồ nền luôn ở dưới cùng.</p>
+      <p class="mt-1 text-xs text-muted">Bản đồ nền luôn ở dưới cùng.</p>
     </template>
     <!-- The basemap is always below every layer, so its picker closes the Layer section (CR-05). -->
     <slot />
