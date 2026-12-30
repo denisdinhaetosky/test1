@@ -13,6 +13,7 @@ import {
   histogramBars,
   histogramSummary,
   resultContext,
+  resultScalingText,
   type RampStops,
 } from '../lib/analysis'
 import {
@@ -56,9 +57,7 @@ const outOfRange = computed(() =>
 const skipped = computed(() => r.value.pixels.nodata + r.value.pixels.zeroDenominator)
 const barWidth = WIDTH / 100
 
-const scalingText = (band: number, s: { scale: number; offset: number; source: string }) =>
-  `Band ${band}: scale ${formatIndex(s.scale).replace(',00', '')} · offset ${formatIndex(s.offset).replace(',00', '')} (${s.source === 'override' ? 'ghi đè' : 'từ file'})`
-const used = computed(() => [scalingText(r.value.bands.red, r.value.scaling.red), scalingText(r.value.bands.nir, r.value.scaling.nir)])
+const used = computed(() => [resultScalingText(r.value.bands.red, r.value.scaling.red), resultScalingText(r.value.bands.nir, r.value.scaling.nir)])
 const axisLeft = (v: number) => `${((v + 1) / 2) * 100}%`
 </script>
 

@@ -7,6 +7,7 @@
 | Ước lượng | 60m |
 | Phụ thuộc | FE-26 (danh sách vùng ở FE-28 nếu đã có) |
 | Spec | `region-index-analysis-spec.md` §3 #3, #10; §7.5 |
+| Trạng thái | **Hoãn 30/12/2026** (người dùng quyết định: chưa cần lưu vùng lên server, CR-09 chỉ dùng vùng trong phiên). Làm ở CR sau. |
 
 ## Mô tả
 
