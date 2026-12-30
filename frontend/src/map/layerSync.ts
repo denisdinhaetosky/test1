@@ -5,6 +5,7 @@
 import type { LayerSpecification, SourceSpecification } from 'maplibre-gl'
 import { renderOrder, type LogicalLayer } from '../lib/layerStack'
 import { DEFAULT_VECTOR_ZOOM, opacityPaint, SINGLE_POINT_ZOOM, type LayerDefinition } from '../lib/layerStyles'
+import { vectorStylePaint } from '../lib/vectorStyle'
 
 export interface MapLike {
   getSource(id: string): unknown
@@ -45,6 +46,13 @@ export function applyVisibility(map: MapLike, layer: LogicalLayer): void {
 
 export function applyOpacity(map: MapLike, layer: LogicalLayer): void {
   for (const change of opacityPaint(layer)) {
+    if (map.getLayer(change.styleLayerId)) map.setPaintProperty(change.styleLayerId, change.property, change.value)
+  }
+}
+
+/** Colours, widths and the point radius of a vector layer (CR-08). Only paint changes: nothing is added or removed. */
+export function applyVectorStyle(map: MapLike, layer: LogicalLayer): void {
+  for (const change of vectorStylePaint(layer)) {
     if (map.getLayer(change.styleLayerId)) map.setPaintProperty(change.styleLayerId, change.property, change.value)
   }
 }

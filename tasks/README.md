@@ -360,7 +360,7 @@ Tổng: ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~41
 2. Style chỉ trong phiên, theo layer (như CR-07).
 3. Làm CR-08 trước, INT-04 nghiệm thu chung CR-06 + CR-07 + CR-08 một lượt.
 4. Một màu cho cả layer; bảng 8 màu đạt ≥ 3:1 trên nền basemap sáng nhất và tối nhất; có màu tùy ý.
-5. **Chờ xác nhận:** dùng bảng 8 màu cho cả màu tự gán khi thêm layer (spec §3 #5).
+5. **Đã chốt 2026-12-30:** dùng bảng 8 màu cho cả màu tự gán khi thêm layer (spec §3 #5).
 
 **Ảnh hưởng:**
 - Frontend: module mới `vectorStyle.ts`, `vectorStyleMessages.ts`, component `VectorStylePanel.vue`; sửa `layerStack.ts`, `layerStyles.ts`, `layerSync.ts`, `useLayers.ts`, `LayerPanel.vue`.

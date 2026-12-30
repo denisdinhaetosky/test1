@@ -79,6 +79,33 @@ describe('layerStyles', () => {
     expect(filters[3]).toContain('"Point","MultiPoint"')
   })
 
+  it('default vector paint is the same as before CR-08 (TC-FE23-01)', () => {
+    const { styleLayers } = vectorDefinition(vector, '#d62728', ORIGIN)
+    const paint = (suffix: string) => (styleLayers.find((l) => l.id.endsWith(suffix)) as { paint: Record<string, unknown> }).paint
+    expect(paint('-fill')).toEqual({ 'fill-color': '#d62728', 'fill-opacity': 0.25 })
+    expect(paint('-outline')).toEqual({ 'line-color': '#d62728', 'line-width': 1.5, 'line-opacity': 1 })
+    expect(paint('-line')).toEqual({ 'line-color': '#d62728', 'line-width': 2, 'line-opacity': 1 })
+    expect(paint('-circle')).toMatchObject({ 'circle-color': '#d62728', 'circle-radius': 5, 'circle-stroke-color': '#ffffff' })
+  })
+
+  it('builds a vector from a full style and keeps it on the layer (CR-08)', () => {
+    const style = { color: '#1f77b4', lineWidth: 4, pointRadius: 8, fillOpacity: 0.5 }
+    const { layer, styleLayers } = vectorDefinition(vector, style, ORIGIN)
+    expect(layer).toMatchObject({ color: '#1f77b4', defaultColor: '#1f77b4', vectorStyle: style })
+    const paint = (suffix: string) => (styleLayers.find((l) => l.id.endsWith(suffix)) as { paint: Record<string, unknown> }).paint
+    expect(paint('-fill')['fill-opacity']).toBe(0.5)
+    expect(paint('-outline')['line-width']).toBe(3)
+    expect(paint('-line')['line-width']).toBe(4)
+    expect(paint('-circle')['circle-radius']).toBe(8)
+  })
+
+  it('multiplies the fill opacity of the style with the opacity of the layer (TC-FE23-05)', () => {
+    const vectorStyle = { color: '#d62728', lineWidth: 2, pointRadius: 5, fillOpacity: 0.5 }
+    const v = opacityPaint({ id: 'layer-vector-v1', kind: 'vector', opacity: 0.5, vectorStyle })
+    expect(v).toContainEqual({ styleLayerId: 'layer-vector-v1-fill', property: 'fill-opacity', value: 0.25 })
+    expect(v).toContainEqual({ styleLayerId: 'layer-vector-v1-line', property: 'line-opacity', value: 0.5 })
+  })
+
   it('maps opacity to the right paint properties', () => {
     const r = opacityPaint({ id: 'layer-raster-r1', kind: 'raster', opacity: 0.5 })
     expect(r).toEqual([{ styleLayerId: 'layer-raster-r1-raster', property: 'raster-opacity', value: 0.5 }])

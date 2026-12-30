@@ -4,6 +4,7 @@
  */
 
 import type { RasterStyle } from './rasterStyle'
+import { VECTOR_PALETTE, withVectorStyle, type VectorStyle } from './vectorStyle'
 
 export type LayerKind = 'raster' | 'vector'
 export type Bounds = [number, number, number, number]
@@ -23,17 +24,20 @@ export interface LogicalLayer {
   bounds: Bounds
   /** Raster only: highest zoom with real data. */
   maxZoom?: number
-  /** Vector only. */
+  /** Vector only: the current colour (same as `vectorStyle.color`), for the swatch of the row. */
   color?: string
+  /** Vector only: the colour given when the layer was added; "Khôi phục mặc định" goes back to it (CR-08). */
+  defaultColor?: string
+  /** Vector only: display style chosen while viewing (session only, CR-08). */
+  vectorStyle?: VectorStyle
   /** Raster only: display style chosen while viewing (session only, CR-07). */
   style?: RasterStyle
   /** Last load error of this overlay (tiles or data). */
   error?: string
 }
 
-/** Vector colours that stand out on the light Positron basemap. */
-export const VECTOR_COLORS = ['#d62728', '#1f77b4', '#2ca02c', '#9467bd', '#ff7f0e', '#17becf']
-
+/** Colours given to new vector layers, in order: the palette of the picker (CR-08 spec §4.1, each ≥ 3:1 on light and dark basemaps). */
+export const VECTOR_COLORS = VECTOR_PALETTE.map((p) => p.color)
 export function layerIdOf(kind: LayerKind, datasetId: string): string {
   return `layer-${kind}-${datasetId}`
 }
@@ -86,6 +90,14 @@ export function setOpacity(layers: LogicalLayer[], id: string, opacity: number):
 
 export function setStyle(layers: LogicalLayer[], id: string, style: RasterStyle): LogicalLayer[] {
   return update(layers, id, { style })
+}
+
+/** Changes the style of a vector layer (values are rounded and kept in range); the colour of the row follows. */
+export function setVectorStyle(layers: LogicalLayer[], id: string, patch: Partial<VectorStyle>): LogicalLayer[] {
+  const target = layers.find((l) => l.id === id)
+  if (!target || target.kind !== 'vector' || !target.vectorStyle) return layers
+  const vectorStyle = withVectorStyle(target.vectorStyle, patch)
+  return update(layers, id, { vectorStyle, color: vectorStyle.color })
 }
 
 /** Records or clears the load error of the layer that owns `sourceId`. */

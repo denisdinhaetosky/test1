@@ -2,6 +2,13 @@
 import type { LayerSpecification, SourceSpecification } from 'maplibre-gl'
 import type { RasterMetadata, VectorMetadata } from './api'
 import { layerIdOf, sourceIdOf, type LogicalLayer } from './layerStack'
+import {
+  defaultVectorStyle,
+  POINT_STROKE_COLOR,
+  VECTOR_FILL_OPACITY,
+  VECTOR_OUTLINE_RATIO,
+  type VectorStyle,
+} from './vectorStyle'
 
 export interface LayerDefinition {
   layer: LogicalLayer
@@ -12,10 +19,11 @@ export interface LayerDefinition {
 export interface PaintChange {
   styleLayerId: string
   property: string
-  value: number
+  value: number | string
 }
 
-export const VECTOR_FILL_RATIO = 0.25
+/** Opacity of the area fill of a new layer; the style can change it (CR-08). */
+export const VECTOR_FILL_RATIO = VECTOR_FILL_OPACITY.default
 export const DEFAULT_VECTOR_ZOOM = 16
 export const SINGLE_POINT_ZOOM = 14
 
@@ -70,7 +78,10 @@ const POLYGON_FILTER = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'],
 const LINE_FILTER = ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false]
 const POINT_FILTER = ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false]
 
-export function vectorDefinition(meta: VectorMetadata, color: string, origin?: string): LayerDefinition {
+/** `colorOrStyle`: the colour of a new layer (all other values are the defaults), or a full style. */
+export function vectorDefinition(meta: VectorMetadata, colorOrStyle: string | VectorStyle, origin?: string): LayerDefinition {
+  const style = typeof colorOrStyle === 'string' ? defaultVectorStyle(colorOrStyle) : colorOrStyle
+  const color = style.color
   const id = layerIdOf('vector', meta.id)
   const sourceId = sourceIdOf('vector', meta.id)
   const ids = { fill: `${id}-fill`, outline: `${id}-outline`, line: `${id}-line`, circle: `${id}-circle` }
@@ -81,21 +92,21 @@ export function vectorDefinition(meta: VectorMetadata, color: string, origin?: s
       type: 'fill',
       source: sourceId,
       filter: POLYGON_FILTER,
-      paint: { 'fill-color': color, 'fill-opacity': VECTOR_FILL_RATIO },
+      paint: { 'fill-color': color, 'fill-opacity': style.fillOpacity },
     },
     {
       id: ids.outline,
       type: 'line',
       source: sourceId,
       filter: POLYGON_FILTER,
-      paint: { 'line-color': color, 'line-width': 1.5, 'line-opacity': 1 },
+      paint: { 'line-color': color, 'line-width': style.lineWidth * VECTOR_OUTLINE_RATIO, 'line-opacity': 1 },
     },
     {
       id: ids.line,
       type: 'line',
       source: sourceId,
       filter: LINE_FILTER,
-      paint: { 'line-color': color, 'line-width': 2, 'line-opacity': 1 },
+      paint: { 'line-color': color, 'line-width': style.lineWidth, 'line-opacity': 1 },
     },
     {
       id: ids.circle,
@@ -104,8 +115,8 @@ export function vectorDefinition(meta: VectorMetadata, color: string, origin?: s
       filter: POINT_FILTER,
       paint: {
         'circle-color': color,
-        'circle-radius': 5,
-        'circle-stroke-color': '#ffffff',
+        'circle-radius': style.pointRadius,
+        'circle-stroke-color': POINT_STROKE_COLOR,
         'circle-stroke-width': 1,
         'circle-opacity': 1,
         'circle-stroke-opacity': 1,
@@ -124,6 +135,8 @@ export function vectorDefinition(meta: VectorMetadata, color: string, origin?: s
       opacity: 1,
       bounds: meta.bounds,
       color,
+      defaultColor: color,
+      vectorStyle: style,
     },
     source: { type: 'geojson', data: absoluteUrl(meta.dataUrl, origin) },
     styleLayers,
@@ -131,11 +144,13 @@ export function vectorDefinition(meta: VectorMetadata, color: string, origin?: s
 }
 
 /** The paint properties that carry the opacity of a layer, with the value for `layer.opacity`. */
-export function opacityPaint(layer: Pick<LogicalLayer, 'id' | 'kind' | 'opacity'>): PaintChange[] {
+export function opacityPaint(
+  layer: Pick<LogicalLayer, 'id' | 'kind' | 'opacity'> & { vectorStyle?: VectorStyle },
+): PaintChange[] {
   const o = layer.opacity
   if (layer.kind === 'raster') return [{ styleLayerId: `${layer.id}-raster`, property: 'raster-opacity', value: o }]
   return [
-    { styleLayerId: `${layer.id}-fill`, property: 'fill-opacity', value: VECTOR_FILL_RATIO * o },
+    { styleLayerId: `${layer.id}-fill`, property: 'fill-opacity', value: (layer.vectorStyle?.fillOpacity ?? VECTOR_FILL_RATIO) * o },
     { styleLayerId: `${layer.id}-outline`, property: 'line-opacity', value: o },
     { styleLayerId: `${layer.id}-line`, property: 'line-opacity', value: o },
     { styleLayerId: `${layer.id}-circle`, property: 'circle-opacity', value: o },

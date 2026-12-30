@@ -11,10 +11,12 @@ import {
   setErrorBySource,
   setOpacity,
   setStyle,
+  setVectorStyle,
   setVisible,
   type LogicalLayer,
 } from '../lib/layerStack'
 import { defaultStyle, tileUrlFor, type RasterStyle } from '../lib/rasterStyle'
+import { defaultVectorStyle, type VectorStyle } from '../lib/vectorStyle'
 import { createSourceHealth } from '../lib/sourceHealth'
 import { rasterDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
 import {
@@ -22,6 +24,7 @@ import {
   applyOpacity,
   applyOrder,
   applyStyle,
+  applyVectorStyle,
   applyVisibility,
   removeFromMap,
   zoomToLayer,
@@ -90,6 +93,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
       // The definition has the defaults; visibility and opacity may have changed since.
       applyVisibility(instance, layer)
       applyOpacity(instance, layer)
+      applyVectorStyle(instance, layer)
     }
     applyOrder(instance, layers.value)
   }
@@ -178,6 +182,23 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     if (layer && instance) applyOpacity(instance, layer)
   }
 
+  /** Changes colour, widths or radius of a vector layer at once: only paint properties change, no request. */
+  function setLayerVectorStyle(id: string, patch: Partial<VectorStyle>): void {
+    layers.value = setVectorStyle(layers.value, id, patch)
+    const layer = find(id)
+    const instance = liveMap()
+    if (layer && instance) {
+      applyVectorStyle(instance, layer)
+      applyOpacity(instance, layer) // the fill opacity of the style is part of it
+    }
+  }
+
+  /** Back to the colour the layer got when it was added, and the default widths. */
+  function resetLayerVectorStyle(id: string): void {
+    const layer = find(id)
+    if (layer?.defaultColor) setLayerVectorStyle(id, defaultVectorStyle(layer.defaultColor))
+  }
+
   function setUpdating(id: string, on: boolean): void {
     if (updating.value.has(id) === on) return
     const next = new Set(updating.value)
@@ -251,6 +272,8 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     setVisible: setLayerVisible,
     setOpacity: setLayerOpacity,
     setStyle: setLayerStyle,
+    setVectorStyle: setLayerVectorStyle,
+    resetVectorStyle: resetLayerVectorStyle,
     updating,
     metaOf: (id: string) => metas.get(id),
     commitStyle,

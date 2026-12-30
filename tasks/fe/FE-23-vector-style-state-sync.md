@@ -35,13 +35,13 @@ Bối cảnh: màu vector được tự gán bằng `nextVectorColor` và truy�
 
 ## Acceptance Criteria
 
-- [ ] AC1: Thêm vector với style mặc định: definition và paint giống trước CR-08 (so từng thuộc tính).
-- [ ] AC2: `setVectorStyle` đổi màu áp lên cả 4 style-layer (fill, outline, line, circle) và ô màu của layer; độ dày, cỡ điểm, độ đục vùng tô áp đúng spec §4.2.
-- [ ] AC3: Opacity của layer và độ đục vùng tô kết hợp đúng, đổi theo thứ tự nào cũng vậy.
-- [ ] AC4: Sau đổi basemap (overlay thêm lại), paint dùng style hiện tại.
-- [ ] AC5: Khôi phục về màu tự gán và giá trị mặc định; `isDefaultVectorStyle` đúng.
-- [ ] AC6: 8 màu của bảng đạt ≥ 3:1 với 4 nền sáng và nền tối ở spec §4.1 (Vitest tính tương phản).
-- [ ] AC7: Vitest và build pass.
+- [x] AC1: Thêm vector với style mặc định: definition và paint giống trước CR-08 (so từng thuộc tính).
+- [x] AC2: `setVectorStyle` đổi màu áp lên cả 4 style-layer (fill, outline, line, circle) và ô màu của layer; độ dày, cỡ điểm, độ đục vùng tô áp đúng spec §4.2.
+- [x] AC3: Opacity của layer và độ đục vùng tô kết hợp đúng, đổi theo thứ tự nào cũng vậy.
+- [x] AC4: Sau đổi basemap (overlay thêm lại), paint dùng style hiện tại.
+- [x] AC5: Khôi phục về màu tự gán và giá trị mặc định; `isDefaultVectorStyle` đúng.
+- [x] AC6: 8 màu của bảng đạt ≥ 3:1 với 4 nền sáng và nền tối ở spec §4.1 (Vitest tính tương phản).
+- [x] AC7: Vitest và build pass.
 
 ## Test cases
 
@@ -60,8 +60,16 @@ Bối cảnh: màu vector được tự gán bằng `nextVectorColor` và truy�
 
 ## Ghi chú / Rủi ro
 
-- Nếu quyết định spec §3 #5 không được xác nhận: giữ `VECTOR_COLORS` cũ cho màu tự gán, bảng 8 màu chỉ dùng trong ô chọn màu.
+- Spec §3 #5 đã được người dùng xác nhận (2026-12-30): `VECTOR_COLORS` lấy từ bảng 8 màu.
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-30.
+
+- `npx vitest run`: 32 file, **341 test pass** (trước đó 323; thêm `vectorStyle.spec.ts` và test mới trong `layerStyles`, `layerStack`, `useLayers`).
+- `npm run build` (gồm `vue-tsc -b`): pass, không cảnh báo mới.
+- TC-FE23-01..10: đều có Vitest tương ứng và pass. Giá trị paint mặc định giống từng thuộc tính so với trước CR-08. Tương phản 8 màu so với 5 nền (`#f2f3f0`, `#f8f4f0`, `#f2efe9`, `#f3f4f6`, `#0c0c0c`) đều ≥ 3:1. Đổi style chỉ gọi `setPaintProperty`, không thêm hay xóa source/layer. Sau đổi basemap, paint thêm lại dùng style hiện tại.
+- Giá trị ngoài khoảng được làm tròn theo bước và giữ trong khoảng; màu không phải `#rrggbb` bị bỏ qua.
+- Thiết kế: `flush()` thêm lại overlay rồi gọi `applyVectorStyle` từ state hiện tại, nên không cần giữ style trong `definitions`.
+- Chưa kiểm tra trên Chrome thật: phần này thuộc FE-24 (chưa có giao diện).
+- Ghi chú: `PaintChange.value` nay là `number | string`; `vectorDefinition` nhận màu (layer mới) hoặc một `VectorStyle` đầy đủ.

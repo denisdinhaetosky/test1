@@ -34,7 +34,7 @@ Tài liệu này bổ sung [`map-viewer-upgrade-spec.md`](map-viewer-upgrade-spe
 | 2 | Lưu style | Chỉ trong phiên, theo layer. Tải lại trang, hoặc gỡ layer rồi thêm lại → mặc định (chốt 30/12/2026) |
 | 3 | Thứ tự | Làm CR-08 trước, INT-04 nghiệm thu chung CR-06 + CR-07 + CR-08 một lượt (chốt 30/12/2026) |
 | 4 | Một màu | Một màu cho cả vùng tô, viền vùng, line và điểm (như hiện tại). Viền trắng của điểm giữ nguyên |
-| 5 | Bảng màu | 8 màu ở mục 4.1, mỗi màu tương phản ≥ 3:1 với nền basemap sáng nhất và tối nhất (WCAG 1.4.11, đồ họa không phải chữ). **Đề xuất:** dùng luôn bảng này cho màu tự gán khi thêm layer (thay bảng 6 màu cũ, trong đó cam và xanh ngọc chỉ đạt 2,2 và 2,0 trên nền sáng). Chờ người dùng xác nhận |
+| 5 | Bảng màu | 8 màu ở mục 4.1, mỗi màu tương phản ≥ 3:1 với nền basemap sáng nhất và tối nhất (WCAG 1.4.11, đồ họa không phải chữ). **Đã chốt (2026-12-30):** dùng luôn bảng này cho màu tự gán khi thêm layer (thay bảng 6 màu cũ, trong đó cam và xanh ngọc chỉ đạt 2,2 và 2,0 trên nền sáng) |
 | 6 | Màu tùy ý | Có, bằng `<input type="color">` gốc. Không kiểm tương phản màu tùy ý (người dùng tự chọn) |
 | 7 | Nút khôi phục | Có: "Khôi phục mặc định", về màu đã tự gán lúc thêm layer và giá trị mặc định ở mục 4.2 |
 
@@ -82,7 +82,7 @@ Bốn màu đầu trùng hoặc gần trùng bảng cũ (xanh lá tối hơn: `#
 ### 6.1. State và đồng bộ
 
 - Module thuần `frontend/src/lib/vectorStyle.ts`: kiểu `VectorStyle` (`color`, `lineWidth`, `pointRadius`, `fillOpacity`), `defaultVectorStyle(color)`, `isDefaultVectorStyle`, kẹp giá trị vào khoảng, kiểm `#rrggbb`, `vectorStylePaint(layer)` → danh sách `PaintChange`, `VECTOR_PALETTE` (mã + tên).
-- `layerStack.ts`: `LogicalLayer.vectorStyle?` (và màu mặc định để khôi phục), `setVectorStyle`; `VECTOR_COLORS` lấy từ bảng mục 4.1 (nếu quyết định #5 được xác nhận).
+- `layerStack.ts`: `LogicalLayer.vectorStyle?` (và màu mặc định để khôi phục), `setVectorStyle`; `VECTOR_COLORS` lấy từ bảng mục 4.1 (quyết định #5 đã chốt).
 - `layerStyles.ts`: `vectorDefinition` nhận style; `opacityPaint` dùng `fillOpacity` thay hằng `VECTOR_FILL_RATIO`.
 - `useLayers.ts`: `setVectorStyle(id, patch)` cập nhật layer, cập nhật definition (để `flush` sau đổi basemap dùng style hiện tại, như `applyStyleNow` của raster), gọi `setPaintProperty`.
 - Với style mặc định, paint tạo ra giống hệt hiện tại (kiểm bằng Vitest).
@@ -119,7 +119,7 @@ Không có tải dữ liệu hay lỗi mạng mới. Lỗi layer giữ như hi�
 ## 7. Không đổi
 
 - Backend, API, dữ liệu, cache. Raster Viewer cũ. Khối Style raster (CR-07).
-- Hiển thị mặc định của vector (trừ màu tự gán nếu quyết định #5 được xác nhận).
+- Hiển thị mặc định của vector (trừ màu tự gán, đổi theo quyết định #5).
 - Thứ tự style-layer, cách thêm lại overlay sau đổi basemap (CR-05).
 
 ## 8. Rủi ro và cách giảm
@@ -136,7 +136,7 @@ Không có tải dữ liệu hay lỗi mạng mới. Lỗi layer giữ như hi�
 
 ## 9. Tiêu chí nghiệm thu CR-08
 
-- [ ] 1. Thêm vector lên map: hiển thị giống hệt trước CR-08 (trừ màu tự gán nếu quyết định #5 được xác nhận).
+- [ ] 1. Thêm vector lên map: hiển thị giống hệt trước CR-08 (trừ màu tự gán, đổi theo quyết định #5).
 - [ ] 2. Chọn 8 màu có sẵn và một màu tùy ý: vùng tô, viền, line, điểm đổi đúng màu; ô màu ở dòng layer đổi theo.
 - [ ] 3. Độ dày nét, cỡ điểm, độ đục vùng tô áp đúng mục 4.2; control chỉ hiện theo loại hình học có trong layer.
 - [ ] 4. Opacity của layer và độ đục vùng tô kết hợp đúng (mục 5 #3).

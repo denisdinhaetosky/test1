@@ -268,6 +268,83 @@ describe('useLayers', () => {
     expect(fake.flies).toHaveLength(1)
   })
 
+  describe('vector style (CR-08)', () => {
+    const paintCalls = (fake: ReturnType<typeof fakeMap>) => fake.calls.filter((c) => c[0] === 'setPaintProperty')
+
+    it('changes colour, widths and radius with paint properties only (TC-FE23-02, TC-FE23-03)', () => {
+      const { fake, api } = setup(true)
+      api.addVector(vectorMeta('v1'))
+      const before = [...fake.layers]
+      const sources = [...fake.sources]
+      fake.calls.length = 0
+      api.setVectorStyle('layer-vector-v1', { color: '#1f77b4', lineWidth: 4, pointRadius: 8, fillOpacity: 0.5 })
+      const calls = paintCalls(fake)
+      for (const suffix of ['fill', 'outline', 'line', 'circle']) {
+        expect(calls.some((c) => c[1] === `layer-vector-v1-${suffix}`)).toBe(true)
+      }
+      expect(calls).toContainEqual(['setPaintProperty', 'layer-vector-v1-fill', 'fill-color', '#1f77b4'])
+      expect(calls).toContainEqual(['setPaintProperty', 'layer-vector-v1-outline', 'line-width', 3])
+      expect(calls).toContainEqual(['setPaintProperty', 'layer-vector-v1-line', 'line-width', 4])
+      expect(calls).toContainEqual(['setPaintProperty', 'layer-vector-v1-circle', 'circle-radius', 8])
+      expect(calls).toContainEqual(['setPaintProperty', 'layer-vector-v1-fill', 'fill-opacity', 0.5])
+      expect(api.layers.value[0].color).toBe('#1f77b4')
+      expect(fake.layers).toEqual(before)
+      expect([...fake.sources]).toEqual(sources)
+    })
+
+    it('gives the same fill opacity whichever of style and layer opacity is set first (TC-FE23-05)', () => {
+      const a = setup(true)
+      a.api.addVector(vectorMeta('v1'))
+      a.api.setVectorStyle('layer-vector-v1', { fillOpacity: 0.5 })
+      a.api.setOpacity('layer-vector-v1', 0.5)
+      a.fake.calls.length = 0
+      a.api.setOpacity('layer-vector-v1', 0.5)
+      const b = setup(true)
+      b.api.addVector(vectorMeta('v1'))
+      b.api.setOpacity('layer-vector-v1', 0.5)
+      b.api.setVectorStyle('layer-vector-v1', { fillOpacity: 0.5 })
+      const last = (f: ReturnType<typeof fakeMap>) =>
+        paintCalls(f).filter((c) => c[2] === 'fill-opacity').at(-1)![3]
+      expect(last(a.fake)).toBe(0.25)
+      expect(last(b.fake)).toBe(0.25)
+    })
+
+    it('keeps the style when the basemap changes (TC-FE23-06)', () => {
+      const { fake, ready, api } = setup(true)
+      api.addVector(vectorMeta('v1'))
+      api.setVectorStyle('layer-vector-v1', { color: '#9467bd', lineWidth: 5 })
+      ready.value = false
+      fake.sources.clear()
+      fake.layers.length = 0
+      fake.calls.length = 0
+      ready.value = true
+      expect(fake.layers).toContain('layer-vector-v1-fill')
+      expect(paintCalls(fake)).toContainEqual(['setPaintProperty', 'layer-vector-v1-fill', 'fill-color', '#9467bd'])
+      expect(paintCalls(fake)).toContainEqual(['setPaintProperty', 'layer-vector-v1-line', 'line-width', 5])
+    })
+
+    it('restores the colour the layer got when added, and the default widths (TC-FE23-07)', () => {
+      const { api } = setup(true)
+      api.addVector(vectorMeta('v1'))
+      const first = api.layers.value[0].color
+      api.setVectorStyle('layer-vector-v1', { color: '#1f77b4', lineWidth: 6, pointRadius: 10, fillOpacity: 0.9 })
+      api.resetVectorStyle('layer-vector-v1')
+      expect(api.layers.value[0].vectorStyle).toEqual({ color: first, lineWidth: 2, pointRadius: 5, fillOpacity: 0.25 })
+      expect(api.layers.value[0].color).toBe(first)
+    })
+
+    it('gives a new vector the first colour not in use, using the current colours (TC-FE23-10)', () => {
+      const { api } = setup(true)
+      api.addVector(vectorMeta('a'))
+      api.addVector(vectorMeta('b'))
+      const colours = api.layers.value.map((l) => l.color)
+      expect(new Set(colours).size).toBe(2)
+      api.setVectorStyle('layer-vector-a', { color: '#e65100' })
+      api.addVector(vectorMeta('c'))
+      expect(api.layers.value[0].color).not.toBe('#e65100')
+    })
+  })
+
   describe('basemap change (CR-05)', () => {
     /** What MapLibre does on setStyle: every source and layer, including the overlays, is gone. */
     function replaceStyle(fake: ReturnType<typeof fakeMap>): void {
