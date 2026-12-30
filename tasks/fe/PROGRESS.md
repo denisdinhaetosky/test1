@@ -26,8 +26,10 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 36 | [x] | [FE-22](FE-22-raster-style-panel.md) | Khối Style trong dòng raster layer (CR-07) | 150m | FE-18, FE-21 |
 | 37 | [x] | [FE-19](FE-19-dataset-tab-upload-dragdrop.md) | Tab Dataset, nút Upload, kéo-thả, toast tiến độ (CR-06) | 150m | FE-17 |
 | 38 | [x] | [FE-20](FE-20-basemap-picker-popover.md) | Basemap picker nổi với ảnh xem trước (CR-06) | 90m | FE-17, FE-18 |
+| 39 | [ ] | [FE-23](FE-23-vector-style-state-sync.md) | State style của vector layer và áp lên map (CR-08) | 60m | FE-18, FE-21 |
+| 40 | [ ] | [FE-24](FE-24-vector-style-panel.md) | Khối Style trong dòng vector layer (CR-08) | 90m | FE-23 |
 
-Tổng nhóm: ~1955 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285 + CR-06 660 + CR-07 285).
+Tổng nhóm: ~2105 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285 + CR-06 660 + CR-07 285 + CR-08 150).
 
 ## Checklist
 
@@ -53,6 +55,8 @@ Tổng nhóm: ~1955 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + C
 - [x] **FE-22** — Khối Style trong dòng raster layer (CR-07)
 - [x] **FE-19** — Tab Dataset, nút Upload, kéo-thả, toast tiến độ (CR-06)
 - [x] **FE-20** — Basemap picker nổi với ảnh xem trước (CR-06)
+- [ ] **FE-23** — State style của vector layer và áp lên map (CR-08)
+- [ ] **FE-24** — Khối Style trong dòng vector layer (CR-08)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -73,3 +77,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-29 — FE-14 xong: `BasemapPicker.vue`, câu banner theo tên nền, attribution không thu gọn; Vitest 195, build sạch, Chrome thật 34/34 (gồm TC-FE13-15). Chi tiết trong [FE-14](FE-14-basemap-picker-ui.md).
 - 2026-12-29 — CR-06 (thiết kế lại giao diện Map Viewer): thêm FE-15..FE-20. FE-16 trở đi chờ người dùng duyệt mockup của SH-03. Xem [tasks/README.md §7.5](../README.md#75-cr-06--thiết-kế-lại-giao-diện-map-viewer).
 - 2026-12-29 — CR-07 (chỉnh hiển thị raster khi xem): thêm FE-21 (làm trong lúc chờ duyệt mockup) và FE-22 (sau FE-18); FE-16 thêm `UiSelect`. Xem [tasks/README.md §7.6](../README.md#76-cr-07--chỉnh-hiển-thị-raster-khi-xem).
+- 2026-12-30 — CR-08 (chỉnh hiển thị vector khi xem): thêm FE-23 (state + áp paint) và FE-24 (khối Style vector). Làm trước INT-04. Xem [tasks/README.md §7.7](../README.md#77-cr-08--chỉnh-hiển-thị-vector-khi-xem).

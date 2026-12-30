@@ -7,14 +7,14 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 11 | [x] | [INT-01](INT-01-build-serve-readme-acceptance.md) | Serve build, Docker demo, README, nghiệm thu | 45m | SH-01, BE-01..04, FE-01..05 |
 | 23 | [x] | [INT-02](INT-02-map-viewer-regression-readme-acceptance.md) | Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04) | 120m | SH-02, BE-05..08, FE-08..11 |
 | 27 | [x] | [INT-03](INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | 120m | FE-12..14 |
-| 39 | [ ] | [INT-04](INT-04-redesign-regression-acceptance.md) | Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07) | 165m | SH-03, FE-15..22, BE-09, BE-10 |
+| 41 | [ ] | [INT-04](INT-04-redesign-regression-acceptance.md) | Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08) | 185m | SH-03, FE-15..24, BE-09, BE-10 |
 
 ## Checklist
 
 - [x] **INT-01** — Serve build, Docker demo, README, nghiệm thu
 - [x] **INT-02** — Regression, Docker demo, README, nghiệm thu Map Viewer (CR-04)
 - [x] **INT-03** — Kịch bản đổi basemap, README, nghiệm thu lại (CR-05)
-- [ ] **INT-04** — Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07)
+- [ ] **INT-04** — Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08)
 
 ## Nghiệm thu cuối (§10 của spec)
 
@@ -128,3 +128,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-29 — Sửa race cache tile (phát hiện ở lần nghiệm thu lại phía trên). Nhiều request cùng một tile **chưa cache** trả 500 khi `storage/` là bind mount từ ổ Windows, ở **cả tile bản đồ và tile legacy**. Nguyên nhân: mỗi request cache miss đều render rồi `os.replace` đè cùng một file cache; trên bind mount Windows thao tác đè không nguyên tử nên file biến mất tạm thời giữa lúc request khác vừa thấy nó và lúc gửi. Sửa (backend, `services/storage.py`, `tile.py`, `map_tile.py`): (1) `cached_file`: các request cùng một tile chờ request đầu thay vì render lại (khoá theo đường dẫn, trong một process); (2) `write_bytes_if_absent`: file cache đã có thì không ghi đè (`write_bytes_atomic` giữ nguyên cho metadata, thumbnail, GeoJSON). Test mới `tests/test_tile_cache_race.py` (4 test) mô phỏng filesystem đó (đè file không nguyên tử, render lệch thời gian): **fail trên code cũ** (2 test HTTP, cả tile bản đồ và legacy) và pass sau sửa, chạy 5 lần ổn định. pytest **228 passed**. Kiểm trên đúng môi trường gây lỗi (bind mount từ ổ Windows, 20 request đồng thời cho mỗi tile chưa cache): code cũ **54/2100** lỗi 500 ở tile bản đồ và **57/960** ở tile legacy (lần đo trước: 83/2100); code mới **0/2100** và **0/960**, mọi response cùng tile giống nhau, không còn file tạm. API contract và định dạng cache không đổi. Giới hạn: khoá chỉ có tác dụng trong một process (demo chạy một worker `uvicorn`); nhiều process thì writer sau vẫn thấy file đã có và không ghi đè. §13 nay đạt 16/16.
 - 2026-12-29 — CR-06 (thiết kế lại giao diện Map Viewer): thêm INT-04; tiêu chí nghiệm thu ở spec CR-06 §12. Xem [tasks/README.md §7.5](../README.md#75-cr-06--thiết-kế-lại-giao-diện-map-viewer).
 - 2026-12-29 — CR-07 (chỉnh hiển thị raster khi xem): INT-04 nghiệm thu chung CR-06 + CR-07 (spec CR-07 §11). Xem [tasks/README.md §7.6](../README.md#76-cr-07--chỉnh-hiển-thị-raster-khi-xem).
+- 2026-12-30 — CR-08 (chỉnh hiển thị vector khi xem): INT-04 nghiệm thu chung CR-06 + CR-07 + CR-08 (spec CR-08 §9), +20m. Xem [tasks/README.md §7.7](../README.md#77-cr-08--chỉnh-hiển-thị-vector-khi-xem).
