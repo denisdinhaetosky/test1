@@ -13,7 +13,7 @@ defineProps<{
   /** Name of the current basemap, shown on the fixed last row. */
   basemapName: string
 }>()
-const emit = defineEmits<{ 'open-dataset-tab': [] }>()
+const emit = defineEmits<{ 'open-dataset-tab': []; 'change-basemap': [] }>()
 
 const layersApi = inject(layersKey)
 if (!layersApi) throw new Error('LayerPanel needs the layer state provided by MapView.')
@@ -87,10 +87,6 @@ function menuItems(layer: LogicalLayer) {
 const percent = (layer: LogicalLayer) => Math.round(layer.opacity * 100)
 const bodyId = (layer: LogicalLayer) => `layer-body-${layer.id}`
 
-/** Until the basemap popover exists (FE-20) the button leads to the picker below. */
-function changeBasemap(): void {
-  document.getElementById('basemap-select')?.focus()
-}
 </script>
 
 <template>
@@ -195,9 +191,8 @@ function changeBasemap(): void {
       <span class="min-w-0 flex-1 truncate">
         <span class="text-muted">Basemap: </span><span class="font-medium">{{ basemapName }}</span>
       </span>
-      <UiButton variant="ghost" size="sm" @click="changeBasemap">Đổi basemap</UiButton>
+      <!-- data-basemap-opener: the popover does not treat a click on this button as a click outside. -->
+      <UiButton variant="ghost" size="sm" data-basemap-opener @click="emit('change-basemap')">Đổi basemap</UiButton>
     </div>
-
-    <slot />
   </section>
 </template>

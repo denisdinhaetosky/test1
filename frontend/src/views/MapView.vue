@@ -37,6 +37,7 @@ const uploadPanel = ref<InstanceType<typeof MapUploadPanel> | null>(null)
 // The panel is only hidden when collapsed, so the upload in progress and the lists keep their state.
 const panelOpen = ref(true)
 const activeTab = ref('layer')
+const basemapOpen = ref(false)
 const tabs = computed(() => [
   { id: 'layer', label: 'Layer', badge: layersApi.layers.value.length },
   { id: 'dataset', label: 'Dataset' },
@@ -150,9 +151,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
       <UiTabs ref="tabsRef" v-model="activeTab" :tabs="tabs" label="Khu vực của panel" id-prefix="mv">
         <template #layer>
           <div class="px-3 pt-1 pb-3">
-            <LayerPanel :basemap-name="basemapName" @open-dataset-tab="tabsRef?.select('dataset', true)">
-              <BasemapPicker :catalog="catalog" :selected-id="basemapId" :loading="basemapLoading" @select="setBasemap" />
-            </LayerPanel>
+            <LayerPanel
+              :basemap-name="basemapName"
+              @open-dataset-tab="tabsRef?.select('dataset', true)"
+              @change-basemap="basemapOpen = true"
+            />
           </div>
         </template>
         <template #dataset>
@@ -171,6 +174,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
         </RouterLink>
       </footer>
     </UiPanel>
+
+    <BasemapPicker v-model:open="basemapOpen" :catalog="catalog" :selected-id="basemapId" :loading="basemapLoading" @select="setBasemap" />
 
     <div v-show="!panelOpen" class="mv-float absolute top-3 left-3 z-20 rounded-[12px] p-1">
       <UiIconButton id="mv-open-panel" label="Mở panel" :icon="PanelLeftOpen" tooltip-align="start" @click="setPanelOpen(true)" />

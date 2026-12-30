@@ -45,12 +45,12 @@ Bối cảnh: `BasemapPicker.vue` hiện là `<select>` gốc trong tab Layer. `
 
 ## Acceptance Criteria
 
-- [ ] AC1: Picker liệt kê đúng danh mục, nhóm và thứ tự như CR-05 (có "Nền cấu hình" khi đặt env); ảnh đúng nền; nền không ảnh có icon.
-- [ ] AC2: Chọn bằng chuột và bằng bàn phím đổi nền ngay; radio phản ánh `basemapId`, kể cả khi tự chuyển "Không nền".
-- [ ] AC3: Mở/đóng đúng hành vi focus; Esc và click ra ngoài đóng; nút có `aria-expanded` đúng.
-- [ ] AC4: Trạng thái tải và banner dùng câu mới, được đọc (`role`); banner tắt khi chọn nền khác.
-- [ ] AC5: K1 (đổi liên tục bằng phím mũi tên), K5, K6 vẫn đạt với picker mới.
-- [ ] AC6: Mỗi ảnh ≤ 20 KB; tổng ảnh ≤ 100 KB; Vitest và build pass.
+- [x] AC1: Picker liệt kê đúng danh mục, nhóm và thứ tự như CR-05 (có "Nền cấu hình" khi đặt env); ảnh đúng nền; nền không ảnh có icon.
+- [x] AC2: Chọn bằng chuột và bằng bàn phím đổi nền ngay; radio phản ánh `basemapId`, kể cả khi tự chuyển "Không nền".
+- [x] AC3: Mở/đóng đúng hành vi focus; Esc và click ra ngoài đóng; nút có `aria-expanded` đúng.
+- [x] AC4: Trạng thái tải và banner dùng câu mới, được đọc (`role`); banner tắt khi chọn nền khác.
+- [x] AC5: K1 (đổi liên tục bằng phím mũi tên), K5, K6 vẫn đạt với picker mới.
+- [x] AC6: Mỗi ảnh ≤ 20 KB; tổng ảnh ≤ 100 KB; Vitest và build pass.
 
 ## Test cases
 
@@ -73,4 +73,27 @@ Bối cảnh: `BasemapPicker.vue` hiện là `<select>` gốc trong tab Layer. `
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-30. Auto: `npm run build` (gồm `vue-tsc -b`) pass; `npx vitest run` 323 pass / 31 file (mới: `basemapThumbnails.spec` gồm kiểm tra kích thước 5 ảnh ≤ 20 KB và tổng ≤ 100 KB; `basemapMessages.spec` cập nhật theo câu mới).
+
+**Ảnh xem trước (TC-FE20-09):** chụp một lần bằng trang MapLibre tạm + `playwright-core` (thư mục tạm ngoài repo, đã xoá): viewport 576 × 360, tâm `[105.85, 21.03]`, zoom 11, không overlay, hạ xuống 192 × 120 bằng canvas và nén webp (`toBlob`, quality 0,8). Kích thước: positron 4.896 B, liberty 7.570 B, bright 7.220 B, dark 2.986 B, osm 8.346 B (tổng 31 KB). Nguồn ghi trong `basemapThumbnails.ts`: © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. Style Liberty/Bright báo vài cảnh báo filter và thiếu ảnh `wood-pattern` ở bản MapLibre 6.23; không ảnh hưởng ảnh chụp.
+
+Chrome thật (`playwright-core`, backend + Vite cổng 18000/15173): 49 kiểm tra, 0 fail, không lỗi console.
+
+| TC | Kết quả |
+|---|---|
+| TC-FE20-01, 02 | Pass (Vitest) |
+| TC-FE20-03 | Pass: thứ tự Vector (Positron, Liberty, Bright, Dark) → Raster (OpenStreetMap) → Không nền; mỗi nhóm `role=group` có tên; 5 ảnh tải được, "Không nền" dùng icon; chọn bằng chuột đổi nền (đã thấy request style của từng nền) và popover vẫn mở. Build có `VITE_BASEMAP_STYLE_URL` (chạy Vite với biến môi trường): "Nền cấu hình" đứng đầu nhóm Vector, dùng icon, được chọn mặc định |
+| TC-FE20-04 (K1) | Pass: Enter mở, focus vào radio đang chọn, ArrowRight ×10 nhanh → radio cuối = nền đã lưu (`osm`), không lỗi console |
+| TC-FE20-05 (K5) | Pass: chặn `tiles.openfreemap.org`, chọn Bright → radio "Không nền", banner `Không tải được basemap "Bright". Đang hiển thị không nền.`; gỡ chặn, chọn OSM → banner tắt |
+| TC-FE20-06 (K6) | Pass: chặn `tile.openstreetmap.org`, chọn OSM → radio vẫn OSM, banner `Không tải được basemap "OpenStreetMap". Kiểm tra kết nối mạng.` |
+| TC-FE20-07 | Pass: Enter mở / Esc đóng, focus về nút, `aria-expanded` đúng; click ra map đóng; nút bật tắt; nút đóng (X) trả focus về nút; "Đổi basemap" ở tab Layer mở popover và focus vào radio đang chọn, bấm lần nữa khi đang mở thì vẫn mở. Lỗi tìm thấy: Esc không đóng khi focus đang ở nút "Đổi basemap" (nằm ngoài popover) → chuyển lắng nghe Esc lên `document` |
+| TC-FE20-08 | Pass: 1920 × 1080, 1366 × 768, 1024 × 768 × 2 theme: popover nằm trong viewport (320 × 630), khi đóng nút không che nút zoom. Chưa chụp 768 × 1024 |
+| Loading | Pass: spinner trên ô đang chọn và dòng `role=status` "Đang tải basemap…" (luôn có trong DOM), hết thì xoá |
+
+Quyết định nhỏ: click ra ngoài đóng popover nhưng KHÔNG kéo focus về nút (focus ở nơi người dùng vừa click); Esc và nút đóng thì trả focus về nút. Spec §7.5 viết chung "Esc hoặc click ra ngoài → đóng, focus về nút"; nếu muốn đúng từng chữ thì đổi một dòng.
+
+Thay đổi: bỏ `<select id="basemap-select">` và slot trong `LayerPanel`; dòng "Basemap: …" phát `change-basemap`, `MapView` giữ `basemapOpen`. Câu chữ theo spec §8 ("Basemap", "Đang tải basemap…", banner `Không tải được basemap "{name}"…`).
+
+Selector cho INT-04: nút `#mv-basemap-button` (tên "Basemap", `aria-haspopup=dialog`, `aria-expanded`), `getByRole('dialog', { name: 'Chọn basemap' })`, radio `name=basemap` (nhãn là tên nền), nút "Đóng chọn basemap", nút "Đổi basemap" ở tab Layer.
+
+Chưa kiểm tra: màn hình 768 × 1024. Dọn dẹp: dừng `fe20-backend` và Vite, xoá thư mục tạm.
