@@ -41,11 +41,11 @@ Bối cảnh: mỗi component hiện tự viết class nút (ví dụ hằng `BU
 
 ## Acceptance Criteria
 
-- [ ] AC1: `rovingFocus` đúng cho mọi phím, bỏ qua disabled, quay vòng, danh sách rỗng hoặc toàn disabled không lỗi.
-- [ ] AC2: `toasts`: thêm/cập nhật/đóng đúng; `info`/`success` tự tắt sau 5 s, tạm dừng khi hover/focus; `error`/`warning`/`progress` không tự tắt; quá 4 toast thì bỏ toast tự tắt cũ nhất.
-- [ ] AC3: Các component build được, có props/emit có kiểu, dùng token; không có class màu Tailwind mặc định (`gray-*`, `blue-*`) trong `components/ui/`.
-- [ ] AC4: Vitest và build pass.
-- [ ] AC5: `frontend/CLAUDE.md` mô tả đúng bộ component vừa làm.
+- [x] AC1: `rovingFocus` đúng cho mọi phím, bỏ qua disabled, quay vòng, danh sách rỗng hoặc toàn disabled không lỗi.
+- [x] AC2: `toasts`: thêm/cập nhật/đóng đúng; `info`/`success` tự tắt sau 5 s, tạm dừng khi hover/focus; `error`/`warning`/`progress` không tự tắt; quá 4 toast thì bỏ toast tự tắt cũ nhất.
+- [x] AC3: Các component build được, có props/emit có kiểu, dùng token; không có class màu Tailwind mặc định (`gray-*`, `blue-*`) trong `components/ui/`.
+- [x] AC4: Vitest và build pass.
+- [x] AC5: `frontend/CLAUDE.md` mô tả đúng bộ component vừa làm.
 
 ## Test cases
 
@@ -65,4 +65,26 @@ Bối cảnh: mỗi component hiện tự viết class nút (ví dụ hằng `BU
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày: 2026-12-30.
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `npx vitest run` | Pass: 25 file, 272 test. Mới: `rovingFocus.spec.ts` 9 (TC-FE16-01, 02), `toasts.spec.ts` 12 (TC-FE16-03..06), `menuPlacement.spec.ts` 4 |
+| `npx vue-tsc --noEmit` | Không lỗi (exit 0) |
+| `npm run build` | Pass |
+| TC-FE16-07: tìm `gray-`, `blue-`, `red-`, `amber-`, `green-`, `slate-`, `zinc-` + số trong `components/ui/` | 0 kết quả |
+| Kiểm tra trên Chrome thật (`playwright-core`, Vite cổng 15173), trang thử tạm `ui-check.html` + `src/uiCheck.ts` dựng mọi component trong `.mv-root`; đã xoá, không commit | Xem dưới |
+
+Kết quả trên Chrome thật (cả 2 theme, ảnh chụp đã xem lại):
+- `UiTabs`: → chuyển và kích hoạt tab kế, quay vòng, Home/End đúng; `tabindex` 0 cho tab chọn, -1 cho tab còn lại; badge hiện; panel của tab không chọn bị `hidden`, panel chọn hiện.
+- `UiMenu`: Enter mở và focus mục đầu, ↑ mở và focus mục cuối, ↓/↑ di chuyển và quay vòng, Esc đóng và trả focus về nút (`aria-expanded` đổi đúng), chọn mục phát `select` rồi trả focus về nút, click ra ngoài và Tab đều đóng. Menu nằm trong `.mv-root` (có token).
+- `UiToastRegion`: `info`/`success` tự tắt sau 5 s; toast đang bị hover không tắt, rời chuột thì đếm tiếp; `error` là `role="alert"` và là phần tử mới sau mỗi `update`; toast `progress` có `role="progressbar"` với `aria-valuenow`, `aria-valuetext`, nút "Hủy" chạy đúng, không có nút đóng.
+- `UiSlider`: ←/→ đổi giá trị (bước 5), phát `update:modelValue` rồi `change`, phần tô theo giá trị. `UiSelect`: giá trị số vẫn là số, mục và select disabled đúng.
+- `UiButton`: `ariaDisabled` không phát `click` nhưng vẫn focus được; `UiIconButton`: `aria-pressed` đúng cho toggle, không có cho nút thường, tooltip hiện khi `:focus-visible`.
+- Chưa kiểm tra bằng mắt: tương phản của từng token trên map thật (đã đo ở SH-03), và Firefox (`::-moz-range-*` viết theo mockup nhưng chưa chạy).
+
+Ghi chú:
+- `UiTabs` cần `idPrefix` (id duy nhất của tab và panel) và nhận nội dung từng tab qua slot tên là id tab; mọi panel luôn được mount để giữ trạng thái khi đổi tab.
+- `UiMenu` dùng Teleport vào `.mv-root` và `position: fixed` (hàm `placeMenu`, có test) vì danh sách layer cuộn trong panel và sẽ cắt menu nếu để `absolute`.
+- Toast chỉ có một hàng đợi; khi quá 4 toast thì bỏ lần lượt `info`/`success` cũ nhất, rồi `warning`, rồi `error`; không bao giờ bỏ `progress` (spec chỉ nói toast tự tắt; hai mức sau là bổ sung để hàng đợi không phình ra).
+- Lỗi tìm thấy và sửa trong lúc làm: `UiMenu` truyền hàm `close(returnFocus)` trực tiếp làm listener `resize`, nên sự kiện được hiểu là `returnFocus = true`; đã đổi sang `onResize`. `vue-tsc` phát hiện, `npm run build` không bắt được (build không chạy type-check).

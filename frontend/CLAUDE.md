@@ -17,9 +17,18 @@
 
 ## Component
 
-- Dùng component trong `src/components/ui/` (`UiButton`, `UiIconButton`, `UiPanel`, `UiTabs`, `UiMenu`, `UiToast`, `UiSlider`, `UiBadge`, có từ FE-16) thay vì tự viết class nút, menu, thông báo. Thiếu biến thể thì bổ sung vào component đó, không tạo bản sao cục bộ.
+- Dùng component trong `src/components/ui/` thay vì tự viết class nút, menu, thông báo. Thiếu biến thể thì bổ sung vào component đó, không tạo bản sao cục bộ:
+  - `UiButton`: `variant` (`primary` | `secondary` mặc định | `ghost` | `danger`), `size` (`sm` | `md`), `disabled`, `ariaDisabled` (trông như disabled, vẫn focus được, không phát `click`). Emit `click`.
+  - `UiIconButton`: `label` (bắt buộc: `aria-label` và tooltip hiện khi hover/`:focus-visible`), `icon` (component từ `@lucide/vue`), `pressed` (có giá trị → toggle, `aria-pressed`), `size`, `disabled`, `tooltipAlign` (`end` mặc định | `start`). Emit `click`.
+  - `UiPanel`: `label` (bắt buộc, `aria-label` của vùng); mặt phẳng nổi, vị trí và kích thước do nơi dùng đặt bằng class.
+  - `UiTabs`: `tabs` (`{ id, label, badge? }`), `v-model` (id tab chọn), `label`, `idPrefix`; nội dung mỗi tab qua slot tên là `id` (mọi panel luôn được mount, chỉ ẩn). Phím ←/→/Home/End, kích hoạt tự động. `defineExpose({ select(id, focus?) })` để chuyển tab từ nơi khác.
+  - `UiMenu`: `label` (nhãn nút `⋯`), `items` (`{ id, label, icon?, danger?, disabled? }`); emit `select(id)`. Menu mở trong `.mv-root` (Teleport, `position: fixed`), đóng khi chọn/Esc/Tab/click ngoài; trả focus về nút trừ khi handler đã chuyển focus đi nơi khác.
+  - `UiToastRegion` (`api` = kết quả `createToasts()`) và `UiToast`: vùng `aria-live` luôn có trong DOM; lỗi là `role="alert"`, mỗi lần cập nhật là phần tử mới. Vị trí do nơi dùng đặt bằng class.
+  - `UiSlider`: `v-model` (số), `min`, `max`, `step`, `label`, `disabled`; emit `update:modelValue` khi kéo, `change` khi chốt giá trị.
+  - `UiSelect`: `v-model`, `options` (`{ value, label, disabled? }`, giá trị số vẫn là số), `label`, `disabled`; là `<select>` gốc.
+  - `UiBadge`: `variant` (`neutral` | `accent` | `warning` | `danger`).
 - Không thêm thư viện UI component, Pinia, Storybook.
-- Thông báo cho người dùng trong Map Viewer dùng toast (`useToasts`, từ FE-16), không thêm dòng chữ trạng thái rời rạc.
+- Thông báo cho người dùng trong Map Viewer dùng toast, không thêm dòng chữ trạng thái rời rạc. `MapView` gọi `createToasts()` một lần và `provide(toastsKey, …)`; nơi khác dùng `useToasts()`: `show({ kind, title, text?, progress?, action? })` trả id (`kind`: `info` | `success` | `warning` | `error` | `progress`), `update(id, patch)`, `dismiss(id)`. `info`/`success` tự tắt sau 5 s (dừng khi hover/focus), `warning`/`error`/`progress` không tự tắt; tối đa 4 toast cùng lúc. Logic hàng đợi ở `src/lib/toasts.ts`.
 
 ## Truy cập và trạng thái
 

@@ -87,3 +87,62 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Floating surface: panel, popover, menu, toast (spec §5.3). Falls back to a solid surface without backdrop-filter. */
+.mv-root .mv-float {
+  background: var(--mv-surface);
+  border: 1px solid var(--mv-border);
+  box-shadow: var(--mv-shadow-float);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mv-root[data-theme="dark"] { --mv-surface: rgb(15 23 42); }
+  .mv-root[data-theme="light"] { --mv-surface: rgb(255 255 255); }
+}
+/* Menus and toasts are teleported inside .mv-root, so they have the tokens too. */
+
+.mv-root .mv-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mv-border-strong) transparent;
+}
+
+/* Range input (UiSlider): the native control, styled. --mv-fill is set from the value by the component. */
+.mv-root .mv-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.mv-root .mv-slider:disabled { opacity: 0.45; cursor: not-allowed; }
+.mv-root .mv-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--mv-accent) var(--mv-fill, 0%), var(--mv-border-strong) var(--mv-fill, 0%));
+}
+.mv-root .mv-slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--mv-border-strong); }
+.mv-root .mv-slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--mv-accent); }
+.mv-root .mv-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--mv-accent);
+  border: 2px solid var(--mv-surface);
+  box-shadow: 0 0 0 1px var(--mv-accent);
+}
+.mv-root .mv-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--mv-accent);
+  border: 2px solid var(--mv-surface);
+  box-shadow: 0 0 0 1px var(--mv-accent);
+}
+
+/* Native <select> (UiSelect): the open list uses a solid colour, the translucent tokens do not work there. */
+.mv-root .mv-select option { background: Canvas; color: CanvasText; }
