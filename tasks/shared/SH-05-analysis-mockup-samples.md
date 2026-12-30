@@ -35,9 +35,9 @@ As the product owner, I want to approve the drawing toolbar and the Analysis tab
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mockup có đủ màn hình/trạng thái ở mục Phạm vi 1, cả 2 theme, chụp kiểm bằng Chrome.
-- [ ] AC2: Màu vùng vẽ đạt ≥ 3:1 trên nền sáng nhất và tối nhất (ghi số đo).
-- [ ] AC3: `make_samples.py` sinh đủ 4 file mẫu; NDVI của từng khối ghi trong docstring.
+- [x] AC1: Mockup có đủ màn hình/trạng thái ở mục Phạm vi 1, cả 2 theme, chụp kiểm bằng Chrome.
+- [x] AC2: Màu vùng vẽ đạt ≥ 3:1 trên nền sáng nhất và tối nhất (ghi số đo).
+- [x] AC3: `make_samples.py` sinh đủ 4 file mẫu; NDVI của từng khối ghi trong docstring.
 - [ ] AC4: Người dùng đã duyệt mockup (ghi ngày, điều chỉnh).
 
 ## Test cases
@@ -54,4 +54,55 @@ As the product owner, I want to approve the drawing toolbar and the Analysis tab
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**Trạng thái (2026-12-30): AC1–AC3 đạt, AC4 chờ người dùng duyệt.** Chưa bắt đầu FE-25 cho tới khi AC4 xong.
+
+### Dữ liệu mẫu (TC-SH05-02)
+
+Lệnh: `MSYS_NO_PATHCONV=1 docker compose run --rm backend python scripts/make_samples.py`. Sinh thêm 4 file vào `storage/samples` (đã bị gitignore): `geotiff_4band_ndvi_known.tif`, `geotiff_4band_scaled.tif`, `geotiff_4band_no_names.tif` (mỗi file 0,6 MB, 400 × 200 px, 4 × 2 khối 100 × 100 px, EPSG:32648), `vector_fields_polygons.geojson` (7 feature). Các file mẫu cũ được sinh lại giống hệt (git status không đổi ngoài `make_samples.py`). NDVI từng khối ghi trong docstring của script.
+
+Kiểm bằng API thật (storage tạm, không đụng `storage/`): upload 3 raster và vector, rồi `POST /api/rasters/{id}/analysis/index` với `vectorFeature`:
+
+| fid | Vùng | Mean | Pixel hợp lệ |
+|---|---|---|---|
+| 0 | Khối A | 0,5 | 10 000 |
+| 1 | Khối B và C (id trùng) | −0,1 | 20 000 |
+| 2 | Khối D (id chuỗi) | 0,8 | 10 000 |
+| 3 | Khối G có lỗ (không có id) | 0,5 | 7 500 (lỗ bị loại) |
+| 4 | A và H (MultiPolygon) | 0,65 | 20 000 |
+| 5 | Dải trên D và H, không có tên | 0,8 | 10 000 |
+| 6 | Khối E (toàn NoData) | — | 422 `NO_VALID_PIXELS` |
+
+Raster `_scaled` (scale 0,0001, offset −0,1) cho cùng NDVI với raster gốc (fid 0: 0,5; fid 2: 0,8). `geotiff_4band_ndvi_known.tif` và `_scaled` có gợi ý band Red 3 / NIR 4 (nguồn `description`); `geotiff_4band_no_names.tif` không có gợi ý. Mô tả band đúng 4 tên Blue, Green, Red, NIR. `fid` bắt đầu từ 0.
+
+### Mockup (TC-SH05-01)
+
+`docs/design/map-viewer-mockup.html` có thêm tab thứ ba "Phân tích" và 2 nhóm màn trong thanh điều khiển: **r** (vẽ vùng: `r-idle`, `r-none`, `r-rect`, `r-poly`, `r-edit`) và **n** (tab Phân tích: `n-noraster`, `n-noregion`, `n-ready`, `n-same`, `n-nohint`, `n-scale-file`, `n-scale-override`, `n-computing`, `n-result`, `n-estimated`, `n-outofrange`, `n-coverage`, `n-stale`, `n-error`, `n-save`, `n-feature`, `n-feature-sel`, `n-feature-many`). Phía dưới trang có bảng đo tương phản màu vùng, bảng ngưỡng NDVI và danh sách điểm cần duyệt.
+
+Chrome thật (script `playwright-core` trong thư mục tạm ngoài repo, đã xoá sau khi xong): 23 màn × 2 theme × 2 khung (1366, 1024) = **92 ảnh**; không có lỗi console, không có nội dung tràn ngang panel hay toolbar, toolbar không chồng control zoom. Đã xem trực tiếp: `r-idle`, `r-poly`, `r-edit`, `n-ready`, `n-result`, `n-error`, `n-scale-override`, `n-save`, `n-feature`, `n-outofrange` ở cả hai theme. Mockup là trang tĩnh nên không kiểm phím và focus; phần đó kiểm ở FE-26..FE-28.
+
+### Đo tương phản màu vùng (AC2)
+
+Màu vùng vẽ **`#c026d3`** (tím hồng), cũng là màu của feature vector đang chọn. Nét ≥ 3:1 (WCAG 1.4.11) với các nền cùng bộ với CR-08:
+
+| Basemap | Nền | Tương phản |
+|---|---|---|
+| Positron | `#f2f3f0` | 4,23 |
+| Liberty | `#f8f4f0` | 4,30 |
+| OpenStreetMap | `#f2efe9` | 4,10 |
+| Không nền | `#f3f4f6` | 4,28 |
+| Dark | `#0c0c0c` | 4,15 |
+
+Nhỏ nhất 4,10 (sáng) và 4,15 (tối). Vùng thường nét đứt 2 px, vùng đang chọn nét liền 3,5 px (khác độ dày và kiểu nét, không chỉ màu). Màu này khác 8 màu tự gán của vector (CR-08) nhưng gần hồng `#d81b60` và tím `#9467bd`; vì vậy vùng vẽ phân biệt bằng kiểu nét và đỉnh kéo được. Chưa đo trên raster hoặc vector có màu bất kỳ (không đo trước được).
+
+### Điều chỉnh so với spec, cần người dùng duyệt
+
+1. **Backspace** không bỏ được đỉnh khi vẽ polygon (kết quả SH-04). Hướng dẫn trong toolbar chỉ ghi Enter, bấm đúp, bấm đỉnh đầu và Esc.
+2. Toolbar vẽ chỉ hiện khi tab Phân tích đang mở (vùng đã vẽ vẫn hiện ở các tab khác); các màn a–k đã duyệt ở CR-06/07 không đổi ngoài tab thứ ba.
+3. "Đã cũ" làm mờ biểu đồ và đổi số sang màu chữ phụ, không làm mờ chữ, để chữ vẫn đạt 4,5:1.
+4. Câu cảnh báo vùng ra ngoài raster viết là "Chỉ ≈ x % diện tích vùng nằm trong raster" (spec chưa nói rõ x là phần nào).
+5. Chọn vùng để tính bằng danh sách radio, mỗi lần một vùng.
+6. Bảng ngưỡng NDVI (Nước < 0, Đất trống 0–0,2, Thưa 0,2–0,5, Dày ≥ 0,5) và màu từng nhóm.
+
+### Duyệt (AC4, TC-SH05-03)
+
+_Chờ người dùng duyệt. Ghi ngày và điều chỉnh vào đây._
