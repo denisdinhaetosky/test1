@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFi
 from app.api.responses import file_response, png_bytes_response, png_file_response
 from app.config import Settings, get_settings
 from app.errors import AppError
+from app.services.bands import ensure_band_info
 from app.services.geo import ensure_map_metadata
 from app.services.map_tile import EMPTY_ETAG, EMPTY_PNG, get_map_tile_path, get_styled_map_tile
 from app.services.stats import get_stats_path
@@ -27,6 +28,11 @@ def _not_found(raster_id: str) -> AppError:
 
 
 # Handlers are sync (`def`) so FastAPI runs the blocking raster work in its threadpool.
+def _complete(storage: Storage, metadata: dict[str, Any], settings: Settings) -> dict[str, Any]:
+    """Metadata as returned to clients: fields added after a raster was uploaded are filled in once (CR-04, CR-09)."""
+    return ensure_band_info(storage, ensure_map_metadata(storage, metadata, settings))
+
+
 @router.post("", status_code=201)
 def upload_raster(
     file: UploadFile = File(...),
@@ -40,7 +46,7 @@ def upload_raster(
 def list_rasters(
     storage: Storage = Depends(get_storage), settings: Settings = Depends(get_settings)
 ) -> dict[str, Any]:
-    return {"items": [ensure_map_metadata(storage, item, settings) for item in storage.list_metadata()]}
+    return {"items": [_complete(storage, item, settings) for item in storage.list_metadata()]}
 
 
 @router.get("/{raster_id}")
@@ -50,7 +56,7 @@ def get_raster(
     metadata = storage.load_metadata(raster_id)
     if metadata is None:
         raise _not_found(raster_id)
-    return ensure_map_metadata(storage, metadata, settings)
+    return _complete(storage, metadata, settings)
 
 
 @router.get("/{raster_id}/thumbnail.png")

@@ -283,7 +283,7 @@ Không có tham số style nào → hành vi, header và cache đĩa **giống h
 
 # API contract — chọn vùng và tính NDVI (CR-09)
 
-Nguồn: [spec CR-09 §5, §6](../specs/region-index-analysis-spec.md). Phần BE-11 (`fid`, danh sách feature) ở dưới; thông tin band (BE-12) và tính chỉ số (BE-13) thêm sau.
+Nguồn: [spec CR-09 §5, §6](../specs/region-index-analysis-spec.md). Phần BE-11 (`fid`, danh sách feature) ở dưới; thông tin band (BE-12) ở dưới; tính chỉ số (BE-13) thêm sau.
 
 ## Định danh feature `fid` (BE-11)
 
@@ -311,6 +311,28 @@ Nguồn: [spec CR-09 §5, §6](../specs/region-index-analysis-spec.md). Phần B
 - `label`: giá trị của thuộc tính đầu tiên theo thứ tự `name`, `Name`, `NAME`, `ten`, `title` mà giá trị là chuỗi không rỗng (chuỗi chỉ có khoảng trắng bị bỏ qua); giữ nguyên chuỗi. Không có thì `null`.
 - `geometry` mặc định `polygon`; giá trị khác (kể cả rỗng) → 422 `INVALID_REQUEST`. Vector không tồn tại hoặc ID sai định dạng → 404 `VECTOR_NOT_FOUND`.
 - Nếu dataset cũ không đọc/ghi được lúc đánh số → 500 `INTERNAL_ERROR` (thử lại được).
+
+## Field mới của `RasterMetadata` (BE-12)
+
+```json
+{
+  "bandInfo": [
+    { "band": 1, "description": "blue", "colorInterp": "gray", "wavelengthUm": null, "scale": 1.0, "offset": 0.0 },
+    { "band": 3, "description": "red", "colorInterp": "undefined", "wavelengthUm": 0.665, "scale": 0.0001, "offset": -0.1 }
+  ],
+  "indexBandSuggestion": { "red": 3, "nir": 4, "source": { "red": "description", "nir": "description" } }
+}
+```
+
+- `bandInfo`: một mục mỗi band (`band` bắt đầu từ 1). `description`: tên band trong file, `null` nếu không có hoặc chỉ có khoảng trắng. `colorInterp`: như `RasterMetadata.colorInterp` (chữ thường; có thể là `nir` với GDAL ≥ 3.10, rasterio 1.5 có kiểu này). `wavelengthUm`: `CENTRAL_WAVELENGTH_UM` của band (metadata domain `IMAGERY`, GDAL ≥ 3.10), `null` nếu không có. `scale`, `offset`: giá trị GDAL của band (mặc định 1 và 0); trùng với `scales`, `offsets` (CR-04).
+- `indexBandSuggestion`: `red`, `nir` là số band (từ 1) hoặc `null`; `source.red`, `source.nir` là `colorInterp` | `description` | `wavelength` | `null`. Chỉ lặp lại điều file ghi, không đoán.
+  - Mỗi vai trò độc lập, kiểm theo thứ tự `colorInterp` → `description` → `wavelength`; nguồn đầu tiên có band khớp quyết định. Nếu nguồn đó khớp **nhiều hơn một** band thì vai trò là `null` và không thử nguồn sau (một file ghi "Red" hai lần không rõ hơn nhờ bước sóng).
+  - `colorInterp`: `red` → Red, `nir` → NIR.
+  - `description`: khớp cả chuỗi sau khi bỏ khoảng trắng thừa, không phân biệt hoa thường: Red = `red`; NIR = `nir`, `near infrared`, `near-infrared`. `Red Edge`, `Red (665 nm)`, `Near_Infrared` không khớp.
+  - `wavelength` (µm, gồm hai đầu): Red 0,62–0,69; NIR 0,76–0,90.
+  - Không bao giờ dùng mã band (`B4`, `B04`, `B8`…) hay số thứ tự band.
+- Ảnh RGB thường có `red` (từ `colorInterp`) và `nir = null`: không đủ để tính NDVI.
+- Raster upload trước CR-09 được bổ sung hai field này một lần khi đọc metadata (`GET /api/rasters`, `GET /api/rasters/{id}`; chỉ đọc header). File không đọc được vĩnh viễn (mất file, không phải TIFF) được lưu với `bandInfo: []` và gợi ý toàn `null`; lỗi đọc tạm thời chỉ trả cho request đó, không lưu.
 
 ## Mã lỗi mới (CR-09)
 

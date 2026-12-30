@@ -15,7 +15,7 @@ CONTRACT_KEYS = {
     "transform", "nodata", "colorInterp", "blockShapes", "overviews", "tileSize", "tileColumns",
     "tileRows", "outputSizes", "render", "thumbnailUrl", "thumbnailWidth", "thumbnailHeight",
     "overviewsExternal", "sourceBounds", "geographicBounds", "scales", "offsets", "maskFlags",
-    "mapDisplayable", "mapReason", "map",
+    "mapDisplayable", "mapReason", "map", "bandInfo", "indexBandSuggestion",
 }
 
 

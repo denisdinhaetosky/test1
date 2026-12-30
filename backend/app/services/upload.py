@@ -8,6 +8,7 @@ from typing import Any, BinaryIO
 
 from app.config import Settings
 from app.errors import AppError
+from app.services.bands import band_fields
 from app.services.geo import compute_map_info
 from app.services.overview import ensure_external_overviews
 from app.services.raster import choose_render, extract_metadata, open_raster
@@ -57,6 +58,7 @@ def process_upload(
         with src:
             raster_info = extract_metadata(src)
             map_info = compute_map_info(src, original, raster_id, RENDER_VERSION, settings)
+            bands = band_fields(src)
             try:
                 thumbnail = build_thumbnail(src, spec, settings)
             except AppError:
@@ -74,6 +76,7 @@ def process_upload(
             **raster_info,
             "overviewsExternal": overviews_external,
             **map_info,
+            **bands,
             "tileSize": settings.tile_size,
             "tileColumns": math.ceil(raster_info["width"] / settings.tile_size),
             "tileRows": math.ceil(raster_info["height"] / settings.tile_size),
