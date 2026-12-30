@@ -5,7 +5,7 @@
 | Type | Task |
 | Epic | Integration |
 | Ước lượng | 150m |
-| Phụ thuộc | SH-04, SH-05, BE-11..BE-13, FE-25..FE-29 |
+| Phụ thuộc | SH-04, SH-05, BE-11..BE-14, FE-25..FE-28, FE-30 (FE-29 hoãn) |
 | Spec | `region-index-analysis-spec.md` §10 |
 
 ## Mô tả
@@ -27,7 +27,7 @@ As the product owner, I want the whole CR-09 flow checked on a clean build toget
 
 ## Acceptance Criteria
 
-- [ ] AC1: Spec §10 đạt 11/11 (ghi bằng chứng từng mục).
+- [ ] AC1: Spec §10 đạt 10/10 (ghi bằng chứng từng mục; mục 8 hoãn cùng FE-29).
 - [ ] AC2: Regression không có lỗi mới.
 - [ ] AC3: README cập nhật.
 - [ ] AC4: Dọn dẹp xong; không đụng container/cổng của người dùng.

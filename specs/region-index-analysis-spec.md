@@ -36,7 +36,7 @@ Tài liệu này bổ sung [`map-viewer-upgrade-spec.md`](map-viewer-upgrade-spe
 |---|---|---|
 | 1 | Nguồn vùng | Cả hai: vẽ rectangle/polygon và chọn polygon từ vector layer có sẵn |
 | 2 | Lớp màu NDVI | Thống kê trước. Lớp màu để sau, nếu còn thời gian thì tái sử dụng render raster và color ramp hiện có |
-| 3 | Lưu vùng | Có: lưu vùng đã vẽ thành vector dataset qua `POST /api/vectors` hiện có. Không bắt buộc lưu mới được tính |
+| 3 | Lưu vùng | Có: lưu vùng đã vẽ thành vector dataset qua `POST /api/vectors` hiện có. Không bắt buộc lưu mới được tính. **Hoãn 30/12/2026 (người dùng quyết định):** chưa cần lưu vùng lên server; CR-09 chỉ dùng vùng vẽ trong phiên ở frontend. FE-29 chuyển sang CR sau. |
 | 4 | Band | Không giới hạn cảm biến, không hardcode thứ tự band. Người dùng chọn Red và NIR; tự gợi ý khi metadata đủ thông tin |
 | 5 | Scale/offset | Áp đúng một lần. Mặc định lấy từ file; cho phép ghi đè theo từng band (ghi đè **thay** giá trị của file, không cộng dồn) |
 | 6 | Số feature | Mỗi lần tính cho một feature/vùng. Batch ở CR sau |
@@ -235,6 +235,8 @@ Tab thứ ba của panel nổi (`UiTabs`). Bố cục chốt ở mockup:
 
 ### 7.5. Lưu vùng thành Dataset
 
+> **Hoãn 30/12/2026 (người dùng quyết định):** chưa cần lưu vùng lên server; CR-09 chỉ dùng vùng vẽ trong phiên ở frontend. FE-29 chuyển sang CR sau. Phần dưới giữ làm thiết kế cho CR sau.
+
 - Nút "Lưu thành Dataset" cho vùng vẽ đang chọn; nhập tên (mặc định `vung-YYYYMMDD-HHmmss`), lưu thành `{tên}.geojson`: FeatureCollection một feature, `properties: { name }`.
 - Gửi qua `uploadVectorWithProgress` (`POST /api/vectors`), toast tiến độ/kết quả như upload hiện có. Thành công → dataset hiện trong tab Dataset, **không** tự thêm thành layer; vùng vẽ giữ nguyên.
 - Lỗi (giới hạn, mạng) → toast lỗi, vùng không mất.
@@ -278,13 +280,14 @@ Thay đổi có chủ đích ở dữ liệu đã lưu: `id` của feature trong
 - [ ] 5. Scale/offset: từ file, ghi đè, không áp hai lần; kết quả hiện nguồn scale/offset.
 - [ ] 6. Gợi ý Red/NIR đúng quy tắc mục 6.2; không gợi ý khi không đủ thông tin (ví dụ `sentinel2_small.tif`).
 - [ ] 7. Lỗi rõ ràng cho mọi mã ở mục 6.1; UI có đủ trạng thái trống, đang tính, lỗi, thành công, đã cũ.
-- [ ] 8. Lưu vùng thành Dataset: xuất hiện trong tab Dataset, thêm lên map được, chọn lại được làm vùng (`fid` 0).
+- [ ] 8. *(Hoãn cùng FE-29, không tính vào nghiệm thu CR-09.)* Lưu vùng thành Dataset: xuất hiện trong tab Dataset, thêm lên map được, chọn lại được làm vùng (`fid` 0).
 - [ ] 9. Bàn phím: mọi thao tác trừ vẽ; nhãn và focus đúng; axe không có lỗi `serious`/`critical` trên toolbar và tab Phân tích.
 - [ ] 10. pytest, Vitest, build pass; legacy, style raster/vector, upload, đổi basemap không đổi.
 - [ ] 11. README có mục chọn vùng, tính NDVI, scale/offset và giới hạn đã biết.
 
 ## 11. Để sau (ghi nhận)
 
+- Lưu vùng đã vẽ thành Dataset (FE-29, §7.5), hoãn ngày 30/12/2026.
 - Lớp màu NDVI: thêm mode `index` vào tham số style map tile (CR-07), ví dụ `mode=index&index=ndvi&bands=3,4&ramp=rdylgn&min=-1&max=1`; lớp phủ cả raster, vùng hiện bằng đường viền (không đưa polygon vào URL tile).
 - Thống kê hàng loạt theo feature, xuất CSV.
 - Chỉ số khác (NDWI, SAVI, EVI) qua danh sách chỉ số ở `indices.py`.
@@ -302,9 +305,9 @@ Thay đổi có chủ đích ở dữ liệu đã lưu: `id` của feature trong
 | 7 | FE-26 | Toolbar vẽ | 120m | FE-25 |
 | 8 | FE-27 | Chọn feature từ vector layer | 120m | BE-11, FE-25 |
 | 9 | FE-28 | Tab Phân tích: chọn raster/band/scale, tính, kết quả, trạng thái | 210m | BE-13, FE-26, FE-27 |
-| 10 | FE-29 | Lưu vùng thành Dataset | 60m | FE-26 |
+| 10 | FE-29 | Lưu vùng thành Dataset (**hoãn** sang CR sau) | 60m | FE-26 |
 | 11 | INT-05 | Regression, README, nghiệm thu CR-09 | 150m | tất cả |
 | 12 | BE-14 | `bbox` của feature trong danh sách feature (bổ sung) | 45m | BE-11 |
 | 13 | FE-30 | Danh sách raster theo vùng, tự chọn raster phủ vùng (bổ sung) | 90m | FE-28, BE-14 |
 
-Tổng ~1575 phút ≈ 26 giờ (gồm BE-14, FE-30 bổ sung 30/12; chưa tính thời gian chờ duyệt mockup). BE-14, FE-30 làm trước FE-29. BE-11, BE-12, BE-13 làm trong lúc chờ duyệt mockup (như CR-07).
+Tổng ~1575 phút ≈ 26 giờ (gồm BE-14, FE-30 bổ sung 30/12; chưa tính thời gian chờ duyệt mockup). BE-14, FE-30 làm trước FE-29. FE-29 hoãn ngày 30/12/2026, nên phần còn làm là ~1515 phút. BE-11, BE-12, BE-13 làm trong lúc chờ duyệt mockup (như CR-07).
