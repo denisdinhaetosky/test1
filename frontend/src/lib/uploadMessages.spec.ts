@@ -6,6 +6,13 @@ import {
   FILE_OVER_LIMIT_MESSAGE,
   hasTiffExtension,
   MAP_UPLOAD_NOTE,
+  MULTIPLE_FILES_MESSAGE,
+  UPLOAD_BUSY_MESSAGE,
+  UPLOAD_BUTTON_LABEL,
+  UPLOAD_CANCELED_MESSAGE,
+  UPLOAD_CANCELED_PROCESSING_MESSAGE,
+  UPLOAD_INPUT_LABEL,
+  UPLOAD_PROGRESS_LABEL,
   UNSUPPORTED_FILE_MESSAGE,
   isWithinUploadLimit,
   UPLOAD_FAILED_MESSAGE,
@@ -106,5 +113,17 @@ describe('vector and network error messages', () => {
   it('the map upload note names both limits', () => {
     expect(MAP_UPLOAD_NOTE).toContain('5 GB')
     expect(MAP_UPLOAD_NOTE).toContain('50 MB')
+  })
+})
+
+describe('Map Viewer upload sentences (CR-06 spec §7.4, §8)', () => {
+  it('uses the sentences of the spec', () => {
+    expect(UPLOAD_BUTTON_LABEL).toBe('Upload GeoTIFF / GeoJSON')
+    expect(UPLOAD_INPUT_LABEL).toBe('Tải GeoTIFF hoặc GeoJSON')
+    expect(MULTIPLE_FILES_MESSAGE).toBe('Chỉ upload được 1 file mỗi lần.')
+    expect(UPLOAD_BUSY_MESSAGE).toBe('Đang có upload khác. Hãy chờ xong hoặc hủy trước.')
+    expect(UPLOAD_PROGRESS_LABEL).toBe('Tiến độ upload')
+    expect(UPLOAD_CANCELED_MESSAGE).toBe('Đã hủy tải lên.')
+    expect(UPLOAD_CANCELED_PROCESSING_MESSAGE).toMatch(/^Đã hủy\. Nếu máy chủ đã nhận đủ file/)
   })
 })

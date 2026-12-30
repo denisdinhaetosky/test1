@@ -69,3 +69,23 @@ export function checkFileBeforeUpload(file: { name: string; size: number }): str
   if (!isWithinUploadLimit(file.size, limitFor(kind))) return overLimitMessage(kind)
   return null
 }
+
+/** Map Viewer upload (CR-06, spec §7.4 and §8). */
+export const UPLOAD_BUTTON_LABEL = 'Upload GeoTIFF / GeoJSON'
+/** Accessible name of the hidden file input; scripts find it by this. */
+export const UPLOAD_INPUT_LABEL = 'Tải GeoTIFF hoặc GeoJSON'
+export const UPLOAD_DROP_HINT = 'hoặc kéo-thả file vào bản đồ.'
+export const DROP_OVERLAY_TITLE = 'Thả file để upload'
+export const DROP_OVERLAY_TEXT = 'GeoTIFF hoặc GeoJSON, 1 file mỗi lần.'
+export const MULTIPLE_FILES_MESSAGE = 'Chỉ upload được 1 file mỗi lần.'
+export const UPLOAD_BUSY_MESSAGE = 'Đang có upload khác. Hãy chờ xong hoặc hủy trước.'
+export const UPLOAD_PROGRESS_LABEL = 'Tiến độ upload'
+export const UPLOADING_TEXT = 'Đang tải lên…'
+export const PROCESSING_TEXT = 'Đang xử lý trên máy chủ…'
+/** `aria-valuetext` of the progress bar while the server works (there is no percentage). */
+export const PROCESSING_VALUE_TEXT = 'Đang xử lý trên máy chủ'
+export const CANCEL_LABEL = 'Hủy'
+export const UPLOAD_CANCELED_MESSAGE = 'Đã hủy tải lên.'
+/** Canceled while the server worked: it may still finish and keep the dataset. */
+export const UPLOAD_CANCELED_PROCESSING_MESSAGE =
+  'Đã hủy. Nếu máy chủ đã nhận đủ file, dataset vẫn có thể xuất hiện trong danh sách.'

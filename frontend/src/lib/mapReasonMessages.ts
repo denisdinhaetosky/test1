@@ -16,8 +16,8 @@ export function mapReasonMessage(code: string | null | undefined): string {
   return (code && REASONS[code]) || UNKNOWN_REASON_MESSAGE
 }
 
-/** Shown under the upload panel after a dataset went onto the map. */
-export const UPLOADED_AND_ADDED_MESSAGE = 'Đã tải lên và thêm vào bản đồ.'
+/** Success toast after a dataset went onto the map. */
+export const UPLOADED_AND_ADDED_MESSAGE = 'Đã upload và thêm vào bản đồ.'
 
 /** Shown after a raster was saved but cannot be put on the map. */
 export function uploadedNotDisplayableMessage(code: string | null | undefined): string {

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '../styles/inter.css'
-import { CircleAlert, Moon, PanelLeftClose, PanelLeftOpen, Sun } from '@lucide/vue'
-import { computed, nextTick, provide, ref } from 'vue'
+import { CircleAlert, Moon, PanelLeftClose, PanelLeftOpen, Sun, Upload } from '@lucide/vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import BasemapPicker from '../components/BasemapPicker.vue'
 import DatasetList from '../components/DatasetList.vue'
 import LayerPanel from '../components/LayerPanel.vue'
-import MapUploadPanel, { type UploadedDataset } from '../components/MapUploadPanel.vue'
+import MapUploadPanel from '../components/MapUploadPanel.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiPanel from '../components/ui/UiPanel.vue'
 import UiTabs from '../components/ui/UiTabs.vue'
@@ -17,9 +17,12 @@ import { useLayers } from '../composables/useLayers'
 import { useMapLibre } from '../composables/useMapLibre'
 import { useTheme } from '../composables/useTheme'
 import { createToasts } from '../composables/useToasts'
+import { useUpload, type UploadedDataset, type UploadOutcome } from '../composables/useUpload'
 import { basemapErrorMessage } from '../lib/basemapMessages'
+import { dropErrorMessage, isFileDrag, pickDroppedFile } from '../lib/fileDrop'
 import { layerIdOf } from '../lib/layerStack'
 import { UPLOADED_AND_ADDED_MESSAGE, uploadedNotDisplayableMessage } from '../lib/mapReasonMessages'
+import { DROP_OVERLAY_TEXT, DROP_OVERLAY_TITLE } from '../lib/uploadMessages'
 
 const mapContainer = ref<HTMLElement | null>(null)
 const { map, ready, catalog, basemapId, basemapLoading, basemapError, setBasemap } = useMapLibre(mapContainer)
@@ -30,6 +33,7 @@ provide(layersKey, layersApi)
 provide(toastsKey, toasts)
 
 const datasets = ref<InstanceType<typeof DatasetList> | null>(null)
+const uploadPanel = ref<InstanceType<typeof MapUploadPanel> | null>(null)
 // The panel is only hidden when collapsed, so the upload in progress and the lists keep their state.
 const panelOpen = ref(true)
 const activeTab = ref('layer')
@@ -48,26 +52,74 @@ function setPanelOpen(open: boolean): void {
 }
 
 /** A new dataset goes onto the map and the view moves to it; a raster the map cannot show is only reported. */
-function onUploaded(dataset: UploadedDataset): void {
+function onUploaded(dataset: UploadedDataset): UploadOutcome {
   void datasets.value?.refresh()
   if (dataset.kind === 'vector') {
     layersApi.addVector(dataset.metadata)
     layersApi.zoomTo(layerIdOf('vector', dataset.metadata.id))
-    toasts.show({ kind: 'success', title: UPLOADED_AND_ADDED_MESSAGE })
-    return
+    return { kind: 'success', title: UPLOADED_AND_ADDED_MESSAGE }
   }
   const meta = dataset.metadata
   if (layersApi.addRaster(meta) === 'not-displayable') {
-    toasts.show({ kind: 'warning', title: uploadedNotDisplayableMessage(meta.mapReason?.code) })
-    return
+    return { kind: 'warning', title: uploadedNotDisplayableMessage(meta.mapReason?.code) }
   }
   layersApi.zoomTo(layerIdOf('raster', meta.id))
-  toasts.show({ kind: 'success', title: UPLOADED_AND_ADDED_MESSAGE })
+  return { kind: 'success', title: UPLOADED_AND_ADDED_MESSAGE }
 }
 
 function onUploadCanceled(): void {
   void datasets.value?.refresh()
 }
+
+// One upload flow for the Upload button and for dropping a file on the map.
+const upload = useUpload({ toasts, onUploaded, onCanceledWhileProcessing: onUploadCanceled })
+
+// Drag and drop. dragenter/dragleave also fire for every child element, so the overlay follows a counter.
+const dragging = ref(false)
+let dragDepth = 0
+
+function endDrag(): void {
+  dragDepth = 0
+  dragging.value = false
+}
+
+function onDragEnter(event: DragEvent): void {
+  if (!isFileDrag(event.dataTransfer?.types)) return
+  dragDepth++
+  dragging.value = true
+}
+
+function onDragOver(event: DragEvent): void {
+  if (!isFileDrag(event.dataTransfer?.types)) return
+  event.preventDefault() // without this the browser refuses the drop and would open the file in the tab
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+}
+
+function onDragLeave(event: DragEvent): void {
+  if (!isFileDrag(event.dataTransfer?.types)) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) dragging.value = false
+}
+
+function onDrop(event: DragEvent): void {
+  if (!isFileDrag(event.dataTransfer?.types)) return
+  event.preventDefault()
+  endDrag()
+  const picked = pickDroppedFile(event.dataTransfer?.files, upload.busy.value)
+  if ('file' in picked) {
+    void upload.start(picked.file, { source: 'drop' })
+    return
+  }
+  const message = dropErrorMessage(picked.error)
+  if (message) toasts.show({ kind: 'error', title: message })
+}
+
+function onWindowKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && dragging.value) endDrag()
+}
+
+onMounted(() => window.addEventListener('keydown', onWindowKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
 </script>
 
 <template>
@@ -75,6 +127,10 @@ function onUploadCanceled(): void {
     class="mv-root relative h-screen overflow-hidden text-text"
     :data-theme="theme"
     :data-panel="panelOpen ? 'open' : 'closed'"
+    @dragenter="onDragEnter"
+    @dragover="onDragOver"
+    @dragleave="onDragLeave"
+    @drop="onDrop"
   >
     <!-- maplibre-gl.css sets position: relative on the map element, so the sizing wrapper is separate. -->
     <div class="absolute inset-0">
@@ -102,10 +158,10 @@ function onUploadCanceled(): void {
         <template #dataset>
           <div class="px-3 pt-2 pb-3">
             <section aria-labelledby="panel-upload">
-              <h2 id="panel-upload" class="text-sm font-semibold text-text">Upload</h2>
-              <MapUploadPanel @uploaded="onUploaded" @canceled="onUploadCanceled" />
+              <h2 id="panel-upload" class="sr-only">Upload</h2>
+              <MapUploadPanel ref="uploadPanel" :busy="upload.busy.value" @pick="upload.start($event, { source: 'button' })" />
             </section>
-            <DatasetList ref="datasets" />
+            <DatasetList ref="datasets" @upload="uploadPanel?.openPicker()" />
           </div>
         </template>
       </UiTabs>
@@ -129,6 +185,17 @@ function onUploadCanceled(): void {
       <CircleAlert :size="18" aria-hidden="true" class="mt-0.5 shrink-0 text-danger" />
       <span>{{ basemapErrorMessage(basemapError) }}</span>
     </p>
+
+    <!-- Shown while a file is dragged over the window. Purely visual: the drop itself is handled on the root. -->
+    <div v-if="dragging" aria-hidden="true" class="pointer-events-none absolute inset-0 z-50 bg-surface/60 p-3">
+      <div class="grid h-full place-items-center rounded-[18px] border-2 border-dashed border-accent bg-surface/55">
+        <div class="mv-float flex flex-col items-center gap-2 rounded-panel px-7 py-5 text-center">
+          <Upload :size="32" class="text-accent" />
+          <b class="text-lg">{{ DROP_OVERLAY_TITLE }}</b>
+          <p class="text-muted">{{ DROP_OVERLAY_TEXT }}</p>
+        </div>
+      </div>
+    </div>
 
     <UiToastRegion
       :api="toasts"

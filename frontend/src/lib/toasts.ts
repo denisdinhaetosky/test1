@@ -12,6 +12,8 @@ export interface ToastProgress {
   label: string
   /** Spoken value (`aria-valuetext`). */
   valueText?: string
+  /** Text next to the bar for the eyes only (not announced), e.g. "1,2 GB / 5 GB · 24%". */
+  detail?: string
 }
 
 export interface ToastAction {

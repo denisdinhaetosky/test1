@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   mapReasonMessage,
   UNKNOWN_REASON_MESSAGE,
+  UPLOADED_AND_ADDED_MESSAGE,
   uploadedNotDisplayableMessage,
 } from './mapReasonMessages'
 
@@ -38,5 +39,11 @@ describe('uploadedNotDisplayableMessage', () => {
     expect(uploadedNotDisplayableMessage('NO_CRS')).toBe(
       `Đã lưu nhưng không thể hiển thị trên bản đồ: ${mapReasonMessage('NO_CRS')}`,
     )
+  })
+})
+
+describe('UPLOADED_AND_ADDED_MESSAGE', () => {
+  it('says "upload" like the spec (CR-06 §8)', () => {
+    expect(UPLOADED_AND_ADDED_MESSAGE).toBe('Đã upload và thêm vào bản đồ.')
   })
 })
