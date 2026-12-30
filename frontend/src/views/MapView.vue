@@ -11,14 +11,17 @@ import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiPanel from '../components/ui/UiPanel.vue'
 import UiTabs from '../components/ui/UiTabs.vue'
 import UiToastRegion from '../components/ui/UiToastRegion.vue'
+import { drawKey } from '../composables/drawKey'
 import { layersKey } from '../composables/layersKey'
 import { toastsKey } from '../composables/toastsKey'
+import { useDraw } from '../composables/useDraw'
 import { useLayers } from '../composables/useLayers'
 import { useMapLibre } from '../composables/useMapLibre'
 import { useTheme } from '../composables/useTheme'
 import { createToasts } from '../composables/useToasts'
 import { useUpload, type UploadedDataset, type UploadOutcome } from '../composables/useUpload'
 import { basemapErrorMessage } from '../lib/basemapMessages'
+import { DRAFT_DISCARDED_MESSAGE } from '../lib/drawMessages'
 import { dropErrorMessage, isFileDrag, pickDroppedFile } from '../lib/fileDrop'
 import { layerIdOf } from '../lib/layerStack'
 import { UPLOADED_AND_ADDED_MESSAGE, uploadedNotDisplayableMessage } from '../lib/mapReasonMessages'
@@ -31,6 +34,12 @@ const { theme, toggleTheme } = useTheme()
 const toasts = createToasts()
 provide(layersKey, layersApi)
 provide(toastsKey, toasts)
+// After useLayers: when a basemap style loads the overlays come back first, then the drawn regions on top of them.
+const draw = useDraw(map, ready, {
+  stack: layersApi.layers,
+  onDraftDiscarded: () => toasts.show({ kind: 'info', title: DRAFT_DISCARDED_MESSAGE }),
+})
+provide(drawKey, draw)
 
 const datasets = ref<InstanceType<typeof DatasetList> | null>(null)
 const uploadPanel = ref<InstanceType<typeof MapUploadPanel> | null>(null)

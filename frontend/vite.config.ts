@@ -19,8 +19,9 @@ export default defineConfig({
       },
     },
   ],
-  // maplibre-gl alone is about 1 MB; it is lazy-loaded with the map route, so the warning is expected.
-  build: { chunkSizeWarningLimit: 1100 },
+  // maplibre-gl alone is about 1 MB and terra-draw (CR-09) adds about 150 kB; the chunk is lazy-loaded with the map route,
+  // so the warning is expected.
+  build: { chunkSizeWarningLimit: 1300 },
   server: {
     port: 5173,
     // Docker Desktop bind mounts from Windows do not deliver file events; compose.yaml turns polling on.
