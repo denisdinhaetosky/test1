@@ -38,7 +38,7 @@ As the product owner, I want to approve the drawing toolbar and the Analysis tab
 - [x] AC1: Mockup có đủ màn hình/trạng thái ở mục Phạm vi 1, cả 2 theme, chụp kiểm bằng Chrome.
 - [x] AC2: Màu vùng vẽ đạt ≥ 3:1 trên nền sáng nhất và tối nhất (ghi số đo).
 - [x] AC3: `make_samples.py` sinh đủ 4 file mẫu; NDVI của từng khối ghi trong docstring.
-- [ ] AC4: Người dùng đã duyệt mockup (ghi ngày, điều chỉnh).
+- [x] AC4: Người dùng đã duyệt mockup (ghi ngày, điều chỉnh).
 
 ## Test cases
 
@@ -54,7 +54,7 @@ As the product owner, I want to approve the drawing toolbar and the Analysis tab
 
 ## Kết quả test
 
-**Trạng thái (2026-12-30): AC1–AC3 đạt, AC4 chờ người dùng duyệt.** Chưa bắt đầu FE-25 cho tới khi AC4 xong.
+**Trạng thái (2026-12-30): AC1–AC4 đạt.** Người dùng duyệt mockup cùng ngày.
 
 ### Dữ liệu mẫu (TC-SH05-02)
 
@@ -105,4 +105,4 @@ Nhỏ nhất 4,10 (sáng) và 4,15 (tối). Vùng thường nét đứt 2 px, v�
 
 ### Duyệt (AC4, TC-SH05-03)
 
-_Chờ người dùng duyệt. Ghi ngày và điều chỉnh vào đây._
+**2026-12-30: đã duyệt, không đổi mockup.** Người dùng đồng ý cả 8 đề xuất: 6 điều chỉnh ở mục trên (Backspace, toolbar chỉ ở tab Phân tích, "đã cũ", câu vùng ra ngoài raster, radio và màu chung, ngưỡng NDVI giữ nguyên và không cho sửa) cùng hai điểm còn mở: polygon vẽ dở mất khi đổi basemap (thêm toast thông tin), và gợi ý band mơ hồ trả `null`. Đã ghi vào spec §3 #14, §7.1, §7.2. Hệ quả cho FE: FE-25 phát ra tín hiệu "polygon dở bị huỷ" để FE-28/MapView hiện toast; FE-26 huỷ chế độ vẽ khi rời tab.

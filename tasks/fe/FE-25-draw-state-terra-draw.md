@@ -5,7 +5,7 @@
 | Type | Story |
 | Epic | Frontend |
 | Ước lượng | 180m |
-| Phụ thuộc | SH-04 đạt, mockup SH-05 đã duyệt |
+| Phụ thuộc | SH-04 đạt, mockup SH-05 đã duyệt (2026-12-30) |
 | Spec | `region-index-analysis-spec.md` §3 #7, #8, #10; §7.1 |
 
 ## Mô tả
@@ -28,7 +28,7 @@ As a map user, I want regions I draw to stay on the map and on top of every laye
 ## Acceptance Criteria
 
 - [ ] AC1: Vẽ/sửa/xoá cập nhật đúng state (geometry WGS84 hợp lệ, ring đóng).
-- [ ] AC2: Đổi basemap (kể cả đổi 2 lần nhanh, nền lỗi rơi về "Không nền"): vùng và vùng đang chọn còn nguyên, chế độ được khôi phục; vùng vẽ dở xử lý đúng kết luận SH-04.
+- [ ] AC2: Đổi basemap (kể cả đổi 2 lần nhanh, nền lỗi rơi về "Không nền"): vùng và vùng đang chọn còn nguyên, chế độ được khôi phục; polygon vẽ dở bị huỷ (kết luận SH-04) và hook phát tín hiệu để hiện toast "Vùng đang vẽ dở đã bị huỷ khi đổi basemap." (spec §3 #14).
 - [ ] AC3: Thêm/xoá/đổi thứ tự layer, đổi Opacity/style: vùng vẽ luôn trên cùng.
 - [ ] AC4: Không có hai chế độ tương tác cùng lúc.
 - [ ] AC5: Vitest và build pass.

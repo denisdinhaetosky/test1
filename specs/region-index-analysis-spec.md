@@ -47,6 +47,7 @@ Tài liệu này bổ sung [`map-viewer-upgrade-spec.md`](map-viewer-upgrade-spe
 | 11 | Mockup | Bổ sung toolbar vẽ và tab "Phân tích" vào mockup HTML, duyệt trước khi làm frontend |
 | 12 | Quy trình | `sprint3` đã merge (PR #3), mở `sprint4`. **Cập nhật 30/12/2026:** INT-04 (nghiệm thu CR-06/07/08) tạm dừng ở khoảng 85% theo yêu cầu của người dùng; CR-09 không chờ INT-04. INT-04 làm tiếp sau, chi tiết phần còn lại ở `tasks/integration/PROGRESS.md` |
 | 13 | terra-draw không tương thích | Bước chạy thử ở SH-04 là điểm dừng: không đạt thì dừng và báo người dùng, không tự viết thay thế |
+| 14 | Duyệt mockup SH-05 | **Đã duyệt 30/12/2026**, theo đúng đề xuất: (a) không có Backspace bỏ đỉnh, hướng dẫn chỉ ghi Enter, bấm đúp, bấm đỉnh đầu, Esc; (b) toolbar vẽ chỉ hiện khi tab Phân tích mở, rời tab thì huỷ polygon đang vẽ dở và về chế độ chưa chọn, vùng đã vẽ vẫn hiện; (c) "đã cũ" làm mờ biểu đồ và đổi số sang màu chữ phụ, không làm mờ chữ; (d) cảnh báo "Chỉ ≈ x % diện tích vùng nằm trong raster" với x = `coverage`; (e) chọn vùng đã vẽ bằng danh sách radio, feature đang chọn cùng màu vùng vẽ `#c026d3`; (f) ngưỡng NDVI tham khảo giữ như §4.5, không cho sửa; (g) polygon vẽ dở bị huỷ khi đổi basemap, kèm toast thông tin "Vùng đang vẽ dở đã bị huỷ khi đổi basemap."; (h) gợi ý band: nguồn đầu tiên khớp mơ hồ thì `null`, không thử nguồn tiếp theo |
 
 ## 4. Khái niệm và quy tắc tính
 
@@ -179,7 +180,7 @@ Quy tắc gợi ý (mỗi vai trò độc lập, lấy nguồn đầu tiên cho 
 - Dependency mới: `terra-draw`, `terra-draw-maplibre-gl-adapter` (phiên bản chốt ở SH-04). Chỉ import trong chunk Map Viewer.
 - Composable `useDraw(map, ready)`: giữ danh sách vùng làm nguồn chính `{ id, name, kind: 'rectangle' | 'polygon', geometry }`, vùng đang chọn, chế độ (`idle` | `rectangle` | `polygon` | `edit`).
 - Chế độ terra-draw: rectangle, polygon, select (sửa đỉnh, kéo đỉnh, xoá đỉnh). Polygon bật validation chống tự cắt của terra-draw.
-- **Đổi basemap** (CR-05 dùng `setStyle(…, { diff: false })`, xoá mọi source/layer kể cả của terra-draw): khi `ready` tắt → chụp danh sách vùng, dừng terra-draw; khi `ready` bật → khởi động lại, nạp lại vùng, khôi phục chế độ. Polygon đang vẽ dở lúc đổi basemap bị huỷ (hoặc giữ nếu SH-04 chứng minh terra-draw giữ được). Vùng đã vẽ và vùng đang chọn không đổi.
+- **Đổi basemap** (CR-05 dùng `setStyle(…, { diff: false })`, xoá mọi source/layer kể cả của terra-draw): khi `ready` tắt → chụp danh sách vùng, dừng terra-draw; khi `ready` bật → khởi động lại, nạp lại vùng, khôi phục chế độ. Polygon đang vẽ dở lúc đổi basemap bị huỷ (SH-04: terra-draw không giữ được), kèm toast `info` "Vùng đang vẽ dở đã bị huỷ khi đổi basemap." (quyết định #14). Vùng đã vẽ và vùng đang chọn không đổi.
 - **Thứ tự lớp:** vùng vẽ và lớp tô feature đang chọn luôn nằm trên mọi overlay. Layer thêm sau (raster/vector) phải nằm dưới chúng (thêm với `beforeId` hoặc đưa lớp vẽ lên lại); chốt cách làm ở SH-04.
 - Hover preview/click khác trên map không chạy khi đang ở chế độ vẽ.
 - Màu vùng vẽ: hằng số dữ liệu bản đồ trong module riêng (như bảng màu CR-08), đạt ≥ 3:1 trên basemap sáng nhất và tối nhất; vùng đang chọn khác vùng thường bằng cả độ dày nét và kiểu nét, không chỉ bằng màu.
@@ -188,7 +189,7 @@ Quy tắc gợi ý (mỗi vai trò độc lập, lấy nguồn đầu tiên cho 
 
 - Nhóm nút nổi (`mv-float`), vị trí chốt ở mockup (gợi ý: bên phải, dưới control zoom). Dùng `UiIconButton` với `pressed`:
   "Vẽ hình chữ nhật", "Vẽ polygon", "Chỉnh sửa vùng", "Xoá vùng đang chọn".
-- Đang vẽ polygon: Enter hoặc double-click để xong, Backspace bỏ đỉnh cuối, Esc huỷ (theo phím terra-draw hỗ trợ, xác nhận ở SH-04). Hướng dẫn ngắn hiện ngay trong toolbar khi một chế độ đang bật (không phải dòng trạng thái rời).
+- Đang vẽ polygon: Enter, double-click hoặc bấm đỉnh đầu để xong, Esc huỷ. **Không có Backspace** bỏ đỉnh vừa đặt (terra-draw không hỗ trợ, SH-04; quyết định #14). Rời tab Phân tích thì huỷ polygon đang vẽ dở và về chế độ chưa chọn; toolbar chỉ hiện khi tab Phân tích mở. Hướng dẫn ngắn hiện ngay trong toolbar khi một chế độ đang bật (không phải dòng trạng thái rời).
 - Xoá vùng đang dùng cho kết quả → kết quả bị đánh dấu "đã cũ".
 
 ### 7.3. Chọn feature từ vector layer
