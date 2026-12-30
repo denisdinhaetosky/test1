@@ -38,14 +38,14 @@ Bối cảnh: FE-18 làm dòng layer gọn có phần mở rộng chứa Opacity
 
 ## Acceptance Criteria
 
-- [ ] AC1: Khối Style đúng mockup ở 2 theme, 1366 × 768 và 1024 × 768.
-- [ ] AC2: Mọi mode chọn được trên cả 4 loại raster mẫu; map đổi đúng (spec §11 mục 2).
-- [ ] AC3: Mọi preset cho min/max đúng thống kê; kéo/gõ → Custom; không request tile trong lúc kéo (đếm request).
-- [ ] AC4: Khôi phục mặc định đúng, disabled khi đã mặc định.
-- [ ] AC5: Đủ trạng thái spec §8.3.
-- [ ] AC6: Dùng được chỉ bằng bàn phím; nhãn đầy đủ có tên layer; slider đọc giá trị đã định dạng.
-- [ ] AC7: Style giữ khi đổi basemap, theme, thứ tự, ẩn/hiện, opacity, thu gọn/mở rộng dòng.
-- [ ] AC8: Vitest và build pass.
+- [x] AC1: Khối Style đúng mockup ở 2 theme, 1366 × 768 và 1024 × 768.
+- [x] AC2: Mọi mode chọn được trên cả 4 loại raster mẫu; map đổi đúng (spec §11 mục 2).
+- [x] AC3: Mọi preset cho min/max đúng thống kê; kéo/gõ → Custom; không request tile trong lúc kéo (đếm request).
+- [x] AC4: Khôi phục mặc định đúng, disabled khi đã mặc định.
+- [x] AC5: Đủ trạng thái spec §8.3.
+- [x] AC6: Dùng được chỉ bằng bàn phím; nhãn đầy đủ có tên layer; slider đọc giá trị đã định dạng.
+- [x] AC7: Style giữ khi đổi basemap, theme, thứ tự, ẩn/hiện, opacity, thu gọn/mở rộng dòng.
+- [x] AC8: Vitest và build pass.
 
 ## Test cases
 
@@ -68,4 +68,23 @@ Bối cảnh: FE-18 làm dòng layer gọn có phần mở rộng chứa Opacity
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Ngày 2026-12-30. Auto: `npx vue-tsc --noEmit` 0 lỗi; `npx vitest run` 295 pass (27 file; thêm `rasterStyleMessages`, `rasterStyleView`, 3 test `updating` trong `useLayers`); `npm run build` pass.
+
+Chrome thật (`playwright-core`, backend + Vite cổng 18000/15173, dữ liệu riêng `/tmp/fe22`), 4 raster: RGB 3857 1024², gray uint16 có nodata, Palette uint8 có bảng màu (sinh bằng rasterio), 4 band float32 không RGB. Cả 3 script chạy lại sau lần sửa cuối: 25 + 24 + 11 kiểm tra, 0 fail, không có lỗi console (ngoài lỗi 500 cố ý chèn).
+
+| TC | Kết quả |
+|---|---|
+| TC-FE22-01 | Pass: 4 raster × 2 theme × (1366, 1024), không thanh cuộn ngang, không phần tử tràn. Xem ảnh: R/G/B vừa một hàng. **Sửa sau khi xem ảnh:** ô số Min/Max 76 px cắt chữ (`-248.9` hiện `-248`) → nới 92 px, ẩn nút tăng/giảm gốc |
+| TC-FE22-02 | Pass: cả 5 mode trên 4 raster đều gửi đúng tham số (vd Palette trên raster không bảng màu → `mode=gray` + thông báo "File không có bảng màu…"; RGB trên 1 band → `bands=1,1,1`; multi-band RGB → `bands=1,2,3`) |
+| TC-FE22-03 | Pass: Mặc định, Min–Max, P2–98, Mean ± 2σ khớp `/stats` (sai số ≤ 1) trên gray uint16 |
+| TC-FE22-04 | Pass: kéo Min 2 s (40 bước × 50 ms) → 0 request tile; thả → 20 request; ô số đổi theo thời gian thực; Stretch tự về Tùy chỉnh |
+| TC-FE22-05 | Pass: Min kéo quá Max dừng ở Max−1 (4925/4926); gõ "-" bị trả lại giá trị cũ; Max 9000 và Min −500 (ngoài khoảng thống kê) được nhận và vào URL; Min gõ 99999 > Max → kẹp ở Max−1 |
+| TC-FE22-06 | Pass: Khôi phục → URL tile về `?v=r1-m1`, Stretch = Mặc định, nút chuyển trạng thái disabled |
+| TC-FE22-07 | Pass: `/stats` 500 → "Không tải được thống kê." + Thử lại (Mode vẫn dùng được); Thử lại → có slider; stats chậm 2,5 s → "Đang tải thống kê…" trong `role=status`; tile chậm 2,5 s → "Đang cập nhật hiển thị…" rồi tự xoá; `validCount=0` → "Raster không có pixel hợp lệ…" |
+| TC-FE22-08 | Pass: thứ tự Tab Mode → Band → Stretch → Min → ô Min → Max → ô Max → Khôi phục → dòng kế; mũi tên đổi Mode và Min; focus ring 2 px; Khôi phục bằng Enter. **Lỗi tìm thấy:** nút Khôi phục dùng `disabled` nên focus rơi về `body` sau khi bấm → đổi sang `ariaDisabled`, focus giữ trên nút |
+| TC-FE22-09 | Pass: Min=2000 giữ (UI và URL tile) sau đổi basemap, đổi theme, ▼ (thứ tự thật sự đổi), ẩn/hiện, đổi opacity, thu gọn/mở rộng dòng |
+| TC-FE22-10 | Pass (xem Auto ở trên) |
+
+Selector cho INT-04 (tên truy cập, `{tên}` = tên file): `Mode của {tên}`, `Band của {tên}`, `Band đỏ|xanh lá|xanh dương của {tên}`, `Ramp của {tên}`, `Stretch của {tên}`, `Min stretch của {tên}` / `Max stretch của {tên}` (slider), `Giá trị Min stretch của {tên}` / `Giá trị Max stretch của {tên}` (ô số), nút `Khôi phục mặc định cho {tên}`, nút `Thử lại`. Thân dòng: `#layer-body-layer-raster-{rasterId}`. Menu layer: nút `Tùy chọn layer {tên}`, mục `Zoom tới layer {tên}`.
+
+Ghi chú: raster `rgb_1000x700.tif` trong `storage/samples` không có CRS nên không lên được map (đúng thiết kế), tôi dùng `geotiff_rgb_3857_1024.tif` làm mẫu RGB. Chưa kiểm tra thủ công Spectral/Terrain từng ramp và bảng màu mockup (đã làm ở SH-03). Dọn dẹp: dừng container `fe22-backend`, Vite, xoá thư mục tạm.

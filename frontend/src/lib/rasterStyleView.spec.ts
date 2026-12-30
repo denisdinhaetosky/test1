@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest'
+import type { Ramp, RasterMetadata, RasterStats } from './api'
+import { defaultStyle, type RasterStyle } from './rasterStyle'
+import { displayRange, histogramView, rampGradient, sliderDomain, styleDtype, withDisplayedRange } from './rasterStyleView'
+
+function meta(mode: string, bands: number[], stretch: { min: number; max: number }[] | null, dtype = 'uint16', bandCount = 4) {
+  return { id: 'r', bandCount, dtypes: Array(bandCount).fill(dtype), render: { version: 1, mode, bands, stretch } } as unknown as RasterMetadata
+}
+
+describe('displayRange', () => {
+  it('shows the stored stretch for "Mặc định" (one band)', () => {
+    const m = meta('gray', [1], [{ min: 100, max: 900 }])
+    expect(displayRange(m, defaultStyle(m))).toEqual({ min: 100, max: 900 })
+  })
+
+  it('covers all bands in use for an RGB default, and uses each band\'s own entry', () => {
+    const m = meta('rgb', [1, 2, 3], [{ min: 10, max: 200 }, { min: 5, max: 250 }, { min: 20, max: 180 }])
+    expect(displayRange(m, defaultStyle(m))).toEqual({ min: 5, max: 250 })
+    const repeated: RasterStyle = { ...defaultStyle(m), bands: [2, 2, 2] }
+    expect(displayRange(m, repeated)).toEqual({ min: 5, max: 250 })
+  })
+
+  it('is 0–255 when nothing is stored (8-bit data)', () => {
+    const m = meta('rgb', [1, 2, 3], null, 'uint8')
+    expect(displayRange(m, defaultStyle(m))).toEqual({ min: 0, max: 255 })
+  })
+
+  it('uses the style range when it has one, and waits (null) for a preset without one', () => {
+    const m = meta('gray', [1], null)
+    expect(displayRange(m, { ...defaultStyle(m), preset: 'custom', min: 5, max: 9 })).toEqual({ min: 5, max: 9 })
+    expect(displayRange(m, { ...defaultStyle(m), preset: 'p2_98' })).toBeNull()
+  })
+
+  it('never returns an empty range', () => {
+    const m = meta('gray', [1], [{ min: 7, max: 7 }])
+    expect(displayRange(m, defaultStyle(m))).toEqual({ min: 7, max: 8 })
+  })
+})
+
+describe('withDisplayedRange', () => {
+  it('writes the shown range into a style that had none and keeps the preset', () => {
+    const m = meta('gray', [1], [{ min: 100, max: 900 }])
+    expect(withDisplayedRange(m, defaultStyle(m))).toMatchObject({ preset: 'default', min: 100, max: 900 })
+  })
+
+  it('returns the same style when it has a range or the range is not known yet', () => {
+    const m = meta('gray', [1], null)
+    const ranged = { ...defaultStyle(m), preset: 'custom' as const, min: 1, max: 2 }
+    expect(withDisplayedRange(m, ranged)).toBe(ranged)
+    const waiting = { ...defaultStyle(m), preset: 'p2_98' as const }
+    expect(withDisplayedRange(m, waiting)).toBe(waiting)
+  })
+})
+
+describe('sliderDomain', () => {
+  const stats = { min: 0, max: 1000 } as RasterStats
+
+  it('is the data range', () => {
+    expect(sliderDomain(stats, { min: 100, max: 500 })).toEqual({ min: 0, max: 1000 })
+  })
+
+  it('grows to hold a range typed outside the data', () => {
+    expect(sliderDomain(stats, { min: -50, max: 4000 })).toEqual({ min: -50, max: 4000 })
+  })
+
+  it('without statistics it follows the current range, and is never empty', () => {
+    expect(sliderDomain(null, { min: 3, max: 9 })).toEqual({ min: 3, max: 9 })
+    expect(sliderDomain({ min: 5, max: 5 } as RasterStats, { min: 5, max: 5 })).toEqual({ min: 5, max: 6 })
+  })
+})
+
+describe('histogramView', () => {
+  const histogram = { min: 0, max: 100, counts: [0, 10, 40, 20] }
+
+  it('normalises to the tallest bin and dims bins outside the range', () => {
+    const view = histogramView(histogram, { min: 25, max: 75 })
+    expect(view.bars.map((b) => b.height)).toEqual([0, 0.25, 1, 0.5])
+    expect(view.bars.map((b) => b.inRange)).toEqual([false, true, true, false])
+    expect(view.minMark).toBe(0.25)
+    expect(view.maxMark).toBe(0.75)
+  })
+
+  it('clamps the marks to the ends', () => {
+    const view = histogramView(histogram, { min: -50, max: 500 })
+    expect([view.minMark, view.maxMark]).toEqual([0, 1])
+    expect(view.bars.every((b) => b.inRange)).toBe(true)
+  })
+
+  it('copes with empty counts and a flat histogram', () => {
+    expect(histogramView({ min: 1, max: 1, counts: [] }, { min: 0, max: 2 }).bars).toEqual([])
+    expect(histogramView({ min: 1, max: 1, counts: [0, 0] }, { min: 0, max: 2 }).bars.map((b) => b.height)).toEqual([0, 0])
+  })
+})
+
+describe('rampGradient', () => {
+  const ramp: Ramp = { id: 'x', name: 'X', stops: [[0, '#000000'], [0.1115, '#ff0000'], [1, '#ffffff']] }
+
+  it('builds a left-to-right gradient from the stops', () => {
+    expect(rampGradient(ramp)).toBe('linear-gradient(to right, #000000 0%, #ff0000 11.2%, #ffffff 100%)')
+  })
+
+  it('is "none" without a ramp or stops', () => {
+    expect(rampGradient(undefined)).toBe('none')
+    expect(rampGradient({ ...ramp, stops: [] })).toBe('none')
+  })
+})
+
+describe('styleDtype', () => {
+  it('prefers the statistics, then the metadata of the first band in use', () => {
+    const m = meta('gray', [1], null, 'int16')
+    const style = { ...defaultStyle(m), bands: [2] }
+    expect(styleDtype(m, style, { dtype: 'float32' } as RasterStats)).toBe('float32')
+    expect(styleDtype(m, style, null)).toBe('int16')
+  })
+})

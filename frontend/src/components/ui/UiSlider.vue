@@ -9,6 +9,8 @@ const props = withDefaults(
     step?: number
     /** Accessible name (the native range input keeps its keys and value announcement). */
     label: string
+    /** Spoken value (`aria-valuetext`), for example a formatted number. */
+    valueText?: string
     disabled?: boolean
   }>(),
   { min: 0, max: 100, step: 1, disabled: false },
@@ -37,6 +39,7 @@ const read = (event: Event) => Number((event.target as HTMLInputElement).value)
     :max="max"
     :step="step"
     :aria-label="label"
+    :aria-valuetext="valueText"
     :disabled="disabled"
     @input="emit('update:modelValue', read($event))"
     @change="emit('change', read($event))"

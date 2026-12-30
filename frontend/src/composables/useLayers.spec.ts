@@ -426,6 +426,38 @@ describe('useLayers', () => {
       expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([`${BASE}&mode=gray&bands=1&min=5&max=50`])
     })
 
+    it('marks the layer as updating until the map is idle (CR-07 spec §8.3)', () => {
+      const { fake, api } = withTimers()
+      expect(api.updating.value.has('layer-raster-a')).toBe(false)
+      api.setStyle('layer-raster-a', gray)
+      api.commitStyle('layer-raster-a')
+      expect(api.updating.value.has('layer-raster-a')).toBe(true)
+      fake.fire('idle', {})
+      expect(api.updating.value.size).toBe(0)
+    })
+
+    it('an unchanged URL is not an update, a failing source ends it, removing the layer clears it', () => {
+      const { fake, api } = withTimers()
+      api.setStyle('layer-raster-a', { ...gray, mode: 'rgb', bands: [1, 2, 3], preset: 'default', min: null, max: null })
+      api.commitStyle('layer-raster-a')
+      expect(api.updating.value.size).toBe(0)
+      api.setStyle('layer-raster-a', gray)
+      api.commitStyle('layer-raster-a')
+      fake.fire('error', { sourceId: 'src-raster-a' })
+      expect(api.updating.value.size).toBe(0)
+      api.setStyle('layer-raster-a', { ...gray, min: 12 })
+      api.commitStyle('layer-raster-a')
+      expect(api.updating.value.size).toBe(1)
+      api.remove('layer-raster-a')
+      expect(api.updating.value.size).toBe(0)
+    })
+
+    it('gives back the metadata of a raster layer', () => {
+      const { api } = withTimers()
+      expect(api.metaOf('layer-raster-a')?.id).toBe('a')
+      expect(api.metaOf('nope')).toBeUndefined()
+    })
+
     it('ignores layers that are not rasters in the list', () => {
       const { fake, api } = withTimers()
       api.addVector(vectorMeta('v'))

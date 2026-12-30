@@ -49,6 +49,8 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   const metas = new Map<string, RasterMetadata>()
   const stats = new Map<string, RasterStats>()
   const styleTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  // Raster layers whose tiles are loading after a style change (until the map is idle or the source fails).
+  const updating = ref(new Set<string>())
   let listening: MapLibreMap | null = null
   const health = createSourceHealth()
   let recheck: ReturnType<typeof setTimeout> | undefined
@@ -100,8 +102,14 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
       const sourceId = (event as unknown as { sourceId?: string }).sourceId
       if (!sourceId) return
       health.fail(sourceId)
+      const failed = layers.value.find((l) => l.sourceId === sourceId)
+      if (failed) setUpdating(failed.id, false)
       layers.value = setErrorBySource(layers.value, sourceId, LAYER_ERROR_MESSAGE)
       checkRecovery()
+    })
+    // The map has drawn everything and no tile is loading: the new style is on screen.
+    instance.on('idle', () => {
+      if (updating.value.size > 0) updating.value = new Set()
     })
     instance.on('sourcedata', (event) => {
       // A tile that loads is the sign of recovery. Source-level events are no use: a failed source also reports
@@ -141,6 +149,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     layers.value = removeLayer(layers.value, id)
     definitions.delete(id)
     metas.delete(id)
+    setUpdating(id, false)
     stats.delete(id)
     cancelStyleTimer(id)
     health.forget(layer.sourceId)
@@ -169,6 +178,14 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     if (layer && instance) applyOpacity(instance, layer)
   }
 
+  function setUpdating(id: string, on: boolean): void {
+    if (updating.value.has(id) === on) return
+    const next = new Set(updating.value)
+    if (on) next.add(id)
+    else next.delete(id)
+    updating.value = next
+  }
+
   function cancelStyleTimer(id: string): void {
     clearTimeout(styleTimers.get(id))
     styleTimers.delete(id)
@@ -186,7 +203,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
       definitions.set(id, { ...definition, source: { ...definition.source, tiles: [url] } })
     }
     const instance = liveMap()
-    if (instance) applyStyle(instance, layer, url)
+    if (instance && applyStyle(instance, layer, url)) setUpdating(id, true)
   }
 
   /**
@@ -234,6 +251,8 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     setVisible: setLayerVisible,
     setOpacity: setLayerOpacity,
     setStyle: setLayerStyle,
+    updating,
+    metaOf: (id: string) => metas.get(id),
     commitStyle,
     zoomTo,
   }

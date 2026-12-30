@@ -24,12 +24,14 @@
   - `UiTabs`: `tabs` (`{ id, label, badge? }`), `v-model` (id tab chọn), `label`, `idPrefix`; nội dung mỗi tab qua slot tên là `id` (mọi panel luôn được mount, chỉ ẩn). Phím ←/→/Home/End, kích hoạt tự động. `defineExpose({ select(id, focus?) })` để chuyển tab từ nơi khác.
   - `UiMenu`: `label` (nhãn nút `⋯`), `items` (`{ id, label, icon?, danger?, disabled? }`); emit `select(id)`. Menu mở trong `.mv-root` (Teleport, `position: fixed`), đóng khi chọn/Esc/Tab/click ngoài; trả focus về nút trừ khi handler đã chuyển focus đi nơi khác.
   - `UiToastRegion` (`api` = kết quả `createToasts()`) và `UiToast`: vùng `aria-live` luôn có trong DOM; lỗi là `role="alert"`, mỗi lần cập nhật là phần tử mới. Vị trí do nơi dùng đặt bằng class.
-  - `UiSlider`: `v-model` (số), `min`, `max`, `step`, `label`, `disabled`; emit `update:modelValue` khi kéo, `change` khi chốt giá trị.
+  - `UiSlider`: `v-model` (số), `min`, `max`, `step`, `label`, `disabled`, `valueText` (chữ cho `aria-valuetext`, vd số đã định dạng); emit `update:modelValue` khi kéo, `change` khi chốt giá trị.
   - `UiSelect`: `v-model`, `options` (`{ value, label, disabled? }`, giá trị số vẫn là số), `label`, `disabled`; là `<select>` gốc.
-  - `UiBadge`: `variant` (`neutral`   - Mặt phẳng nổi (panel, menu, toast, nút nổi) dùng class `mv-float` (nền `surface` + viền + đổ bóng + blur); đặt trong ` components` nên utility như `border-danger` vẫn ghi đè được viền.
-| `accent` | `warning` | `danger`).
+  - `UiBadge`: `variant` (`neutral` | `accent` | `warning` | `danger`).
+- Mặt phẳng nổi (panel, menu, toast, nút nổi) dùng class `mv-float` (nền `surface` + viền + đổ bóng + blur); đặt trong `@layer components` nên utility như `border-danger` vẫn ghi đè được viền.
 - Không thêm thư viện UI component, Pinia, Storybook.
 - Thông báo cho người dùng trong Map Viewer dùng toast, không thêm dòng chữ trạng thái rời rạc. `MapView` gọi `createToasts()` một lần và `provide(toastsKey, …)`; nơi khác dùng `useToasts()`: `show({ kind, title, text?, progress?, action? })` trả id (`kind`: `info` | `success` | `warning` | `error` | `progress`), `update(id, patch)`, `dismiss(id)`. `info`/`success` tự tắt sau 5 s (dừng khi hover/focus), `warning`/`error`/`progress` không tự tắt; tối đa 4 toast cùng lúc. Logic hàng đợi ở `src/lib/toasts.ts`.
+
+- Khối Style của raster (CR-07): `RasterStylePanel.vue` nằm trong phần mở rộng của dòng layer; câu chữ ở `src/lib/rasterStyleMessages.ts`, logic hiển thị (khoảng min/max, histogram, dải ramp) ở `src/lib/rasterStyleView.ts`, danh sách ramp ở `composables/useRamps.ts`. Nút "Khôi phục mặc định" dùng `ariaDisabled` để focus không mất khi nút vừa bấm trở thành mặc định.
 
 ## Truy cập và trạng thái
 
