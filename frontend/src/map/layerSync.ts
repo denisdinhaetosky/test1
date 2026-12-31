@@ -3,6 +3,7 @@
  * `MapLike` is the small part of the map used here, so tests can pass a fake that records calls.
  */
 import type { LayerSpecification, SourceSpecification } from 'maplibre-gl'
+import { fitOptions, type CameraMotion } from '../lib/cameraMotion'
 import { renderOrder, type LogicalLayer } from '../lib/layerStack'
 import { DEFAULT_VECTOR_ZOOM, opacityPaint, SINGLE_POINT_ZOOM, type LayerDefinition } from '../lib/layerStyles'
 import { vectorStylePaint } from '../lib/vectorStyle'
@@ -17,8 +18,9 @@ export interface MapLike {
   getLayer(id: string): unknown
   setLayoutProperty(id: string, name: string, value: unknown): unknown
   setPaintProperty(id: string, name: string, value: unknown): unknown
-  fitBounds(bounds: [[number, number], [number, number]], options: { padding: number; maxZoom: number }): unknown
+  fitBounds(bounds: [[number, number], [number, number]], options: { padding: number; maxZoom: number; animate?: boolean }): unknown
   flyTo(options: { center: [number, number]; zoom: number }): unknown
+  jumpTo(options: { center: [number, number]; zoom: number }): unknown
 }
 
 /** What the overlay raster sources offer: the tile URL list and a way to replace it (MapLibre `RasterTileSource`). */
@@ -86,10 +88,13 @@ export function applyStyle(map: MapLike, layer: LogicalLayer, url: string): bool
   return true
 }
 
-export function zoomToLayer(map: MapLike, layer: LogicalLayer): void {
+/** Moves the map to a layer: the frame is the same for every `motion`, only the way of getting there changes (CR-11). */
+export function zoomToLayer(map: MapLike, layer: LogicalLayer, motion: CameraMotion): void {
   const [west, south, east, north] = layer.bounds
   if (west === east && south === north) {
-    map.flyTo({ center: [west, south], zoom: SINGLE_POINT_ZOOM })
+    const target = { center: [west, south] as [number, number], zoom: SINGLE_POINT_ZOOM }
+    if (motion === 'jump') map.jumpTo(target)
+    else map.flyTo(target)
     return
   }
   map.fitBounds(
@@ -97,6 +102,6 @@ export function zoomToLayer(map: MapLike, layer: LogicalLayer): void {
       [west, south],
       [east, north],
     ],
-    { padding: 40, maxZoom: layer.maxZoom ?? DEFAULT_VECTOR_ZOOM },
+    fitOptions(motion, { padding: 40, maxZoom: layer.maxZoom ?? DEFAULT_VECTOR_ZOOM }),
   )
 }

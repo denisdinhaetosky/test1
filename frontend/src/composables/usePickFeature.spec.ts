@@ -1,7 +1,8 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { describe, expect, it, vi } from 'vitest'
-import { effectScope, nextTick, ref, shallowRef } from 'vue'
+import { effectScope, nextTick, ref, shallowRef, type Ref } from 'vue'
 import type { VectorFeatureItem } from '../lib/api'
+import type { CameraMotion } from '../lib/cameraMotion'
 import type { LogicalLayer } from '../lib/layerStack'
 import { DRAW_LAYER_IDS, PICK_LAYER_IDS, REGION_FIT } from '../lib/drawStyle'
 import type { DrawApi } from './useDraw'
@@ -64,7 +65,11 @@ function fakeMap(sources: string[]) {
   }
 }
 
-function setup(layerList: LogicalLayer[] = [layer(1), layer(2)], fetchFeatures?: (id: string, signal?: AbortSignal) => Promise<VectorFeatureItem[]>) {
+function setup(
+  layerList: LogicalLayer[] = [layer(1), layer(2)],
+  fetchFeatures?: (id: string, signal?: AbortSignal) => Promise<VectorFeatureItem[]>,
+  motion?: Ref<CameraMotion>,
+) {
   const m = fakeMap(layerList.map((l) => l.sourceId))
   const mapRef = shallowRef<MapLibreMap | null>(m.map)
   const ready = ref(true)
@@ -72,7 +77,7 @@ function setup(layerList: LogicalLayer[] = [layer(1), layer(2)], fetchFeatures?:
   const mode = ref('idle')
   const draw = { mode, setMode: vi.fn((next: string) => (mode.value = next)) } as unknown as DrawApi
   const scope = effectScope()
-  const pick = scope.run(() => usePickFeature(mapRef, ready, { layers } as never, draw, { fetchFeatures }))!
+  const pick = scope.run(() => usePickFeature(mapRef, ready, { layers } as never, draw, { fetchFeatures, motion }))!
   return { ...m, pick, ready, layers, mode, draw, scope }
 }
 
@@ -288,7 +293,21 @@ describe('usePickFeature', () => {
       expect(t.fits).toHaveLength(0)
       t.pick.select('layer-vector-1', 0)
       t.pick.zoomToSelected()
-      expect(t.fits).toEqual([[[[0, 0], [1, 1]], REGION_FIT]])
+      expect(t.fits).toEqual([[[[0, 0], [1, 1]], { ...REGION_FIT, animate: false }]])
+    })
+
+    it('flies with the same frame when the choice is Bay, and follows a change at once (TC-FE38-02)', async () => {
+      const motion = ref<CameraMotion>('fly')
+      const t = setup([layer(1)], vi.fn().mockResolvedValue(items), motion)
+      await t.pick.loadFeatures('layer-vector-1')
+      t.pick.select('layer-vector-1', 0)
+      t.pick.zoomToSelected()
+      motion.value = 'jump'
+      t.pick.zoomToSelected()
+      expect(t.fits).toEqual([
+        [[[0, 0], [1, 1]], { padding: 60, maxZoom: 18 }],
+        [[[0, 0], [1, 1]], { padding: 60, maxZoom: 18, animate: false }],
+      ])
     })
   })
 

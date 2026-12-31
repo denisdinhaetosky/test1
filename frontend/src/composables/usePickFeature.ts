@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl'
 import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref, type ShallowRef } from 'vue'
 import { getVectorFeatures, type VectorFeatureItem } from '../lib/api'
+import { DEFAULT_CAMERA_MOTION, fitOptions, type CameraMotion } from '../lib/cameraMotion'
 import { REGION_COLOR, REGION_DASH, REGION_FIT, REGION_OUTLINE_WIDTH, REGION_SELECTED_FILL_OPACITY, REGION_SELECTED_OUTLINE_WIDTH, PICK_LAYER_IDS } from '../lib/drawStyle'
 import { fidOfRendered, fillLayerOf, pickableLayers, selectionIsGone, type FeatureSelection } from '../lib/featurePick'
 import type { DrawApi } from './useDraw'
@@ -13,6 +14,8 @@ export type FeatureListState =
 
 export interface UsePickOptions {
   fetchFeatures?: (datasetId: string, signal?: AbortSignal) => Promise<VectorFeatureItem[]>
+  /** How the camera moves to the feature (the Settings choice); read at each move. */
+  motion?: Ref<CameraMotion>
 }
 
 const noFid = ['==', ['id'], -1]
@@ -221,7 +224,7 @@ export function usePickFeature(map: ShallowRef<MapLibreMap | null>, ready: Ref<b
         [bbox[0], bbox[1]],
         [bbox[2], bbox[3]],
       ],
-      REGION_FIT,
+      fitOptions(options.motion?.value ?? DEFAULT_CAMERA_MOTION, REGION_FIT),
     )
   }
 

@@ -2,6 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef, watch } from 'vue'
 import type { AnalysisZones, Ramp, RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
+import type { CameraMotion } from '../lib/cameraMotion'
 import type { RasterStyle } from '../lib/rasterStyle'
 import { RECOVERY_QUIET_MS } from '../lib/sourceHealth'
 import { LAYER_ERROR_MESSAGE, STYLE_DEBOUNCE_MS, useLayers, type ResultLayerInput } from './useLayers'
@@ -62,8 +63,9 @@ function fakeMap() {
     getLayer: (id: string) => (layers.includes(id) ? {} : undefined),
     setLayoutProperty: (...args: unknown[]) => calls.push(['setLayoutProperty', ...args]),
     setPaintProperty: (...args: unknown[]) => calls.push(['setPaintProperty', ...args]),
-    fitBounds: (...args: unknown[]) => flies.push(args),
-    flyTo: (...args: unknown[]) => flies.push(args),
+    fitBounds: (...args: unknown[]) => flies.push(['fitBounds', ...args]),
+    flyTo: (...args: unknown[]) => flies.push(['flyTo', ...args]),
+    jumpTo: (...args: unknown[]) => flies.push(['jumpTo', ...args]),
     on: (type: string, handler: Handler) => (handlers[type] ??= []).push(handler),
   }
   const fire = (type: string, event: Record<string, unknown>) => handlers[type]?.forEach((h) => h(event))
@@ -285,6 +287,36 @@ describe('useLayers', () => {
     api.addVector(vectorMeta('v1'))
     api.zoomTo('layer-vector-v1')
     expect(fake.flies).toHaveLength(1)
+  })
+
+  describe('camera motion (CR-11, TC-FE38-01)', () => {
+    function withMotion(motion: CameraMotion) {
+      const fake = fakeMap()
+      const ready = ref(true)
+      const choice = ref<CameraMotion>(motion)
+      const api = useLayers(shallowRef(fake.map), ready, { motion: choice })
+      api.addVector(vectorMeta('v1'))
+      return { fake, api, choice }
+    }
+
+    it('jumps by default, with no option given', () => {
+      const fake = fakeMap()
+      const api = useLayers(shallowRef(fake.map), ref(true))
+      api.addVector(vectorMeta('v1'))
+      api.zoomTo('layer-vector-v1')
+      expect(fake.flies[0]).toEqual(['fitBounds', [[0, 0], [1, 1]], { padding: 40, maxZoom: 16, animate: false }])
+    })
+
+    it('follows the choice at each move, without a reload', () => {
+      const { fake, api, choice } = withMotion('fly')
+      api.zoomTo('layer-vector-v1')
+      choice.value = 'jump'
+      api.zoomTo('layer-vector-v1')
+      expect(fake.flies).toEqual([
+        ['fitBounds', [[0, 0], [1, 1]], { padding: 40, maxZoom: 16 }],
+        ['fitBounds', [[0, 0], [1, 1]], { padding: 40, maxZoom: 16, animate: false }],
+      ])
+    })
   })
 
   describe('vector style (CR-08)', () => {
@@ -900,7 +932,7 @@ describe('useLayers', () => {
       api.addResult(input())
       api.addVector(vectorMeta('v1'))
       api.zoomTo('layer-vector-result-1')
-      expect(fake.flies[0]).toEqual([[[10, 20], [12, 21]], { padding: 40, maxZoom: 16 }])
+      expect(fake.flies[0]).toEqual(['fitBounds', [[10, 20], [12, 21]], { padding: 40, maxZoom: 16, animate: false }])
       api.moveUp('layer-vector-result-1')
       expect(api.layers.value[0].id).toBe('layer-vector-result-1')
       api.remove('layer-vector-result-1')

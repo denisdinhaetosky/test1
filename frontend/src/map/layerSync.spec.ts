@@ -39,6 +39,7 @@ function fakeMap() {
     setPaintProperty: (...args) => calls.push(['setPaintProperty', ...args]),
     fitBounds: (...args) => calls.push(['fitBounds', ...args]),
     flyTo: (...args) => calls.push(['flyTo', ...args]),
+    jumpTo: (...args) => calls.push(['jumpTo', ...args]),
   }
   return { map, calls, sources, layers }
 }
@@ -146,10 +147,10 @@ describe('layerSync', () => {
     expect(calls).toEqual([])
   })
 
-  it('zooms to a raster up to its max zoom and to a vector up to zoom 16', () => {
+  it('flying zooms to a raster up to its max zoom and to a vector up to zoom 16, as before CR-11', () => {
     const { map, calls } = fakeMap()
-    zoomToLayer(map, rasterDefinition(rasterMeta('r1', 12), ORIGIN).layer)
-    zoomToLayer(map, vectorDefinition(vectorMeta('v1'), '#000', ORIGIN).layer)
+    zoomToLayer(map, rasterDefinition(rasterMeta('r1', 12), ORIGIN).layer, 'fly')
+    zoomToLayer(map, vectorDefinition(vectorMeta('v1'), '#000', ORIGIN).layer, 'fly')
     expect(calls[0]).toEqual(['fitBounds', [[10, 20], [30, 40]], { padding: 40, maxZoom: 12 }])
     expect(calls[1]).toEqual(['fitBounds', [[1, 2], [3, 4]], { padding: 40, maxZoom: 16 }])
   })
@@ -157,8 +158,23 @@ describe('layerSync', () => {
   it('flies to a single point instead of fitting degenerate bounds', () => {
     const { map, calls } = fakeMap()
     const layer: LogicalLayer = vectorDefinition(vectorMeta('p', [105.8, 21.0, 105.8, 21.0]), '#000', ORIGIN).layer
-    zoomToLayer(map, layer)
+    zoomToLayer(map, layer, 'fly')
     expect(calls).toEqual([['flyTo', { center: [105.8, 21.0], zoom: 14 }]])
+  })
+
+  it('jumping keeps the same frame and turns the animation off (TC-FE38-01)', () => {
+    const { map, calls } = fakeMap()
+    zoomToLayer(map, rasterDefinition(rasterMeta('r1', 12), ORIGIN).layer, 'jump')
+    zoomToLayer(map, vectorDefinition(vectorMeta('v1'), '#000', ORIGIN).layer, 'jump')
+    expect(calls[0]).toEqual(['fitBounds', [[10, 20], [30, 40]], { padding: 40, maxZoom: 12, animate: false }])
+    expect(calls[1]).toEqual(['fitBounds', [[1, 2], [3, 4]], { padding: 40, maxZoom: 16, animate: false }])
+  })
+
+  it('jumps to a single point with the same zoom as the flight (TC-FE38-01)', () => {
+    const { map, calls } = fakeMap()
+    const layer: LogicalLayer = vectorDefinition(vectorMeta('p', [105.8, 21.0, 105.8, 21.0]), '#000', ORIGIN).layer
+    zoomToLayer(map, layer, 'jump')
+    expect(calls).toEqual([['jumpTo', { center: [105.8, 21.0], zoom: 14 }]])
   })
 })
 

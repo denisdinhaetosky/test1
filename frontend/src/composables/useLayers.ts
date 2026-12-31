@@ -1,6 +1,7 @@
 import type { GeoJSONSourceSpecification, Map as MapLibreMap } from 'maplibre-gl'
 import { getCurrentScope, onScopeDispose, ref, watch, type Ref, type ShallowRef } from 'vue'
 import type { AnalysisZones, Ramp, RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
+import { DEFAULT_CAMERA_MOTION, type CameraMotion } from '../lib/cameraMotion'
 import {
   addLayer,
   layerIdOf,
@@ -69,6 +70,8 @@ export interface ResultLayerInput {
 export interface UseLayersOptions {
   /** Colour ramps of the server, for the colours of result layers; empty while not loaded (RdYlGn copy of the code is used). */
   ramps?: Ref<Ramp[]>
+  /** How the camera moves to a layer (the Settings choice); read at each move. Default: `DEFAULT_CAMERA_MOTION`. */
+  motion?: Ref<CameraMotion>
 }
 
 /**
@@ -361,7 +364,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   function zoomTo(id: string): void {
     const layer = find(id)
     const instance = map.value
-    if (layer && instance) zoomToLayer(instance, layer)
+    if (layer && instance) zoomToLayer(instance, layer, options.motion?.value ?? DEFAULT_CAMERA_MOTION)
   }
 
   // Synchronous: the overlays must be back in the same tick as the new style, also when the style changed twice quickly.
