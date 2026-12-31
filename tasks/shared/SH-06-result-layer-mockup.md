@@ -50,4 +50,14 @@ Bản 1 (2026-12-31, commit `904e643`): mockup layer một polygon một màu th
 
 ## Kết quả test
 
-_Điền khi hoàn thành bản 2: ngày, lệnh đã chạy, pass/fail, ghi chú._
+Bản 2, 2026-12-31. Mockup `docs/design/map-viewer-mockup.html`, nhóm "Kết quả (x, CR-10)", 10 màn: `x-layers`, `x-layers-end`, `x-ramp`, `x-popup-1`, `x-popup-n`, `x-popup-edge`, `x-popup-loading`, `x-popup-nodata`, `x-popup-outside`, `x-popup-error` (hash `#screen=<id>&theme=dark|light&frame=1366|1024`).
+
+- **AC1 đạt (chờ duyệt thị giác):** Chrome thật (Playwright, profile cố định ngoài repo), 10 màn × 2 theme × 2 khung = 40 ảnh, 0 lỗi console, 0 popup ra ngoài khung, 0 panel tràn ngang. Popup tự đổi bên khi gần mép phải (`x-popup-edge`). Khi nội dung dài hơn 440 px, phần dưới của popup cuộn trong popup.
+- **AC2 đạt:** đo trong trang (bảng 20 dải, cuối trang mockup, `window.SH06`). Màu tô trộn với nền ở độ đục 65 % và 100 %, so với nền sáng nhất trong 4 nền sáng và nền tối nhất, ngưỡng 3:1.
+  - Độ đục 65 % (mặc định): nền sáng chỉ dải 0 đạt; nền tối dải 3–17 đạt (dải 0–2 và 18–19 dưới 3:1).
+  - Độ đục 100 %: nền sáng dải 0–2 và 18–19 đạt; nền tối dải 1–19 đạt (dải 0 là 2,8:1).
+  - Viền vùng hai nét (casing trắng 5 px + nét `#0f172a` 2 px): nét so với casing 17,7:1 và 15,1:1, nên viền thấy được trên cả hai nền.
+  - **Giới hạn đã chấp nhận (spec §3 #7):** trên nền sáng ở độ đục 65 %, các dải vàng và xanh nhạt (NDVI khoảng −0,2 đến 0,5) gần như không tách khỏi nền về độ sáng (1,0–1,5:1). Chúng vẫn phân biệt được qua màu đậm hai bên, có chú giải; người dùng kéo Tô vùng lên 100 % hoặc đổi Dải màu; giá trị luôn có chữ trong popup.
+- **AC3 chờ người dùng duyệt** (spec bản 2 và mockup).
+- Điểm cần người dùng quyết (cuối trang mockup): (1) chú giải 20 ô rời hay thanh liền; (2) độ đục mặc định 65 %.
+- Ảnh chụp: `%TEMP%\sh06v2\shots` (tạm, có thể mất khi dọn thư mục).
