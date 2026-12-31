@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { Ramp, RasterMetadata, RasterStats } from './api'
 import { defaultStyle, type RasterStyle } from './rasterStyle'
-import { channelRangeText, displayRange, displayRanges, histogramView, isEightBit, rampGradient, sliderDomain, styleDtype, withDisplayedRange } from './rasterStyleView'
+import {
+  channelRangeText,
+  displayRange,
+  displayRanges,
+  histogramView,
+  isEightBit,
+  rampGradient,
+  showsBandOrderNote,
+  sliderDomain,
+  styleDtype,
+  withDisplayedRange,
+} from './rasterStyleView'
 
 function meta(mode: string, bands: number[], stretch: { min: number; max: number }[] | null, dtype = 'uint16', bandCount = 4) {
   return { id: 'r', bandCount, dtypes: Array(bandCount).fill(dtype), render: { version: 1, mode, bands, stretch } } as unknown as RasterMetadata
@@ -143,5 +154,31 @@ describe('isEightBit', () => {
     const m = { ...meta('rgb', [1, 2, 3], null, 'uint8'), dtypes: ['uint8', 'uint8', 'uint16', 'uint8'] } as RasterMetadata
     expect(isEightBit(m, { ...defaultStyle(m), bands: [1, 2, 4] })).toBe(true)
     expect(isEightBit(m, { ...defaultStyle(m), bands: [1, 2, 3] })).toBe(false)
+  })
+})
+
+// TC-FE42-02
+describe('showsBandOrderNote', () => {
+  const ordered = (source: RasterMetadata['render']['source']) =>
+    ({ ...meta('rgb', [1, 2, 3], null, 'uint16', 4), render: { version: 2, mode: 'rgb', bands: [1, 2, 3], source, stretch: null } }) as unknown as RasterMetadata
+
+  it('shows while the style is the upload\'s own and the colours came from the band order', () => {
+    const m = ordered('bandOrder')
+    expect(showsBandOrderNote(m, defaultStyle(m))).toBe(true)
+  })
+
+  it('goes away when the band or the mode changes, and is back after restoring the default', () => {
+    const m = ordered('bandOrder')
+    const start = defaultStyle(m)
+    expect(showsBandOrderNote(m, { ...start, bands: [1, 2, 4], preset: 'p2_98' })).toBe(false)
+    expect(showsBandOrderNote(m, { ...start, mode: 'gray', bands: [1], preset: 'p2_98' })).toBe(false)
+    expect(showsBandOrderNote(m, defaultStyle(m))).toBe(true)
+  })
+
+  it('is never shown for another source or for a raster without a source', () => {
+    for (const source of ['colorInterp', 'description', 'wavelength', null, undefined] as const) {
+      const m = ordered(source)
+      expect(showsBandOrderNote(m, defaultStyle(m))).toBe(false)
+    }
   })
 })

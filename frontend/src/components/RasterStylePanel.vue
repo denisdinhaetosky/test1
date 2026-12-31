@@ -28,6 +28,7 @@ import {
   type StretchPreset,
 } from '../lib/rasterStyle'
 import {
+  BAND_ORDER_NOTE,
   bandLabel,
   CHANNEL_LEGEND,
   channelAriaLabels,
@@ -55,6 +56,7 @@ import {
   displayRanges,
   histogramView,
   isEightBit,
+  showsBandOrderNote,
   rampGradient,
   sliderDomain,
   styleDtype,
@@ -281,6 +283,7 @@ const channelOptions = computed(() => {
     return { ...box, index: i, name: channelOptionName(box.letter, band), range: channelRangeText(known, dt) }
   })
 })
+const bandOrderNote = computed(() => showsBandOrderNote(props.meta, style.value))
 const description = computed(() =>
   presetDescription(displayPreset(style.value), style.value.mode === 'rgb', isEightBit(props.meta, style.value)),
 )
@@ -318,6 +321,7 @@ const descriptionId = computed(() => `${bodyId.value}-stretch-note`)
             />
           </div>
         </div>
+        <p v-if="bandOrderNote" class="col-start-2 text-xs text-muted">{{ BAND_ORDER_NOTE }}</p>
       </template>
       <template v-else-if="style.mode !== 'palette'">
         <span class="text-[13px] text-muted">{{ FIELD_LABELS.band }}</span>

@@ -45,7 +45,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 70 | [x] | [FE-38](FE-38-settings-camera-motion.md) | Mục Cài đặt và lựa chọn "Chuyển vị trí" (CR-11) | 120m | mockup SH-07 duyệt |
 | 71 | [x] | [FE-39](FE-39-area-pixel-line.md) | Dòng diện tích và pixel chung cho kết quả phân tích (CR-11) | 60m | mockup SH-07 duyệt |
 | 72 | [x] | [FE-41](FE-41-per-channel-stretch-panel.md) | Khối Style: hàng "Chỉnh", danh sách preset mới, câu mô tả (CR-11) | 120m | FE-40, mockup SH-07 duyệt |
-| 76 | [ ] | [FE-42](FE-42-band-order-notice.md) | Nhãn "màu ghép theo thứ tự band" (CR-12) | 60m | BE-19, mockup SH-07 duyệt |
+| 76 | [x] | [FE-42](FE-42-band-order-notice.md) | Nhãn "màu ghép theo thứ tự band" (CR-12) | 60m | BE-19, mockup SH-07 duyệt |
 
 Tổng nhóm: ~2975 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285 + CR-06 660 + CR-07 285 + CR-08 150 + CR-09 870 + kỹ thuật FE-33 15); CR-10 thêm 300 phút. CR-09 870 gồm FE-29 60 (hoãn).
 
@@ -92,7 +92,7 @@ Tổng nhóm: ~2975 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + C
 - [x] **FE-38** — Mục Cài đặt và lựa chọn "Chuyển vị trí" (CR-11)
 - [x] **FE-39** — Dòng diện tích và pixel chung cho kết quả phân tích (CR-11)
 - [x] **FE-41** — Khối Style: hàng "Chỉnh", danh sách preset mới, câu mô tả (CR-11)
-- [ ] **FE-42** — Nhãn "màu ghép theo thứ tự band" (CR-12)
+- [x] **FE-42** — Nhãn "màu ghép theo thứ tự band" (CR-12)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -136,3 +136,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-31 — FE-41 xong (CR-11): hàng "Chỉnh" R/G/B ở mode RGB, nhãn truy cập theo kênh, câu mô tả preset; Vitest 641, Chrome TC-FE41-01..05 đạt, axe sạch 3 viewport × 2 theme. Chi tiết trong [FE-41](FE-41-per-channel-stretch-panel.md).
 - 2026-12-31 — FE-39 xong (CR-11): dòng "Diện tích tính: … (… pixel)" và "Bỏ qua …" dùng chung `pixelLines` ở tab Phân tích, khối Kết quả, popup; layer kết quả lưu `pixelsNodata`, `pixelsZeroDenominator`; Vitest 647, Chrome TC-FE39-03 đạt. Chi tiết trong [FE-39](FE-39-area-pixel-line.md).
 - 2026-12-31 — FE-38 xong (CR-11): mục Cài đặt với lựa chọn "Chuyển vị trí" (Chuyển ngay mặc định / Bay), áp cho cả 5 chỗ phóng tới qua `fitOptions`/`zoomToLayer(…, motion)`; Vitest 663, Chrome đạt (nhảy 2 giá trị, bay 80), axe sạch. Chi tiết trong [FE-38](FE-38-settings-camera-motion.md).
+- 2026-12-31 — FE-42 xong (CR-12): nhãn "Màu ghép theo thứ tự band …" ở legacy (qua `renderNotice`) và dòng ghi chú dưới hàng R/G/B ở khối Style khi `render.source = bandOrder`; Vitest 671, Chrome đạt. Chi tiết trong [FE-42](FE-42-band-order-notice.md).

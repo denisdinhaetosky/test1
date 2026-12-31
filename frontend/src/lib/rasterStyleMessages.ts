@@ -44,6 +44,9 @@ export function presetDescription(preset: StretchPreset, rgb: boolean, eightBit:
   }
 }
 
+/** Under the R/G/B row while the colours come from the order of the bands (CR-12 spec §6). */
+export const BAND_ORDER_NOTE = 'Màu ghép theo thứ tự band, file không ghi màu của band. Đổi band ở trên nếu màu không đúng.'
+
 /** The "Chỉnh" row of RGB (spec CR-11 §6.6): which channel the histogram, slider and boxes belong to. */
 export const CHANNEL_LEGEND = 'Chỉnh'
 export const CHANNEL_RANGE_LOADING = '…'

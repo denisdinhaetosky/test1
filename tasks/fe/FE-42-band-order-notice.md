@@ -25,10 +25,10 @@ As a map user, I want to be told when the colours of a raster come from band ord
 
 ## Acceptance Criteria
 
-- [ ] AC1: Legacy: nhãn và tooltip hiện cho raster `bandOrder`, không hiện cho nguồn khác; nhãn CR-03 vẫn đúng.
-- [ ] AC2: Map Viewer: dòng ghi chú hiện khi `bandOrder` và đang ở tổ hợp lúc upload; mất khi đổi band/mode; hiện lại khi Khôi phục mặc định.
-- [ ] AC3: Raster chưa tính lại (không có `source`) không có nhãn mới.
-- [ ] AC4: Vitest, build pass.
+- [x] AC1: Legacy: nhãn và tooltip hiện cho raster `bandOrder`, không hiện cho nguồn khác; nhãn CR-03 vẫn đúng. — Vitest TC-FE42-01; Chrome: thẻ legacy của `geotiff_4band_no_names.tif` có "⚠ Màu ghép theo thứ tự band 1, 2, 3" kèm tooltip, các raster khác không có nhãn.
+- [x] AC2: Map Viewer: dòng ghi chú hiện khi `bandOrder` và đang ở tổ hợp lúc upload; mất khi đổi band/mode; hiện lại khi Khôi phục mặc định. — Vitest TC-FE42-02; Chrome: dòng ghi chú hiện ở tổ hợp upload, mất khi đổi band B sang 4 hoặc sang Gray, hiện lại sau "Khôi phục mặc định" và khi quay về RGB với band lúc upload.
+- [x] AC3: Raster chưa tính lại (không có `source`) không có nhãn mới. — Vitest: nguồn khác, `null`, không có `source` → không nhãn, không ghi chú; `fallback-gray` giữ nhãn CR-03.
+- [x] AC4: Vitest, build pass. — `npm run test` 671 passed, `vue-tsc` sạch, `npm run build` pass.
 
 ## Test cases
 
@@ -40,4 +40,8 @@ As a map user, I want to be told when the colours of a raster come from band ord
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**2026-12-31.**
+
+- `npm run test`: 49 file, **671 passed**; `vue-tsc` sạch; `npm run build` pass.
+- Code: `RasterMetadata.render.source?` và `RenderSource` (`lib/api.ts`), `lib/renderMessages.ts` (`bandOrderNotice`), nhánh mới trong `lib/renderNotice.ts`, `BAND_ORDER_NOTE` (`rasterStyleMessages.ts`), `showsBandOrderNote` (`rasterStyleView.ts`), dòng ghi chú trong `RasterStylePanel.vue`. `RasterCard` và `TileDetailView` không sửa.
+- **TC-FE42-03 (Chrome thật, backend 18000 storage tạm, `geotiff_4band_no_names.tif`: `source: bandOrder`, bands 1,2,3):** như AC ở trên. Raster có `description`/`colorInterp` (`geotiff_4band_scaled.tif`, `geotiff_rgb_3857_1024.tif`) không có nhãn.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BAND_ORDER_NOTE,
   CHANNEL_LEGEND,
   CHANNEL_RANGE_LOADING,
   MODE_LABELS,
@@ -69,5 +70,11 @@ describe('channel row (CR-11 spec §6.6)', () => {
     })
     const three = ['R', 'G', 'B'].flatMap((l, i) => Object.values(channelAriaLabels('a', l, i + 1)))
     expect(new Set(three).size).toBe(12)
+  })
+})
+
+describe('band order note (CR-12 spec §6)', () => {
+  it('says the colours come from the band order and what to do', () => {
+    expect(BAND_ORDER_NOTE).toBe('Màu ghép theo thứ tự band, file không ghi màu của band. Đổi band ở trên nếu màu không đúng.')
   })
 })

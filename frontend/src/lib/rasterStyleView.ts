@@ -1,6 +1,6 @@
 /** Pure helpers for drawing the Style block: ranges, slider domain, histogram and ramp preview. */
 import type { Ramp, RasterMetadata, RasterStats } from './api'
-import { formatStretchValue, type RasterStyle, type StretchRange } from './rasterStyle'
+import { formatStretchValue, isUploadCombination, type RasterStyle, type StretchRange } from './rasterStyle'
 import { CHANNEL_RANGE_LOADING } from './rasterStyleMessages'
 
 export interface Range {
@@ -79,6 +79,11 @@ export function rampGradient(ramp: Ramp | undefined): string {
   if (!ramp || ramp.stops.length === 0) return 'none'
   const stops = ramp.stops.map(([at, color]) => `${color} ${Math.round(at * 1000) / 10}%`)
   return `linear-gradient(to right, ${stops.join(', ')})`
+}
+
+/** True when the order note is shown: the colours come from the band order and the style is still the upload's own. */
+export function showsBandOrderNote(meta: RasterMetadata, style: RasterStyle): boolean {
+  return meta.render.source === 'bandOrder' && style.mode === 'rgb' && isUploadCombination(meta, style)
 }
 
 /** The range text of a channel option ("301–2950"); "…" while the range is not known. */
