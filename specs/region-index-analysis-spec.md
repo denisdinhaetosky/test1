@@ -292,6 +292,7 @@ Nghiệm thu ở INT-05 ngày 30/12/2026: đạt 10/10 mục (mục 8 hoãn cùn
 ## 11. Để sau (ghi nhận)
 
 - Lưu vùng đã vẽ thành Dataset (FE-29, §7.5), hoãn ngày 30/12/2026.
+- **Layer vector kết quả** (một polygon đúng vùng đã tính, thuộc tính là kết quả, tự tạo mỗi lần tính): plan CR-09 thiếu yêu cầu này, bổ sung ở CR-10 ngày 31/12/2026, xem [`analysis-result-layer-spec.md`](analysis-result-layer-spec.md).
 - Lớp màu NDVI: thêm mode `index` vào tham số style map tile (CR-07), ví dụ `mode=index&index=ndvi&bands=3,4&ramp=rdylgn&min=-1&max=1`; lớp phủ cả raster, vùng hiện bằng đường viền (không đưa polygon vào URL tile).
 - Thống kê hàng loạt theo feature, xuất CSV.
 - Chỉ số khác (NDWI, SAVI, EVI) qua danh sách chỉ số ở `indices.py`.
