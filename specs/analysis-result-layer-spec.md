@@ -49,8 +49,8 @@ Tài liệu này bổ sung [`region-index-analysis-spec.md`](region-index-analys
 
 ### 4.1. Dải
 
-- NDVI: `min = −1`, `max = 1`, `step = 0,1` → 20 dải, chỉ số dải `band = 0…19`. Bảng theo chỉ số ở backend (chỉ số khác thêm một dòng).
-- Dải của giá trị `v`: `band = clamp(floor((v − min) / step), 0, 19)`. Giá trị ngoài khoảng (đã đếm ở `outOfRange`) dồn vào dải đầu hoặc cuối; `v = 1` thuộc dải 19. Một hàm duy nhất dùng cho cả polygon và endpoint pixel (mục 5), để màu trên map và giá trị trong popup không lệch dải.
+- NDVI: `min = −1`, `max = 1`, `step = 0,1` → 20 dải, chỉ số dải `zone = 0…19` (gọi là `zone`, không phải `band`, để không lẫn với band của raster). Bảng theo chỉ số ở backend (chỉ số khác thêm một dòng).
+- Dải của giá trị `v`: `zone = clamp(floor((v − min) / step + 1e-5), 0, 19)`. Dung sai `1e-5` (theo đơn vị dải) bù sai số `float32`: không có nó, NDVI −0,2 lưu ở `float32` cho `(−0,2 + 1) / 0,1 = 7,9999…` và rơi xuống dải 7 thay vì 8 (tương tự 0,7 → 16, −0,6 → 3). Giá trị ngoài khoảng (đã đếm ở `outOfRange`) dồn vào dải đầu hoặc cuối; `v = 1` thuộc dải 19. Một hàm duy nhất dùng cho cả polygon và endpoint pixel (mục 5), để màu trên map và giá trị trong popup không lệch dải.
 - Dải gồm giá trị từ `min` của dải đến dưới `max` của dải (dải cuối gồm cả `max`).
 
 ### 4.2. Response
@@ -61,14 +61,14 @@ Tài liệu này bổ sung [`region-index-analysis-spec.md`](region-index-analys
 "zones": {
   "min": -1, "max": 1, "step": 0.1,
   "decimation": 1, "estimated": false,
-  "features": { "type": "FeatureCollection", "features": [
+  "geojson": { "type": "FeatureCollection", "features": [
     { "type": "Feature", "geometry": { "type": "MultiPolygon", "coordinates": ["…"] },
-      "properties": { "band": 15, "min": 0.5, "max": 0.6, "mid": 0.55, "pixels": 1204 } }
+      "id": 15, "properties": { "zone": 15, "min": 0.5, "max": 0.6, "mid": 0.55, "pixels": 1204 } }
   ] }
 }
 ```
 
-- Một feature cho mỗi dải **có pixel**, `MultiPolygon` (gộp mọi polygon của dải), WGS84, 2 chiều, đúng 7 chữ số thập phân. Dải không có pixel không có feature.
+- `zones.geojson` là FeatureCollection: một feature cho mỗi dải **có pixel**, `id` = chỉ số dải, `MultiPolygon` (gộp mọi polygon của dải), WGS84, 2 chiều, toạ độ làm tròn tới 7 chữ số thập phân. Dải không có pixel không có feature.
 - `pixels` = số pixel của dải trên lưới đã dùng; `mid` = trung điểm của dải (frontend tô màu theo `mid`).
 - Pixel thuộc vùng (tâm pixel nằm trong polygon, như CR-09), hợp lệ (không NoData, không mẫu số 0, hữu hạn) mới thuộc dải. Hình theo biên pixel nên mép vùng có dạng bậc thang; viền vùng chính xác là `region.geometry`.
 - `decimation`: hệ số thu nhỏ của lưới dải so với pixel của **file** (số nguyên ≥ 1); `estimated = decimation > 1`.
@@ -106,10 +106,11 @@ Request:
 Response 200:
 
 ```json
-{ "index": "ndvi", "status": "ok", "value": 0.5432, "zone": { "band": 15, "min": 0.5, "max": 0.6 },
+{ "index": "ndvi", "status": "ok", "value": 0.5432, "zone": { "zone": 15, "min": 0.5, "max": 0.6, "mid": 0.55 },
   "pixel": { "col": 210, "row": 38 }, "outOfRange": false }
 ```
 
+- `zone` dùng cùng hàm chia dải với mục 4.1.
 - `status`: `ok` | `nodata` (pixel bị mask ở một trong hai band, hoặc giá trị không hữu hạn) | `zeroDenominator` | `outsideRaster` (điểm không rơi vào pixel nào của raster). Khác `ok` thì `value`, `zone`, `outOfRange` là `null`/`false`; `pixel` chỉ có khi điểm nằm trong raster.
 - Đọc đúng **một pixel của file gốc** (không đọc thu nhỏ), qua CRS của raster. Giá trị = công thức chỉ số trên giá trị vật lý (cùng hàm với `analysis/index`).
 - Lỗi dùng mã đã có: `RASTER_NOT_FOUND` 404, `INVALID_ANALYSIS_PARAMS` 422, `RASTER_NOT_GEOREFERENCED` 422, `FILE_TOO_LARGE` 413, `INTERNAL_ERROR` 500. Không kiểm tra điểm có nằm trong vùng đã tính hay không.
@@ -122,8 +123,8 @@ Response 200:
 - `datasetId` = `result-{n}` (n tăng dần trong phiên, không dùng lại). Không bao giờ gửi lên API. Không trùng id dataset thật (UUID).
 - Source: `{ type: 'geojson', data }` trong bộ nhớ gồm:
   - các feature dải (mục 4.2) với `kind: 'zone'`;
-  - một feature viền vùng: `region.geometry` với `kind: 'region'`, `id` cố định, thuộc tính phẳng của kết quả (mục 6.3).
-- Style layer (dưới lên): `-fill` (dải: `fill-color` data-driven theo `mid` bằng `interpolate` trên ramp đã chọn, `fill-opacity` = độ đục vùng tô × độ mờ layer), `-casing` và `-outline` (viền vùng hai nét để đọc được trên mọi nền; chi tiết ở mockup). Không có style layer point/line.
+  - một feature vùng: `region.geometry` với `kind: 'region'`, `id = 1000` (ngoài 0…19), thuộc tính phẳng của kết quả (mục 6.3).
+- Style layer (dưới lên): `-hit` (fill trên feature vùng, `fill-opacity: 0`: vùng nhận click và rê chuột, kể cả chỗ NoData không tô), `-fill` (dải: `fill-color` data-driven theo `mid` bằng `interpolate` trên ramp đã chọn, `fill-opacity` = độ đục vùng tô × độ mờ layer), `-casing` và `-outline` (viền vùng hai nét để đọc được trên mọi nền; chi tiết ở mockup). Không có style layer point/line.
 - `bounds` = khung bao của `region.geometry`. `geometryTypes` = `['Polygon']` hoặc `['MultiPolygon']` theo vùng.
 - Layer mới nằm trên cùng các overlay (như layer mới khác); vùng vẽ và lớp tô feature đang chọn vẫn nằm trên nó (quy tắc CR-09 §7.1).
 
@@ -144,7 +145,7 @@ Thuộc tính phẳng của kết quả (nằm trên feature viền vùng và tr
 | Dải | `zonesEstimated`, `zonesDecimation` |
 | Thời điểm | `computedAt` (ISO 8601) |
 
-Feature dải chỉ có `kind`, `band`, `min`, `max`, `mid`, `pixels`.
+Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
 
 ### 6.4. Những nơi phải loại layer kết quả
 
@@ -161,8 +162,8 @@ Feature dải chỉ có `kind`, `band`, `min`, `max`, `mid`, `pixels`.
 ## 7. Màu
 
 - Mỗi chỉ số có ramp mặc định ở frontend (module thuần): `ndvi → { ramp: 'rdylgn', min: −1, max: 1 }` (đã có từ bản 1; giữ). Chỉ số mới thêm một dòng.
-- `fill-color` = `['interpolate', ['linear'], ['get', 'mid'], v₀, c₀, v₁, c₁, …]`, với `vᵢ = min + vị_trí_stop × (max − min)` và `cᵢ` là màu của stop (ramp lấy từ `GET /api/render/ramps`, `useRamps`).
-- Ramp chưa tải được → dùng ramp RdYlGn dự phòng đặt trong code (ghi chú: bản sao của server) để layer luôn có màu; ramp thật được áp khi tải được và người dùng chọn lại.
+- `fill-color` = `['interpolate', ['linear'], ['get', 'mid'], v₀, c₀, v₁, c₁, …]`, với `vᵢ = min + vị_trí_stop × (max − min)` và `cᵢ` là màu của stop (ramp lấy từ `GET /api/render/ramps`, `useRamps`). `interpolate` cần đầu vào tăng ngặt: stop trùng vị trí bị bỏ (giữ stop sau); ramp chỉ một stop thì dùng màu đó cho mọi dải.
+- Ramp chưa tải được → dùng ramp RdYlGn dự phòng đặt trong code, **bản sao đúng 11 màu của server** (`backend/app/services/ramps.py`), nên màu giống hệt và không cần áp lại khi ramp tải xong. Ô Dải màu chỉ có danh sách khi đã tải được ramp.
 - Đổi ramp ở khối Style: `setPaintProperty('fill-color', …)`, không gọi API. Danh sách ramp là danh sách của server.
 - Độ đục vùng tô mặc định 0,65 (khoảng 0–1, bước 0,05, như `Tô vùng` của CR-08).
 - "Khôi phục mặc định": ramp mặc định của chỉ số và độ đục 0,65.
@@ -184,9 +185,9 @@ Feature dải chỉ có `kind`, `band`, `min`, `max`, `mid`, `pixels`.
 
 ### 8.3. Popup
 
-- **Mở:** click chuột trên map khi không ở chế độ vẽ, sửa vùng hay chọn feature. Lấy mọi layer kết quả **đang hiện** dưới điểm click (`queryRenderedFeatures` trên lớp `-fill`), theo thứ tự layer từ trên xuống. Không có layer kết quả dưới điểm click → không mở (popup đang mở thì đóng).
+- **Mở:** click chuột trên map khi không ở chế độ vẽ, sửa vùng hay chọn feature. Lấy mọi layer kết quả **đang hiện** có vùng chứa điểm click (`queryRenderedFeatures` trên lớp `-hit`, nên click vào chỗ NoData trong vùng vẫn mở popup), theo thứ tự layer từ trên xuống. Không có layer kết quả dưới điểm click → không mở (popup đang mở thì đóng).
 - Con trỏ đổi thành `pointer` khi rê trên layer kết quả (chỉ khi không ở chế độ khác).
-- **Mỗi mục:** tên layer; **giá trị pixel** tại điểm click (số lớn, ô màu theo ramp tại dải, `dải 0,5 đến 0,6`); rồi số liệu tổng của vùng (như mục 8.2). Hiện ngay phần số liệu, phần giá trị pixel có trạng thái:
+- **Mỗi mục:** tên layer; **giá trị pixel** tại điểm click (số lớn, ô màu = màu của ramp đang chọn tại `mid` của `zone` trong response, giống màu trên map; `dải 0,5 đến 0,6`); rồi số liệu tổng của vùng (như mục 8.2). Kinh độ của điểm click được đưa về −180…180 trước khi gửi (bản sao thế giới của MapLibre). Hiện ngay phần số liệu, phần giá trị pixel có trạng thái:
   - đang đọc ("Đang đọc giá trị…", vùng `role="status"` luôn có trong DOM);
   - có giá trị;
   - `nodata` ("Pixel này không có dữ liệu"), `zeroDenominator` ("NIR + Red = 0, không tính được"), `outsideRaster` ("Điểm nằm ngoài raster");
@@ -252,7 +253,7 @@ Bản 1 (một polygon, một màu theo mean) bị thay. Phần đã làm dùng 
 | 4 | SH-06 | Mockup bản 2: map theo dải, chú giải, khối Style, popup có giá trị pixel | 90m | — |
 | 5 | FE-36 | Layer kết quả theo dải: dữ liệu, ramp, viền vùng (sửa FE-34) | 150m | BE-16 |
 | 6 | FE-37 | Khối Kết quả, chú giải, Dải màu, Tô vùng trong dòng layer | 120m | FE-36, mockup SH-06 duyệt |
-| 7 | FE-35 | Popup khi click, giá trị pixel | 180m | FE-36, BE-17, mockup SH-06 duyệt |
+| 7 | FE-35 | Popup khi click, giá trị pixel | 180m | FE-36, BE-17, FE-37 (component số liệu), mockup SH-06 duyệt |
 | 8 | INT-06 | Regression, README, nghiệm thu CR-10 | 120m | tất cả |
 
 Còn lại ~930 phút ≈ 15,5 giờ (chưa tính thời gian chờ duyệt mockup). BE-16, BE-17 và SH-06 làm song song; FE-36 không chờ mockup.

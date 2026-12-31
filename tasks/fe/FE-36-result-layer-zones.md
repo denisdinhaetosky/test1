@@ -19,7 +19,7 @@ Bối cảnh: FE-34 (bản 1) tạo một polygon một màu theo mean. Spec b�
 **Làm:**
 1. `lib/api.ts`: kiểu `zones` trong `AnalysisResponse` (BE-16).
 2. `lib/resultLayer.ts`: bỏ `resultColor` theo mean; thêm `resultStops` (ramp đã chọn hoặc ramp RdYlGn dự phòng), `zoneFillExpression(stops, min, max)` (`interpolate` theo `mid`), FeatureCollection gồm feature dải (`kind: 'zone'`) và feature viền vùng (`kind: 'region'` + thuộc tính phẳng), `resultProperties` thêm `zonesEstimated`, `zonesDecimation`.
-3. `layerStyles.ts`: `resultDefinition` thay đường `vectorDefinition(..., data)` của FE-34: style layer `-fill` (data-driven), `-casing`, `-outline` (viền vùng); không có `-line`, `-circle`. `layerStack.ts`: `resultStyle { rampId, fillOpacity }` (mặc định ramp của chỉ số, 0,65); layer kết quả không có `vectorStyle`.
+3. `layerStyles.ts`: `resultDefinition` thay đường `vectorDefinition(..., data)` của FE-34 (bỏ tham số `data` vừa thêm ở FE-34): style layer `-hit` (fill trong suốt trên feature vùng, nhận click), `-fill` (data-driven), `-casing`, `-outline` (viền vùng); không có `-line`, `-circle`. `fillLayerOf`/`styleLayerIds` của layer kết quả theo danh sách mới. `layerStack.ts`: `resultStyle { rampId, fillOpacity }` (mặc định ramp của chỉ số, 0,65); layer kết quả không có `vectorStyle`.
 4. `vectorStyle.ts`/`layerSync.ts`: `vectorStylePaint` và `opacityPaint` không ghi đè `fill-color` data-driven của layer kết quả; phần paint của layer kết quả (ramp, độ đục) ở hàm riêng, áp lại khi đổi basemap.
 5. `useLayers.addResult`: nhận `zones`, `region.geometry`, ramp; cập nhật cùng `analysisKey` đổi dữ liệu nhưng giữ `resultStyle`; bỏ tham số `color` theo mean. `useAnalysis.compute()` truyền `zones`, ramp (`useRamps`).
 6. Vitest (cập nhật các test của FE-34), `frontend/CLAUDE.md`.
@@ -33,6 +33,7 @@ Bối cảnh: FE-34 (bản 1) tạo một polygon một màu theo mean. Spec b�
 - Đổi basemap: source trong bộ nhớ và paint của ramp/độ đục được thêm lại đúng; dữ liệu mới nhất sau khi cập nhật.
 - `bounds` = khung bao của `region.geometry` (đã có `geometryBbox`).
 - Dải trống (không feature) → layer chỉ có viền vùng; vẫn tạo layer.
+- Biểu thức màu: bỏ stop trùng vị trí, ramp một stop dùng một màu (spec §7). Ramp dự phòng là bản sao đúng 11 màu `rdylgn` của `backend/app/services/ramps.py`; kiểm trên Chrome rằng màu dự phòng trùng màu ramp của server.
 
 ## Acceptance Criteria
 
@@ -47,7 +48,7 @@ Bối cảnh: FE-34 (bản 1) tạo một polygon một màu theo mean. Spec b�
 
 | ID | Loại | AC | Điều kiện ban đầu | Bước | Kết quả mong đợi |
 |---|---|---|---|---|---|
-| TC-FE36-01 | Auto | AC2 | — | Vitest `resultLayer.spec.ts`: biểu thức màu tại các `mid`, ramp dự phòng, feature viền vùng, thuộc tính | Pass |
+| TC-FE36-01 | Auto | AC2 | — | Vitest `resultLayer.spec.ts`: biểu thức màu tại các `mid`, stop trùng vị trí, ramp một stop, ramp dự phòng, feature vùng (`id` 1000), thuộc tính | Pass |
 | TC-FE36-02 | Auto | AC1, AC3, AC4 | Map giả | Vitest `useLayers.spec.ts`: `addResult` mới, cùng key (giữ ramp/độ đục), key khác, sau khi gỡ; đổi basemap thêm lại | Pass |
 | TC-FE36-03 | Auto | AC1 | API giả | Vitest `useAnalysis.spec.ts`: thành công truyền `zones`; lỗi, huỷ, bị thay không tạo | Pass |
 | TC-FE36-04 | Chrome | AC1, AC4, AC5 | `geotiff_4band_ndvi_gradient.tif` (BE-16), `vector_fields_polygons.geojson` | Tính vùng vẽ và fid 0; đổi basemap; mở danh sách chọn feature; xem network | Nhiều dải màu đúng, viền vùng, không request `/api/vectors/result-…` |

@@ -16,13 +16,13 @@ As a map user looking at a result layer, I want to click a point and read the in
 
 **Làm:**
 1. `lib/api.ts`: `analysePixel(rasterId, body, signal)` và kiểu response (BE-17).
-2. Composable xử lý click/rê chuột trên lớp `-fill` của layer kết quả đang hiện (`usePickResult` hoặc tên tương tự):
+2. Composable xử lý click/rê chuột trên lớp `-hit` (vùng, kể cả chỗ NoData) của layer kết quả đang hiện (`usePickResult` hoặc tên tương tự):
    - chỉ chạy khi không ở chế độ vẽ, sửa vùng, chọn feature;
    - liệt kê mọi kết quả tại điểm click theo thứ tự layer từ trên xuống; mỗi mục gọi `analysePixel` với `rasterId`, `bands`, `scaling` (hai band, từ thuộc tính đã lưu) và `lngLat` của click; huỷ khi đóng hoặc click chỗ khác;
    - trạng thái từng mục: đang đọc / có giá trị / `nodata` / `zeroDenominator` / `outsideRaster` / lỗi (Thử lại);
    - đóng: ×, Esc, click chỗ trống, bật chế độ khác, đổi basemap; layer bị gỡ/ẩn → bỏ mục;
    - con trỏ `pointer` khi rê trên layer kết quả.
-3. Popup (component mới, ví dụ `ResultPopup.vue`): mỗi mục có tên layer, giá trị pixel lớn + ô màu theo ramp hiện tại (`colorAt` ở dải) + dải ("dải 0,5 đến 0,6"), rồi số liệu vùng (component dùng chung của FE-37); ghi chú "ước lượng" khi lưới dải thô hơn file; neo vào điểm click, đi theo map, vị trí bằng `popoverPlacement`; `mv-float`, hai theme.
+3. Popup (component mới, ví dụ `ResultPopup.vue`): mỗi mục có tên layer, giá trị pixel lớn + ô màu theo ramp hiện tại (`colorAt` tại `zone.mid`) + dải ("dải 0,5 đến 0,6"), rồi số liệu vùng (component dùng chung của FE-37); ghi chú "ước lượng" khi lưới dải thô hơn file; neo vào điểm click, đi theo map, vị trí bằng `popoverPlacement`; `mv-float`, hai theme.
 4. Câu chữ trong module messages (kèm câu lỗi theo mã); Vitest cho logic thuần (chọn mục, điều kiện mở/đóng, chọn câu theo `status`, dựng request).
 
 **Không làm:**
@@ -33,7 +33,8 @@ As a map user looking at a result layer, I want to click a point and read the in
 - Popup không lấy focus khi mở; `role="dialog"` không modal, `aria-labelledby` trỏ tới tiêu đề; nút × có nhãn; vùng `role="status"` cho "Đang đọc giá trị…" có sẵn trong DOM.
 - Esc đóng popup không làm hỏng quy tắc Esc của chế độ vẽ (FE-26) và menu/popover khác.
 - Không truyền thông tin chỉ bằng màu (cảnh báo có chữ).
-- Giá trị hiển thị lấy từ response của backend (không tính ở trình duyệt); ô màu lấy theo `zone` của response.
+- Giá trị hiển thị lấy từ response của backend (không tính ở trình duyệt); ô màu = màu ramp đang chọn tại `zone.mid` của response.
+- Kinh độ click đưa về −180…180 (`lngLat.wrap()`) trước khi gửi.
 
 ## Acceptance Criteria
 

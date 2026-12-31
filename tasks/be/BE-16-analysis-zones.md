@@ -17,10 +17,10 @@ Bối cảnh: người dùng xem mockup bản 1 (một polygon một màu theo m
 ## Phạm vi
 
 **Làm:**
-1. `services/analysis.py` (hoặc module mới `services/zones.py` nếu file quá dài): hàm chia dải dùng chung (`band_of(values)`, `NDVI: min −1, max 1, step 0,1`, `clamp(floor((v − min)/step), 0, 19)`), bảng khoảng/bước theo chỉ số trong `INDICES`.
+1. `services/analysis.py` (hoặc module mới `services/zones.py` nếu file quá dài): hàm chia dải dùng chung (`zone_of(values)`, `NDVI: min −1, max 1, step 0,1`, `clamp(floor((v − min)/step + 1e-5), 0, 19)`, dung sai theo spec §4.1), bảng khoảng/bước theo chỉ số trong `INDICES`.
 2. Lập polygon: từ lưới `result` của vùng (pixel thuộc vùng, hợp lệ) tính chỉ số dải từng pixel; `rasterio.features.shapes` cho từng dải (kết nối 4, mask = pixel dải đó), chuyển sang WGS84 (`pyproj.Transformer`), làm tròn 7 chữ số thập phân, gộp mỗi dải thành một feature `MultiPolygon` (spec §4.2).
 3. Giới hạn (spec §4.3): lưới dải thưa theo hệ số nguyên khi vượt `MAX_ZONE_PIXELS`; thô gấp đôi và lập lại khi tổng đỉnh vượt `MAX_ZONE_VERTICES`; `decimation` tính so với pixel của file, `estimated`. Biến môi trường mới trong `config.py`.
-4. Response thêm `zones` (spec §4.2). Các trường khác không đổi.
+4. Response thêm `zones` với FeatureCollection ở `zones.geojson`, feature `id` = chỉ số dải (spec §4.2). Các trường khác không đổi.
 5. `docs/api-contract.md` (mục BE-13: response, biến môi trường) và ghi chú ở spec CR-09 §6.1.
 6. Mẫu mới trong `scripts/make_samples.py`: `geotiff_4band_ndvi_gradient.tif` (NDVI tăng đều theo cột từ khoảng −0,3 đến 0,9, một ô NoData bên trong), để thấy nhiều dải trong một vùng; ghi trong README (mục mẫu).
 7. pytest.
@@ -38,9 +38,9 @@ Bối cảnh: người dùng xem mockup bản 1 (một polygon một màu theo m
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mẫu NDVI biết trước (`geotiff_4band_ndvi_known.tif`): vùng một khối cho đúng một feature đúng dải (A 0,5 → dải 15, B 0 → dải 10, C −0,2 → dải 8, D 0,8 → dải 18); vùng nhiều khối cho nhiều feature, `pixels` đúng; khối NoData không có polygon.
+- [ ] AC1: Mẫu NDVI biết trước (`geotiff_4band_ndvi_known.tif`): vùng một khối cho đúng một feature đúng dải (A 0,5 → `zone` 15, B 0 → 10, C −0,2 → 8, D 0,8 → 18; giá trị `float32` đúng biên không rơi xuống dải dưới); vùng nhiều khối cho nhiều feature, `pixels` đúng; khối NoData không có polygon.
 - [ ] AC2: Polygon đúng hình: lỗ của vùng không có polygon; dải có hai mảng rời là một `MultiPolygon` hai phần; toạ độ là WGS84 trùng vị trí khối (so với `region.geometry` trong dung sai nửa pixel).
-- [ ] AC3: Biên dải: giá trị đúng 0,5 vào dải 15; giá trị 1 vào dải 19; ngoài khoảng (override scale sai) dồn vào dải đầu/cuối.
+- [ ] AC3: Biên dải: giá trị đúng 0,5 vào dải 15; −0,2, 0,7, −0,6 (lưu `float32`) vào dải 8, 17, 4; giá trị 1 vào dải 19; ngoài khoảng (override scale sai) dồn vào dải đầu/cuối.
 - [ ] AC4: Giới hạn: vượt `MAX_ZONE_PIXELS` hoặc `MAX_ZONE_VERTICES` thì `decimation ≥ 2`, `estimated = true`, response vẫn hợp lệ; số liệu `stats`/`pixels` bằng kết quả khi không giới hạn.
 - [ ] AC5: Lỗi không đổi; các trường cũ không đổi; API contract và README mẫu cập nhật; pytest pass; số đo hiệu năng đã ghi.
 
@@ -50,7 +50,7 @@ Bối cảnh: người dùng xem mockup bản 1 (một polygon một màu theo m
 |---|---|---|---|---|---|
 | TC-BE16-01 | Auto | AC1 | `geotiff_4band_ndvi_known` | POST từng khối A, B, C, D, E; hàng A–D | Đúng dải, `pixels`; E → 422 `NO_VALID_PIXELS` |
 | TC-BE16-02 | Auto | AC2 | Vùng có lỗ; vùng hai khối cách nhau cùng dải | POST | Không polygon trong lỗ; `MultiPolygon` hai phần; vị trí đúng |
-| TC-BE16-03 | Auto | AC3 | Raster nhỏ tạo trong test, giá trị 0,5 / 1 / 1,5 / −2 | POST | Dải 15 / 19 / 19 / 0 |
+| TC-BE16-03 | Auto | AC3 | Raster nhỏ tạo trong test, giá trị 0,5 / −0,2 / 0,7 / −0,6 / 1 / 1,5 / −2; và unit test `zone_of` trên mảng `float32` | POST | Dải 15 / 8 / 17 / 4 / 19 / 19 / 0 |
 | TC-BE16-04 | Auto | AC4 | `monkeypatch` hạ `MAX_ZONE_PIXELS`, `MAX_ZONE_VERTICES` | POST raster gradient | `decimation ≥ 2`, `estimated`, số liệu bằng bản không giới hạn |
 | TC-BE16-05 | Auto | AC5 | Test BE-13/BE-15 hiện có | `docker compose run --rm backend pytest -q` | Pass |
 | TC-BE16-06 | Manual | AC5 | Raster lớn nhất trong mẫu | Đo thời gian và kích thước | Ghi số vào task |

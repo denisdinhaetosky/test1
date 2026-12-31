@@ -35,7 +35,7 @@ Bối cảnh: tile của raster là ảnh đã stretch, không phải số đo; 
 
 ## Acceptance Criteria
 
-- [ ] AC1: Điểm giữa từng khối của `geotiff_4band_ndvi_known.tif` trả đúng giá trị biết trước (A 0,5; B 0; C −0,2; D 0,8) và `zone` đúng; `pixel` đúng cột/hàng.
+- [ ] AC1: Điểm giữa từng khối của `geotiff_4band_ndvi_known.tif` trả đúng giá trị biết trước (A 0,5; B 0; C −0,2; D 0,8) và `zone` đúng (15, 10, 8, 18, có `min`, `max`, `mid`), cùng dải với polygon của BE-16; `pixel` đúng cột/hàng.
 - [ ] AC2: Giá trị bằng giá trị của pixel đó khi tính vùng một pixel; scale/offset từ `scaling` được áp đúng một lần (mẫu `geotiff_4band_scaled.tif`).
 - [ ] AC3: `nodata` (khối E, F), `zeroDenominator`, `outsideRaster` trả đúng `status`.
 - [ ] AC4: Lỗi tham số (index lạ, band sai, `point` thiếu/ngoài khoảng/NaN), 404, raster không georeference đúng mã; pytest pass; API contract cập nhật.
