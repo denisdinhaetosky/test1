@@ -8,6 +8,8 @@ Nguồn yêu cầu:
 - Chỉnh hiển thị raster khi xem (CR-07, BE-09, BE-10, FE-21, FE-22; mở rộng SH-03, FE-16, INT-04): [`../specs/raster-style-control-spec.md`](../specs/raster-style-control-spec.md). Ước lượng **~9,25 giờ** (xem §7.6). Làm xen kẽ với CR-06.
 - Chọn vùng và tính NDVI (CR-09, SH-04, SH-05, BE-11..BE-14, FE-25..FE-33, INT-05): [`../specs/region-index-analysis-spec.md`](../specs/region-index-analysis-spec.md). Ước lượng **~26 giờ** (xem §7.8). Nhánh `sprint4`.
 - Layer kết quả phân tích theo dải giá trị (CR-10, BE-15..BE-17, SH-06, FE-34..FE-37, INT-06): [`../specs/analysis-result-layer-spec.md`](../specs/analysis-result-layer-spec.md) (bản 2, 31/12/2026). **Hoàn thành 2026-12-31** (INT-06; xem §7.9). Nhánh `sprint4`.
+- Chỉnh sửa sau nghiệm thu (CR-11, SH-07, BE-18, FE-38..FE-41, INT-07): [`../specs/map-viewer-refinements-spec.md`](../specs/map-viewer-refinements-spec.md). Ước lượng **~10,75 giờ** (xem §7.10). Nhánh `sp4-update1`.
+- Chọn cách hiển thị mặc định cho ảnh nhiều band (CR-12, BE-19, BE-20, FE-42; dùng chung SH-07, INT-07): [`../specs/default-render-mode-spec.md`](../specs/default-render-mode-spec.md). Ước lượng **~5,25 giờ** (xem §7.11). Nhánh `sp4-update1`, song song CR-11.
 
 ## 1. Cấu trúc
 
@@ -93,15 +95,25 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 64 | [BE-17](be/BE-17-analysis-pixel-value.md) | Endpoint giá trị pixel của chỉ số (CR-10, bản 2) | be | 90m | BE-13 |
 | 65 | [FE-36](fe/FE-36-result-layer-zones.md) | Layer kết quả theo dải giá trị, ramp, viền vùng (CR-10, bản 2, sửa FE-34) | fe | 150m | BE-16 |
 | 66 | [FE-37](fe/FE-37-result-style-legend.md) | Khối Kết quả, chú giải, Dải màu và Tô vùng trong dòng layer (CR-10, bản 2) | fe | 120m | FE-36, mockup SH-06 duyệt |
+| 67 | [SH-07](shared/SH-07-refinements-mockup.md) | Mockup Cài đặt, dòng diện tích/pixel, stretch theo từng band (CR-11), nhãn màu ghép (CR-12) | shared | 90m | — |
+| 68 | [BE-18](be/BE-18-per-band-stretch-params.md) | `min`/`max` theo từng band trên URL map tile (CR-11) | be | 60m | — |
+| 69 | [FE-40](fe/FE-40-per-channel-stretch-state.md) | Style raster có khoảng stretch theo từng kênh (CR-11) | fe | 120m | BE-18 |
+| 70 | [FE-38](fe/FE-38-settings-camera-motion.md) | Mục Cài đặt và lựa chọn "Chuyển vị trí" (CR-11) | fe | 120m | mockup SH-07 duyệt |
+| 71 | [FE-39](fe/FE-39-area-pixel-line.md) | Dòng diện tích và pixel chung cho kết quả phân tích (CR-11) | fe | 60m | mockup SH-07 duyệt |
+| 72 | [FE-41](fe/FE-41-per-channel-stretch-panel.md) | Khối Style: hàng "Chỉnh", danh sách preset mới, câu mô tả (CR-11) | fe | 120m | FE-40, mockup SH-07 duyệt |
+| 73 | [INT-07](integration/INT-07-refinements-acceptance.md) | Regression, README, nghiệm thu (CR-11, CR-12) | integration | 135m | SH-07, BE-18..BE-20, FE-38..FE-42 |
+| 74 | [BE-19](be/BE-19-default-rgb-detection.md) | Chọn R/G/B mặc định theo 4 mức, `render.source`, `RENDER_VERSION` 2 (CR-12) | be | 120m | — |
+| 75 | [BE-20](be/BE-20-rerender-existing-rasters.md) | Script tính lại mặc định cho raster đã upload (CR-12) | be | 75m | BE-19 |
+| 76 | [FE-42](fe/FE-42-band-order-notice.md) | Nhãn "màu ghép theo thứ tự band" (CR-12) | fe | 60m | BE-19, mockup SH-07 duyệt |
 
-Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈ 20 giờ: ~270 phút đã làm theo bản 1 gồm BE-15 45m, FE-34 150m, mockup bản 1 75m, và ~930 phút theo bản 2; đã làm xong toàn bộ, chưa tính thời gian chờ duyệt mockup, xem §7.9). Chi tiết đến CR-09: CR-09 ~1440 phút (≈ 24 giờ, chưa tính thời gian chờ duyệt mockup) + phần trước CR-09 ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ) + CR-08 ~170 phút (≈ 2,8 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈ 20 giờ: ~270 phút đã làm theo bản 1 gồm BE-15 45m, FE-34 150m, mockup bản 1 75m, và ~930 phút theo bản 2; đã làm xong toàn bộ, chưa tính thời gian chờ duyệt mockup, xem §7.9). Chi tiết đến CR-09: CR-09 ~1440 phút (≈ 24 giờ, chưa tính thời gian chờ duyệt mockup) + phần trước CR-09 ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ) + CR-08 ~170 phút (≈ 2,8 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock. CR-11 thêm ~645 phút (≈ 10,75 giờ, chưa tính thời gian chờ duyệt mockup, xem §7.10); CR-12 thêm ~315 phút (≈ 5,25 giờ, xem §7.11).
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
 | Hạng mục | Quyết định |
 |---|---|
 | Stretch | Percentile P2–P98 cho từng band, tính trên mảng thumbnail, loại NoData. Lưu vào `metadata.json` cùng `render.version`. Dữ liệu `uint8` không stretch |
-| Chọn band | Có R/G/B (+alpha) theo color interpretation → `rgb`/`rgba`. 1 band có colormap → `palette`. 1 band → `gray`. Còn lại → band 1, `fallback-gray` |
+| Chọn band | Có R/G/B (+alpha) theo color interpretation → `rgb`/`rgba`. 1 band có colormap → `palette`. 1 band → `gray`. Còn lại → band 1, `fallback-gray`. **Sửa bởi CR-12** (`RENDER_VERSION` 2): R/G/B tìm theo 4 mức (nhãn màu → tên band → bước sóng → thứ tự band khi ≥ 3 band), xem §7.11 |
 | Render lỗi khi upload | Xoá thư mục raster, trả lỗi `UNSUPPORTED_RASTER`. Gallery không có item hỏng |
 | Giới hạn upload | `MAX_UPLOAD_BYTES` = 5 GB (CR-04; trước đó 750 MB ở CR-02, ban đầu 1 GB), frontend kiểm tra trước khi gửi. `MAX_RASTER_DIMENSION` = 0 = không giới hạn (CR-04; trước đó 50 000 px). GeoJSON tối đa 50 MB. Cấu hình qua env |
 | Tương tác | Chỉ hover bằng chuột. Bàn phím để sau, cảm ứng ngoài phạm vi. Trang detail (CR-01) cuộn được bằng bàn phím khi khung nhìn có focus |
@@ -116,6 +128,8 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈
 | Chỉnh hiển thị raster (CR-07) | Quyết định ở [spec CR-07 §3](../specs/raster-style-control-spec.md#3-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.6. Mặc định lúc upload (dòng Stretch, Chọn band ở trên) không đổi |
 | Chọn vùng và NDVI (CR-09) | Quyết định ở [spec CR-09 §3](../specs/region-index-analysis-spec.md#3-quyết-định-đã-chốt-30122026); tóm tắt ở mục 7.8. Thêm dependency `terra-draw`, `terra-draw-maplibre-gl-adapter` (sau khi SH-04 đạt) |
 | Layer kết quả phân tích (CR-10) | Quyết định ở [spec CR-10 §3](../specs/analysis-result-layer-spec.md#3-quyết-định-đã-chốt); tóm tắt ở mục 7.9. Không thêm dependency |
+| Chỉnh sửa sau nghiệm thu (CR-11) | Quyết định ở [spec CR-11 §3](../specs/map-viewer-refinements-spec.md#3-quyết-định-đã-chốt-31122026); tóm tắt ở mục 7.10. Stretch RGB theo từng kênh thay "một mức chung" của CR-07. Không thêm dependency |
+| Hiển thị mặc định ảnh nhiều band (CR-12) | Quyết định ở [spec CR-12 §3](../specs/default-render-mode-spec.md#3-quyết-định-đã-chốt-31122026); tóm tắt ở mục 7.11. Đổi mặc định trên server, `RENDER_VERSION` 2. Không thêm dependency |
 
 ### 3.1. Render version trong cache
 
@@ -258,6 +272,8 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈
 | CR-08 | 2026-12-30 | Chỉnh hiển thị vector khi xem: chọn màu (8 màu đã đo tương phản + màu tùy ý), độ dày nét, cỡ điểm, độ đục vùng tô theo từng layer, khôi phục mặc định; chỉ trong phiên | FE-23, FE-24; mở rộng INT-04 | FE-23, FE-24 xong (2026-12-30); INT-04 tạm dừng ~85% (2026-12-30), làm tiếp sau CR-09 |
 | CR-09 | 2026-12-30 | Chọn vùng (vẽ rectangle/polygon bằng terra-draw, hoặc chọn polygon của vector layer) và tính NDVI trong vùng từ giá trị gốc; chọn band Red/NIR, scale/offset; lưu vùng thành Dataset | SH-04, SH-05, BE-11..BE-14, FE-25..FE-33, INT-05 | Xong (SH-04, SH-05, BE-11..BE-14, FE-25..FE-28, FE-30, INT-05; 2026-12-30), đã nghiệm thu ở INT-05; FE-31, FE-32, FE-33 bổ sung sau nghiệm thu (kiểm tra riêng trên Chrome); FE-29 hoãn sang CR sau |
 | CR-10 | 2026-12-31 | Mỗi lần tính chỉ số tự tạo layer vector kết quả: vùng chia thành polygon theo dải giá trị 0,1 tô theo color ramp (đổi được), viền vùng; chỉ trong phiên; click hiện giá trị pixel và số liệu vùng. Bản 2 (chiều 31/12) thay bản 1 (một polygon một màu theo mean) sau khi người dùng xem mockup | BE-15..BE-17, SH-06, FE-34..FE-37, INT-06 | BE-15, FE-34 (bản 1) xong; bản 2 chờ duyệt spec và mockup |
+| CR-11 | 2026-12-31 | Sau nghiệm thu lại: mục Cài đặt "Chuyển vị trí" (mặc định chuyển ngay, không bay); dòng diện tích/pixel rõ ràng; stretch RGB theo từng kênh có hàng chọn kênh; ẩn "Không stretch", "Tùy chỉnh" chỉ khi chỉnh tay, câu mô tả preset | SH-07, BE-18, FE-38..FE-41, INT-07 | Spec và task viết xong; chờ duyệt mockup SH-07 |
+| CR-12 | 2026-12-31 | Ảnh nhiều band mặc định hiển thị RGB: tìm R/G/B theo nhãn màu → tên band → bước sóng → thứ tự band (≥ 3 band, có nhãn "màu ghép"); `RENDER_VERSION` 2; script tính lại raster cũ | BE-19, BE-20, FE-42; dùng chung SH-07, INT-07 | Spec và task viết xong; BE-19, BE-20 không chờ mockup |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 
@@ -498,3 +514,69 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈
 | 9 | Bàn phím, nhãn, focus, axe, theme, viewport | SH-06, FE-37, FE-35, INT-06 | TC-FE37-02, TC-FE37-04, TC-FE35-06, TC-INT06-02 |
 | 10 | pytest, Vitest, build; regression | tất cả, INT-06 | TC-INT06-01, TC-INT06-03 |
 | 11 | README | INT-06 | TC-INT06-04 |
+
+### 7.10. CR-11 — Chỉnh sửa sau nghiệm thu
+
+**Yêu cầu:** [`specs/map-viewer-refinements-spec.md`](../specs/map-viewer-refinements-spec.md). Người dùng nghiệm thu lại (31/12/2026): hiệu ứng bay khi chuyển vị trí chờ lâu; dòng "Pixel hợp lệ a / b" khó hiểu; muốn chỉnh stretch riêng từng band RGB; không phân biệt "Tùy chỉnh" và "Không stretch".
+
+**Quyết định đã chốt (2026-12-31):** đầy đủ ở spec §3. Tóm tắt:
+1. Mục Cài đặt (nút bánh răng ở đầu panel), lựa chọn "Chuyển vị trí": "Chuyển ngay" (mặc định) / "Bay"; ghi nhớ; áp cho cả 5 chỗ phóng tới.
+2. "Diện tích tính: … (… pixel)"; dòng "Bỏ qua …" theo lý do chỉ khi có pixel bị loại; giống nhau ở tab Phân tích, khối Kết quả, popup.
+3. Stretch RGB theo từng kênh: preset tính theo band của từng kênh, chỉnh tay chỉ đổi kênh đang chọn; hàng "Chỉnh" `R · Band n` kèm khoảng. Thay CR-07 §3 #5.
+4. "Không stretch" tạm ẩn; "Tùy chỉnh" chỉ có khi đã chỉnh tay; câu mô tả preset dưới ô Stretch.
+5. Mockup SH-07 duyệt trước FE-38, FE-39, FE-41.
+
+**Ảnh hưởng:**
+- Backend: `services/tile_style.py` (parse `min`/`max` nhiều số, stretch dự phòng theo từng band). Endpoint `/stats`, `render.py`, version, cache không đổi.
+- Frontend: module mới `lib/cameraMotion.ts`, messages của Cài đặt, component popover Cài đặt; sửa `layerSync.ts`, `useLayers.ts`, `useDraw.ts`, `usePickFeature.ts`, `MapView.vue`, `rasterStyle.ts`, `rasterStyleView.ts`, `rasterStyleMessages.ts`, `RasterStylePanel.vue`, `AnalysisResult.vue`, `resultView.ts`, `resultLayer.ts`. Không thêm dependency.
+- Tài liệu: spec CR-11; ghi chú ở spec CR-07 (§2, §3 #4–5, §4.2, §6.3, §11 #3) và CR-10 (§6.3, §8.2); `docs/api-contract.md` (BE-18); mockup (SH-07); `frontend/CLAUDE.md` (FE-38, FE-41); `README.md` (INT-07).
+
+**Thứ tự:** SH-07 (chờ duyệt) ∥ BE-18 → FE-40 → (duyệt mockup) → FE-38 → FE-39 → FE-41 → INT-07. Ước lượng ~645 phút (≈ 10,75 giờ), chưa tính thời gian chờ duyệt. INT-04 (tạm dừng ~85%) vẫn làm sau; khi làm tiếp, kiểm CR-07 §11 #3 theo bản sửa của CR-11.
+
+**Truy vết tiêu chí nghiệm thu (§9 của spec CR-11):**
+
+| # | Tiêu chí §9 | Task | Test case |
+|---|---|---|---|
+| 1 | Mặc định chuyển ngay ở cả 5 chỗ | FE-38, INT-07 | TC-FE38-01, TC-FE38-02, TC-FE38-04, TC-INT07-02 |
+| 2 | "Bay", ghi nhớ, storage lỗi | FE-38 | TC-FE38-01, TC-FE38-03, TC-FE38-04 |
+| 3 | Popover Cài đặt: bàn phím, nhãn, theme | SH-07, FE-38 | TC-SH07-01, TC-FE38-05 |
+| 4 | Dòng diện tích/pixel ở 3 nơi | SH-07, FE-39 | TC-FE39-01..03 |
+| 5 | Preset theo band của từng kênh; URL 3 số | BE-18, FE-40 | TC-BE18-02, TC-BE18-04, TC-FE40-01, TC-FE40-03, TC-FE40-08 |
+| 6 | Chỉnh tay một kênh; mode 1 band như cũ | FE-40, FE-41 | TC-FE40-02, TC-FE41-01, TC-FE41-02 |
+| 7 | Danh sách preset, câu mô tả | FE-40, FE-41 | TC-FE40-04, TC-FE40-06, TC-FE41-03 |
+| 8 | API `min`/`max`: một số, ba số, 422, tile mặc định | BE-18 | TC-BE18-01..05 |
+| 9 | Bàn phím, nhãn, axe, theme, viewport | SH-07, FE-38, FE-41, INT-07 | TC-SH07-02, TC-FE38-05, TC-FE41-04, TC-INT07-02 |
+| 10 | pytest, Vitest, build; regression CR-07, CR-09, CR-10 | tất cả, INT-07 | TC-INT07-01, TC-INT07-03 |
+| 11 | README, API contract | BE-18, INT-07 | BE-18 AC6, TC-INT07-04 |
+
+### 7.11. CR-12 — Hiển thị mặc định cho ảnh nhiều band
+
+**Yêu cầu:** [`specs/default-render-mode-spec.md`](../specs/default-render-mode-spec.md). Người dùng (31/12/2026): ảnh nhiều band, kể cả ảnh 4 band dùng tính NDVI và ảnh thiếu thông tin, mặc định hiển thị RGB thay cho xám band 1.
+
+**Quyết định đã chốt (2026-12-31):** đầy đủ ở spec §3. Tóm tắt:
+1. Tìm R/G/B theo 4 mức: `colorInterp` → tên band → bước sóng → thứ tự band; mỗi mức cần đúng một band cho mỗi màu, không trộn mức.
+2. Không có thông tin và ≥ 3 band (không tính alpha): ghép 3 band đầu, nhãn "màu ghép theo thứ tự band" (phương án B).
+3. Raster cũ tính lại bằng script chạy một lần (chạy thử mặc định, sao lưu, `--apply`).
+4. `RENDER_VERSION` 1 → 2 (§3.1); `thumbnailUrl` có `?v=`.
+5. CR riêng, song song CR-11; dùng chung mockup SH-07 và nghiệm thu INT-07. Gợi ý band NDVI không đổi (không đoán).
+
+**Ảnh hưởng:**
+- Backend: `services/raster.py` (`choose_render`), `services/bands.py`, `services/render.py` (`RENDER_VERSION`), `services/upload.py`; script mới `backend/scripts/rerender_defaults.py`. Storage: metadata và thumbnail của raster cũ được ghi lại (có sao lưu `*.v1.*`); cache cũ để lại, xoá tay được.
+- Frontend: `lib/api.ts`, `lib/renderNotice.ts`, `lib/rasterStyleMessages.ts`, `RasterStylePanel.vue`.
+- Tài liệu: spec CR-12; `docs/api-contract.md` (BE-19); mục 3 dòng "Chọn band"; `README.md` (BE-20, INT-07).
+- Triển khai: deploy → chạy thử script → `--apply` → kiểm tra (spec §5.1). Rollback ở spec §5.2.
+
+**Thứ tự:** BE-19 → BE-20 (trong lúc chờ duyệt SH-07) → (duyệt mockup) → FE-42 → INT-07. Ước lượng ~315 phút (≈ 5,25 giờ) = BE-19 120 + BE-20 75 + FE-42 60 + SH-07 15 + INT-07 45.
+
+**Truy vết tiêu chí nghiệm thu (§9 của spec CR-12):**
+
+| # | Tiêu chí §9 | Task | Test case |
+|---|---|---|---|
+| 1 | Upload mới đúng mode, band, `source`, version 2 | BE-19, INT-07 | TC-BE19-04, TC-INT07-05 |
+| 2 | Quy tắc từng mức, alpha, 1–2 band | BE-19 | TC-BE19-01..03 |
+| 3 | Gợi ý band NDVI không đổi | BE-19 | TC-BE19-05 |
+| 4 | Script: chạy thử, `--apply`, lần hai, lỗi, kiểm tra, rollback | BE-20, INT-07 | TC-BE20-01..05, TC-INT07-05 |
+| 5 | Nhãn "màu ghép" ở legacy và Map Viewer | SH-07, FE-42 | TC-FE42-01..03 |
+| 6 | "Mặc định" của khối Style khớp quy tắc mới | FE-42, INT-07 | TC-FE42-03, TC-INT07-05 |
+| 7 | pytest, Vitest, build; không trả ảnh theo quy tắc cũ | BE-19, BE-20, INT-07 | TC-BE19-06, TC-BE20-02, TC-INT07-01 |
+| 8 | README, API contract | BE-19, BE-20, INT-07 | BE-19 AC6, TC-INT07-04 |

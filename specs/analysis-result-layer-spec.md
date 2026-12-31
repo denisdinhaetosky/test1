@@ -147,6 +147,8 @@ Thuộc tính phẳng của kết quả (nằm trên feature viền vùng và tr
 
 Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
 
+**Sửa bởi CR-11 ([`map-viewer-refinements-spec.md`](map-viewer-refinements-spec.md) §5):** thêm `pixelsNodata`, `pixelsZeroDenominator` vào nhóm Kết quả; dòng "pixel hợp lệ / trong vùng" ở mục 8.2 đổi thành "Diện tích tính: … (… pixel)" và dòng "Bỏ qua …" khi có pixel bị loại.
+
 ### 6.4. Những nơi phải loại layer kết quả
 
 - Chọn feature từ vector layer (CR-09 §7.3, `featurePick.ts`): layer kết quả không có dataset trên server (đã làm ở bản 1).

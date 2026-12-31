@@ -7,6 +7,8 @@
 
 Tài liệu này bổ sung [`map-viewer-upgrade-spec.md`](map-viewer-upgrade-spec.md) và [`map-viewer-redesign-spec.md`](map-viewer-redesign-spec.md) (CR-06). Phần giao diện nằm trong dòng layer mở rộng của CR-06 §7.3.
 
+> **Sửa bởi CR-11 (31/12/2026, [`map-viewer-refinements-spec.md`](map-viewer-refinements-spec.md) §6):** min/max **theo từng kênh** ở mode RGB (thay "một mức chung" ở §2, §3 #5, §4.1, §4.2, §6.3, §11 #3); preset tính theo band của từng kênh; "Không stretch" tạm ẩn; "Custom" (Tùy chỉnh) chỉ có trong danh sách khi đang chỉnh tay; câu mô tả preset; URL map tile nhận một hoặc nhiều số `min`/`max`; stretch dự phòng (không có `min`/`max`) theo từng band. Phần còn lại của tài liệu giữ nguyên.
+
 ## 1. Mục tiêu
 
 1. Người xem đổi được mode và stretch của từng raster layer trên bản đồ, thấy kết quả trên tile thật.
@@ -253,7 +255,7 @@ Cập nhật `docs/api-contract.md` theo mục này.
 
 - [ ] 1. Thêm raster lên map: hiển thị và URL tile giống hệt trước CR-07.
 - [ ] 2. Mọi mode (RGB, Gray, Gray đảo ngược, Palette, Color ramp) chọn được trên raster RGB, 1 band, palette, nhiều band không khai báo RGB; kết quả đúng mục 4.1 (kể cả Palette trên file không có bảng màu).
-- [ ] 3. Preset Mặc định, Min–Max, P2–98, Mean ± 2σ, Không stretch, Custom cho min/max đúng mục 4.2; RGB dùng một mức chung.
+- [ ] 3. Preset Mặc định, Min–Max, P2–98, Mean ± 2σ, Không stretch, Custom cho min/max đúng mục 4.2; RGB dùng một mức chung. **Sửa bởi CR-11:** RGB theo từng kênh, "Không stretch" ẩn, Custom chỉ khi chỉnh tay (kiểm theo spec CR-11 §9 #5–#7).
 - [ ] 4. Kéo slider hoặc gõ số → Custom; luôn `min < max`; không gửi request trong lúc kéo.
 - [ ] 5. Khôi phục mặc định về đúng hiển thị lúc upload; disabled khi đang ở mặc định.
 - [ ] 6. Style giữ khi đổi basemap, theme, thứ tự, ẩn/hiện, opacity; mất khi gỡ layer hoặc tải lại trang.
