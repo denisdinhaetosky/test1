@@ -146,7 +146,7 @@ Response 200 (rút gọn):
 }
 ```
 
-> CR-10 (BE-15): `region.geometry` là vùng đã tính (Polygon | MultiPolygon, WGS84, 2 chiều, trước khi thêm đỉnh) để frontend vẽ layer kết quả. Xem [`analysis-result-layer-spec.md`](analysis-result-layer-spec.md).
+> CR-10 (BE-15): `region.geometry` là vùng đã tính (Polygon | MultiPolygon, WGS84, 2 chiều, trước khi thêm đỉnh) để frontend vẽ layer kết quả. Xem [`analysis-result-layer-spec.md`](analysis-result-layer-spec.md). Cũng ở CR-10 (BE-16): `zones` (polygon theo dải giá trị 0,1) trong response, xem `docs/api-contract.md`.
 
 Lỗi (định dạng lỗi hiện có):
 

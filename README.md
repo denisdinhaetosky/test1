@@ -182,7 +182,7 @@ docker compose run --rm backend python scripts/make_samples.py
 ```
 
 - Raster: RGB không CRS, RGB có overview, uint16 có NoData, file khoảng 100 MB, file hỏng, và **GeoTIFF EPSG:3857** (`geotiff_rgb_3857_1024.tif`).
-- NDVI (CR-09): `geotiff_4band_ndvi_known.tif` (4 band tên blue/green/red/nir, các khối có NDVI biết trước, một khối NoData), `geotiff_4band_scaled.tif` (cùng NDVI khi áp scale 0,0001 và offset −0,1 của file đúng một lần), `geotiff_4band_no_names.tif` (không tên band: không có gợi ý), `vector_fields_polygons.geojson` (7 polygon trên các khối: `id` gốc trùng, chuỗi, thiếu; polygon có lỗ; MultiPolygon; khối chỉ có NoData). NDVI mong đợi theo `fid` ghi trong `backend/scripts/make_samples.py`.
+- NDVI (CR-09): `geotiff_4band_ndvi_known.tif` (4 band tên blue/green/red/nir, các khối có NDVI biết trước, một khối NoData), `geotiff_4band_scaled.tif` (cùng NDVI khi áp scale 0,0001 và offset −0,1 của file đúng một lần), `geotiff_4band_no_names.tif` (không tên band: không có gợi ý), `geotiff_4band_ndvi_gradient.tif` (CR-10: cùng vị trí và kích thước với file `known`, NDVI tăng mượt từ −0,3 góc trên trái đến 0,9 góc dưới phải, một ô NoData 40×40 pixel ở cột 150–189, hàng 80–119; cho nhiều dải 0,1 trong một vùng), `vector_fields_polygons.geojson` (7 polygon trên các khối: `id` gốc trùng, chuỗi, thiếu; polygon có lỗ; MultiPolygon; khối chỉ có NoData). NDVI mong đợi theo `fid` ghi trong `backend/scripts/make_samples.py`.
 - GeoJSON: `vector_mixed.geojson` (point, line, polygon và các kiểu Multi), `vector_polygon_legacy_crs84.geojson`, và các file lỗi (JSON cắt cụt, `GeometryCollection`, rỗng, CRS EPSG:3857, tọa độ UTM không có `crs`).
 - Mỗi tile 512 px của file mẫu RGB có màu riêng và viền tối 3 px ở cạnh trên/trái, để dễ kiểm tra vị trí tile.
 

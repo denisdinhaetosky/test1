@@ -38,11 +38,11 @@ Bối cảnh: người dùng xem mockup bản 1 (một polygon một màu theo m
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mẫu NDVI biết trước (`geotiff_4band_ndvi_known.tif`): vùng một khối cho đúng một feature đúng dải (A 0,5 → `zone` 15, B 0 → 10, C −0,2 → 8, D 0,8 → 18; giá trị `float32` đúng biên không rơi xuống dải dưới); vùng nhiều khối cho nhiều feature, `pixels` đúng; khối NoData không có polygon.
-- [ ] AC2: Polygon đúng hình: lỗ của vùng không có polygon; dải có hai mảng rời là một `MultiPolygon` hai phần; toạ độ là WGS84 trùng vị trí khối (so với `region.geometry` trong dung sai nửa pixel).
-- [ ] AC3: Biên dải: giá trị đúng 0,5 vào dải 15; −0,2, 0,7, −0,6 (lưu `float32`) vào dải 8, 17, 4; giá trị 1 vào dải 19; ngoài khoảng (override scale sai) dồn vào dải đầu/cuối.
-- [ ] AC4: Giới hạn: vượt `MAX_ZONE_PIXELS` hoặc `MAX_ZONE_VERTICES` thì `decimation ≥ 2`, `estimated = true`, response vẫn hợp lệ; số liệu `stats`/`pixels` bằng kết quả khi không giới hạn.
-- [ ] AC5: Lỗi không đổi; các trường cũ không đổi; API contract và README mẫu cập nhật; pytest pass; số đo hiệu năng đã ghi.
+- [x] AC1: Mẫu NDVI biết trước (`geotiff_4band_ndvi_known.tif`): vùng một khối cho đúng một feature đúng dải (A 0,5 → `zone` 15, B 0 → 10, C −0,2 → 8, D 0,8 → 18; giá trị `float32` đúng biên không rơi xuống dải dưới); vùng nhiều khối cho nhiều feature, `pixels` đúng; khối NoData không có polygon.
+- [x] AC2: Polygon đúng hình: lỗ của vùng không có polygon; dải có hai mảng rời là một `MultiPolygon` hai phần; toạ độ là WGS84 trùng vị trí khối (so với `region.geometry` trong dung sai nửa pixel).
+- [x] AC3: Biên dải: giá trị đúng 0,5 vào dải 15; −0,2, 0,7, −0,6 (lưu `float32`) vào dải 8, 17, 4; giá trị 1 vào dải 19; ngoài khoảng (override scale sai) dồn vào dải đầu/cuối.
+- [x] AC4: Giới hạn: vượt `MAX_ZONE_PIXELS` hoặc `MAX_ZONE_VERTICES` thì `decimation ≥ 2`, `estimated = true`, response vẫn hợp lệ; số liệu `stats`/`pixels` bằng kết quả khi không giới hạn.
+- [x] AC5: Lỗi không đổi; các trường cũ không đổi; API contract và README mẫu cập nhật; pytest pass; số đo hiệu năng đã ghi.
 
 ## Test cases
 
@@ -62,4 +62,27 @@ Bối cảnh: người dùng xem mockup bản 1 (một polygon một màu theo m
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**Ngày 2026-12-31. Đạt.** `docker compose run --rm backend pytest -q`: **482 passed** (trước: 459; thêm 23 test ở `tests/test_zones.py`).
+
+| TC | Kết quả | Test |
+|---|---|---|
+| TC-BE16-01 | Đạt | `test_one_block_is_one_zone` (A, B, C, D, G, H), `test_zones_of_several_blocks_are_sorted_and_count_every_valid_pixel`, `test_nodata_pixels_get_no_polygon` (khối E → 422 `NO_VALID_PIXELS`, không có `zones`) |
+| TC-BE16-02 | Đạt | `test_polygons_sit_where_the_pixels_are` (khung bao đúng góc khối, dung sai 2e-6°, ≤ 7 chữ số), lỗ → 2 vòng, hai mảng rời → `MultiPolygon` hai phần, hai khối kề cùng dải → một polygon |
+| TC-BE16-03 | Đạt | `test_zone_of_puts_float32_edge_values_in_the_band_above`, `test_values_on_a_band_edge_go_to_the_band_above` (raster `float32`: 0,5 → 15; −0,2 → 8; 0,7 → 17; −0,6 → 4; 1 → 19; 0 → 10), `test_values_outside_the_range_go_to_the_first_and_last_band` |
+| TC-BE16-04 | Đạt | `MAX_ZONE_PIXELS`, `MAX_ZONE_VERTICES` hạ thấp → `decimation ≥ 2`, `estimated`; `pixels`, `stats`, `histogram`, `classes`, `resolution`, `region`, `outOfRange` bằng bản không giới hạn; `decimation` tính so với file (2 × 2 = 4); lưới nhỏ nhất vẫn trả lời |
+| TC-BE16-05 | Đạt | pytest toàn bộ (test BE-13, BE-15 không phải sửa) |
+| TC-BE16-06 | Đạt | Đo bên dưới |
+
+**Hiệu năng** (Docker, TestClient, raster uint16 4 band có tile 256, `MAX_ZONE_PIXELS` 1 000 000, `MAX_ZONE_VERTICES` 150 000; "zones" = thời gian riêng của `build_zones`):
+
+| Vùng | Tổng | zones | Response | Hệ số thưa | Pixel lưới dải | Đỉnh |
+|---|---|---|---|---|---|---|
+| mượt 100 × 100 | 0,02 s | 0,00 s | 0,02 MB | 1 | 10 000 | 737 |
+| mượt 1000 × 1000 (1 triệu pixel) | 0,08 s | 0,02 s | 0,36 MB | 1 | 1 000 000 | 14 338 |
+| nhiễu ngẫu nhiên 1000 × 1000 (xấu nhất) | 0,19 s | 0,11 s | 1,70 MB | 8 | 15 625 | 66 271 |
+| mượt 4000 × 4000 (16 triệu pixel) | 0,70 s | 0,03 s | 0,36 MB | 4 | 1 000 000 | 14 320 |
+| nhiễu 4000 × 4000 | 0,92 s | 0,09 s | 1,70 MB | 32 | 15 625 | 66 443 |
+
+Phát hiện khi đo: bản đầu lập polygon rồi mới đếm đỉnh, thử lại tối đa 3 lần với vùng nhiễu: 6 giây cho 1 triệu pixel. Đã thêm `_vertex_estimate` (đếm đỉnh bằng numpy trên lưới, không lập polygon, không bao giờ thấp hơn số đỉnh thật: có test): ca xấu nhất còn 0,19 s với cùng kết quả. Response lớn nhất khoảng 1,7 MB, dưới giới hạn vài MB của spec §4.3.
+
+Mẫu mới: `geotiff_4band_ndvi_gradient.tif` (`scripts/make_samples.py`; đã chạy kiểm: 400 × 200, NDVI −0,3 đến 0,9, 1600 pixel NoData). Tài liệu: `docs/api-contract.md`, ghi chú ở spec CR-09 §6.1, README (mục mẫu).

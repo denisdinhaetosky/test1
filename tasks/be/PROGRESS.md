@@ -19,7 +19,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 46 | [x] | [BE-13](BE-13-index-analysis-api.md) | Endpoint tính chỉ số trong vùng (NDVI) (CR-09) | 210m | BE-11, BE-12 |
 | 53 | [x] | [BE-14](BE-14-feature-bbox.md) | `bbox` của từng feature trong danh sách feature (CR-09) | 45m | BE-11 |
 | 58 | [x] | [BE-15](BE-15-analysis-region-geometry.md) | Geometry của vùng trong response tính chỉ số (CR-10) | 45m | BE-13 |
-| 63 | [ ] | [BE-16](BE-16-analysis-zones.md) | Polygon theo dải giá trị trong response tính chỉ số, mẫu NDVI gradient (CR-10, bản 2) | 180m | BE-15 |
+| 63 | [x] | [BE-16](BE-16-analysis-zones.md) | Polygon theo dải giá trị trong response tính chỉ số, mẫu NDVI gradient (CR-10, bản 2) | 180m | BE-15 |
 | 64 | [ ] | [BE-17](BE-17-analysis-pixel-value.md) | Endpoint giá trị pixel của chỉ số (CR-10, bản 2) | 90m | BE-13 |
 
 Tổng nhóm: ~1290 phút (MVP 195 + CR-04 435 + CR-07 210 + CR-09 450); CR-10 thêm 45 phút.
@@ -41,7 +41,7 @@ Tổng nhóm: ~1290 phút (MVP 195 + CR-04 435 + CR-07 210 + CR-09 450); CR-10 t
 - [x] **BE-13** — Endpoint tính chỉ số trong vùng (NDVI) (CR-09)
 - [x] **BE-14** — `bbox` của từng feature trong danh sách feature (CR-09)
 - [x] **BE-15** — Geometry của vùng trong response tính chỉ số (CR-10)
-- [ ] **BE-16** — Polygon theo dải giá trị trong response tính chỉ số (CR-10, bản 2)
+- [x] **BE-16** — Polygon theo dải giá trị trong response tính chỉ số (CR-10, bản 2)
 - [ ] **BE-17** — Endpoint giá trị pixel của chỉ số (CR-10, bản 2)
 
 Lệnh test chung: `docker compose run --rm backend pytest -q`
@@ -61,3 +61,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-31 — BE-15 xong (CR-10): `region.geometry` trong response `analysis/index`; pytest 459. Chi tiết trong [BE-15](BE-15-analysis-region-geometry.md).
 - 2026-12-31 — CR-10 (layer kết quả phân tích): thêm BE-15 (`region.geometry` trong response tính chỉ số), làm song song SH-06. Xem [tasks/README.md §7.9](../README.md#79-cr-10--layer-kết-quả-phân-tích).
 - 2026-12-31 — CR-10 bản 2 (chiều 31/12): layer kết quả theo dải giá trị 0,1 và giá trị pixel khi click; thêm BE-16 (polygon theo dải) và BE-17 (endpoint pixel). BE-15 giữ nguyên. Xem [tasks/README.md §7.9](../README.md#79-cr-10--layer-kết-quả-phân-tích).
+- 2026-12-31 — BE-16 xong (CR-10 bản 2): `zones` (polygon theo dải 0,1) trong response `analysis/index`, `zone_of` dùng chung, `MAX_ZONE_PIXELS`/`MAX_ZONE_VERTICES`, mẫu NDVI gradient; pytest 482; ca xấu nhất (nhiễu 1 triệu pixel) 0,19 s, response ≤ 1,7 MB. Chi tiết trong [BE-16](BE-16-analysis-zones.md).

@@ -21,9 +21,10 @@ from rasterio.warp import transform_geom
 
 from app.config import Settings
 from app.errors import AppError
-from app.services.indices import COMPUTE, INDICES, IndexDefinition
+from app.services.indices import COMPUTE, INDICES, IndexDefinition, zone_of
 from app.services.storage import Storage, VectorStorage
 from app.services.vector import load_feature
+from app.services.zones import NO_ZONE, build_zones
 
 HISTOGRAM_BINS = 100
 MAX_DENSIFY_ADDED_VERTICES = 10_000
@@ -343,10 +344,12 @@ def analyse_index(
             "unit": "degree" if src.crs.is_geographic else str(src.crs.linear_units),
             "decimation": decimation, "estimated": decimation > 1,
         }
+        raster_crs = src.crs
 
     pixels_in_region = int(in_region.sum())
     values = np.empty(pixels_in_region, dtype=np.float32)
     filled = nodata = zero_denominator = 0
+    zone_grid = np.full((out_height, out_width), NO_ZONE, dtype=np.uint8)
     valid_rows = np.zeros(out_height)
     rows_per_chunk = max(1, ROW_CHUNK_PIXELS // out_width)
     for start in range(0, out_height, rows_per_chunk):
@@ -364,6 +367,7 @@ def analyse_index(
         # NaN in float data (or an overflow with a huge override scale) gives a non-finite index: no data.
         nodata += int((usable & ~zero & ~good).sum())
         chunk = result[good]
+        zone_grid[rows][good] = zone_of(chunk, index)
         values[filled:filled + chunk.size] = chunk
         filled += chunk.size
         valid_rows[rows] = good.sum(axis=1)
@@ -371,6 +375,7 @@ def analyse_index(
     if filled == 0:
         raise AppError("NO_VALID_PIXELS", 422, "The region has no valid pixels: all are NoData, or it is smaller than a pixel.")
 
+    zones = build_zones(zone_grid, window_transform, raster_crs, index, decimation, settings)
     region_area = _region_area_m2(polygons)
     in_region_area = float((in_region.sum(axis=1) * row_area).sum())
     return {
@@ -386,5 +391,6 @@ def analyse_index(
         },
         "pixels": {"inRegion": pixels_in_region, "valid": int(filled), "nodata": nodata, "zeroDenominator": zero_denominator},
         "resolution": resolution,
+        "zones": zones,
         **_statistics(values, index),
     }

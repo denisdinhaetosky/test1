@@ -375,6 +375,8 @@ Response 200:
   "region": { "type": "vectorFeature", "vectorId": "…", "fid": 5, "geometry": { "type": "Polygon", "coordinates": [[[13.40, 48.25], [13.42, 48.25], [13.42, 48.26], [13.40, 48.25]]] }, "regionAreaM2": 152340.2, "validAreaM2": 149900.0, "coverage": 1.0 },
   "pixels": { "inRegion": 1523, "valid": 1499, "nodata": 24, "zeroDenominator": 0 },
   "resolution": { "pixelSizeX": 10.0, "pixelSizeY": 10.0, "unit": "metre", "decimation": 1, "estimated": false },
+  "zones": { "min": -1, "max": 1, "step": 0.1, "decimation": 1, "estimated": false,
+             "geojson": { "type": "FeatureCollection", "features": [ { "type": "Feature", "id": 15, "geometry": { "type": "MultiPolygon", "coordinates": ["…"] }, "properties": { "zone": 15, "min": 0.5, "max": 0.6, "mid": 0.55, "pixels": 1204 } } ] } },
   "stats": { "min": -0.12, "max": 0.86, "mean": 0.54, "median": 0.58, "std": 0.17, "p10": 0.29, "p90": 0.74 },
   "outOfRange": 0,
   "histogram": { "min": -1, "max": 1, "counts": [0, 0, "… 100 số nguyên"] },
@@ -385,6 +387,7 @@ Response 200:
 - `region`: luôn có `type` và `geometry`; với `vectorFeature` có thêm `vectorId`, `fid`. `geometry` (CR-10, BE-15) là GeoJSON `Polygon` | `MultiPolygon` cùng kiểu với vùng nhận được (nguồn `geometry`: geometry đã gửi; nguồn `vectorFeature`: geometry gốc của feature trong `data.geojson`), WGS84, toạ độ 2 chiều (toạ độ thứ ba bị bỏ), giữ thứ tự đỉnh và lỗ, **trước** khi thêm đỉnh. Payload tăng theo số đỉnh (tối đa `MAX_ANALYSIS_VERTICES`). `regionAreaM2`: diện tích geodesic WGS84 của vùng (trừ lỗ; cạnh là đường geodesic giữa các đỉnh). `validAreaM2`: tổng diện tích các pixel hợp lệ (CRS chiếu: diện tích pixel từ transform và đơn vị CRS; CRS địa lý: diện tích geodesic từng hàng pixel). `coverage` = diện tích các pixel thuộc vùng nằm trong raster (kể cả NoData) ÷ `regionAreaM2`, tối đa 1 (gần đúng).
 - `pixels`: `inRegion = valid + nodata + zeroDenominator`. `nodata` gồm pixel bị mask ở một trong hai band và pixel có giá trị không hữu hạn (NaN, hoặc tràn số khi scale ghi đè quá lớn).
 - `resolution`: `pixelSizeX`, `pixelSizeY` là kích thước pixel của **file** (đơn vị CRS; `unit` là `degree` hoặc tên đơn vị tuyến tính như `metre`), không đổi khi đọc thu nhỏ.
+- `zones` (CR-10, BE-16): vùng chia thành polygon theo dải giá trị để vẽ layer kết quả. `min`, `max`, `step`: khoảng và bề rộng dải của chỉ số (NDVI: −1, 1, 0,1 → 20 dải `zone` 0…19). `geojson` là FeatureCollection, mỗi dải **có pixel** một feature `MultiPolygon` (`id` = `zone`, WGS84, 2 chiều, 7 chữ số thập phân), sắp theo `zone` tăng dần; pixel liền nhau (4 hướng) cùng dải gộp thành một polygon, có lỗ. `properties`: `zone`, `min` (gồm), `max` (không gồm, riêng dải cuối gồm), `mid`, `pixels` (số pixel của dải trên lưới đã dùng). Dải của giá trị `v`: `clamp(floor((v − min)/step + 1e-5), 0, 19)` trên giá trị `float32` (dung sai cho giá trị nằm đúng biên); giá trị ngoài khoảng vào dải đầu/cuối. Pixel ngoài vùng, NoData, mẫu số 0 hoặc không hữu hạn không có polygon. Hình theo biên pixel (dạng bậc thang); viền vùng chính xác là `region.geometry`. `decimation`: hệ số thu nhỏ của lưới dải so với pixel của file (≥ 1; gồm cả `resolution.decimation`), `estimated = decimation > 1`. Lưới dải bị thưa theo hệ số nguyên khi có hơn `MAX_ZONE_PIXELS` pixel, rồi thô gấp đôi cho tới khi polygon có không quá `MAX_ZONE_VERTICES` đỉnh; các số liệu khác của response không phụ thuộc lưới dải. Không có `zones` trong body lỗi.
 - `stats`: trên pixel hợp lệ; `std` là độ lệch chuẩn tổng thể (ddof = 0); phân vị nội suy tuyến tính. Giá trị trung gian lưu `float32`, sai số ≤ 1e-7.
 - `outOfRange`: số pixel hợp lệ có giá trị ngoài [−1, 1] (thường do scale/offset sai). `histogram`: 100 bin đều trên [−1, 1], giá trị ngoài khoảng dồn vào bin đầu hoặc cuối.
 - `classes`: tỷ lệ theo ngưỡng tham khảo trên pixel hợp lệ, mỗi pixel thuộc đúng một lớp, `percent` là 0–100, `min` gồm, `max` không gồm, `null` là không giới hạn: `water` (< 0), `bare` (0 đến < 0,2), `sparse` (0,2 đến < 0,5), `dense` (≥ 0,5).
@@ -404,7 +407,7 @@ Lỗi (định dạng lỗi hiện có). Thứ tự kiểm tra: raster (404) →
 | `FILE_TOO_LARGE` | 413 | (dùng lại) body lớn hơn 10 MB |
 | `INTERNAL_ERROR` | 500 | File gốc của raster không đọc được (thông báo không lộ đường dẫn) |
 
-Cấu hình qua env: `MAX_ANALYSIS_PIXELS` (mặc định 25 000 000: số pixel tối đa đọc cho một lần tính), `MAX_ANALYSIS_VERTICES` (mặc định 100 000).
+Cấu hình qua env: `MAX_ANALYSIS_PIXELS` (mặc định 25 000 000: số pixel tối đa đọc cho một lần tính), `MAX_ANALYSIS_VERTICES` (mặc định 100 000), `MAX_ZONE_PIXELS` (mặc định 1 000 000: số pixel tối đa của lưới lập polygon theo dải), `MAX_ZONE_VERTICES` (mặc định 150 000: số đỉnh tối đa của các polygon theo dải).
 
 ## Mã lỗi mới (CR-09)
 
