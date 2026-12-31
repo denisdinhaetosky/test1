@@ -458,7 +458,7 @@ describe('useLayers', () => {
 
   describe('raster style (CR-07)', () => {
     const BASE = 'http://localhost:5173/api/rasters/a/map-tiles/{z}/{x}/{y}.png?v=v'
-    const gray: RasterStyle = { mode: 'gray', bands: [1], ramp: 'viridis', preset: 'custom', min: 10, max: 200 }
+    const gray: RasterStyle = { mode: 'gray', bands: [1], ramp: 'viridis', preset: 'custom', ranges: [{ min: 10, max: 200 }] }
     const grayUrl = `${BASE}&mode=gray&bands=1&min=10&max=200`
 
     function withTimers() {
@@ -478,11 +478,11 @@ describe('useLayers', () => {
     it('keeps only the last of quick changes and loads it 300 ms after (TC-FE21-07)', () => {
       const { fake, api } = withTimers()
       for (let i = 0; i < 5; i++) {
-        api.setStyle('layer-raster-a', { ...gray, min: i })
+        api.setStyle('layer-raster-a', { ...gray, ranges: [{ min: i, max: 200 }] })
         if (i < 4) vi.advanceTimersByTime(40)
       }
       // The state follows at once, the map does not.
-      expect(api.layers.value[0].style).toMatchObject({ min: 4 })
+      expect(api.layers.value[0].style).toMatchObject({ ranges: [{ min: 4, max: 200 }] })
       expect(fake.setTilesCalls).toEqual([])
       vi.advanceTimersByTime(STYLE_DEBOUNCE_MS - 1)
       expect(fake.setTilesCalls).toEqual([])
@@ -509,14 +509,14 @@ describe('useLayers', () => {
       const { fake, api } = withTimers()
       api.setStyle('layer-raster-a', gray)
       api.commitStyle('layer-raster-a')
-      api.setStyle('layer-raster-a', { mode: 'rgb', bands: [1, 2, 3], ramp: 'viridis', preset: 'default', min: null, max: null })
+      api.setStyle('layer-raster-a', { mode: 'rgb', bands: [1, 2, 3], ramp: 'viridis', preset: 'default', ranges: null })
       api.commitStyle('layer-raster-a')
       expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([BASE])
     })
 
     it('uses the statistics when Palette is chosen on a file without colormap', () => {
       const { fake, api } = withTimers()
-      const palette: RasterStyle = { mode: 'palette', bands: [1], ramp: 'viridis', preset: 'default', min: null, max: null }
+      const palette: RasterStyle = { mode: 'palette', bands: [1], ramp: 'viridis', preset: 'default', ranges: null }
       const stats = { hasColormap: false, presets: { p2_98: { min: 5, max: 50 } } } as unknown as RasterStats
       api.setStyle('layer-raster-a', palette, stats)
       api.commitStyle('layer-raster-a')
@@ -535,18 +535,44 @@ describe('useLayers', () => {
 
     it('an unchanged URL is not an update, a failing source ends it, removing the layer clears it', () => {
       const { fake, api } = withTimers()
-      api.setStyle('layer-raster-a', { ...gray, mode: 'rgb', bands: [1, 2, 3], preset: 'default', min: null, max: null })
+      api.setStyle('layer-raster-a', { ...gray, mode: 'rgb', bands: [1, 2, 3], preset: 'default', ranges: null })
       api.commitStyle('layer-raster-a')
       expect(api.updating.value.size).toBe(0)
       api.setStyle('layer-raster-a', gray)
       api.commitStyle('layer-raster-a')
       fake.fire('error', { sourceId: 'src-raster-a' })
       expect(api.updating.value.size).toBe(0)
-      api.setStyle('layer-raster-a', { ...gray, min: 12 })
+      api.setStyle('layer-raster-a', { ...gray, ranges: [{ min: 12, max: 200 }] })
       api.commitStyle('layer-raster-a')
       expect(api.updating.value.size).toBe(1)
       api.remove('layer-raster-a')
       expect(api.updating.value.size).toBe(0)
+    })
+
+    it('keeps the three ranges of an RGB style when the basemap changes (TC-FE40-07)', () => {
+      const { fake, api, ready } = withTimers()
+      const style: RasterStyle = {
+        mode: 'rgb',
+        bands: [1, 2, 3],
+        ramp: 'viridis',
+        preset: 'custom',
+        ranges: [
+          { min: 1, max: 10 },
+          { min: 2, max: 20 },
+          { min: 3, max: 30 },
+        ],
+      }
+      const url = `${BASE}&mode=rgb&bands=1,2,3&min=1,2,3&max=10,20,30`
+      api.setStyle('layer-raster-a', style)
+      api.commitStyle('layer-raster-a')
+      expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([url])
+      ready.value = false
+      fake.sources.clear()
+      fake.tileSources.clear()
+      fake.layers.length = 0
+      ready.value = true
+      expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([url])
+      expect(api.layers.value[0].style?.ranges).toHaveLength(3)
     })
 
     it('gives back the metadata of a raster layer', () => {
@@ -591,7 +617,7 @@ describe('useLayers', () => {
       fake.layers.length = 0
       ready.value = true
       expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([grayUrl])
-      expect(api.layers.value[0].style).toMatchObject({ mode: 'gray', min: 10 })
+      expect(api.layers.value[0].style).toMatchObject({ mode: 'gray', ranges: [{ min: 10, max: 200 }] })
     })
 
     it('a change made while the map is not ready is applied by the next flush', () => {

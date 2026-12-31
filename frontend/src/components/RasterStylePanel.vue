@@ -7,11 +7,14 @@ import { getRasterStats, type RasterMetadata, type RasterStats } from '../lib/ap
 import type { LogicalLayer } from '../lib/layerStack'
 import {
   applyStats,
+  type BandStats,
   availablePresets,
   defaultStyle,
+  displayPreset,
   effectiveRequest,
   formatStretchValue,
   isDefaultStyle,
+  needsStats,
   sliderStep,
   statsBands,
   withBands,
@@ -49,6 +52,7 @@ import {
   styleDtype,
   withDisplayedRange,
 } from '../lib/rasterStyleView'
+import { bandsToAbort, bandsToLoad, bandsToRetry, summarize, type BandLoad } from '../lib/statsLoad'
 import UiButton from './ui/UiButton.vue'
 import UiSelect from './ui/UiSelect.vue'
 import UiSlider from './ui/UiSlider.vue'
@@ -62,64 +66,85 @@ const ramps = useRamps()
 const style = computed<RasterStyle>(() => props.layer.style ?? defaultStyle(props.meta))
 const labels = computed(() => styleAriaLabels(props.layer.name))
 
-// ---- Statistics of the bands in use (spec §8.1): one request at a time, the last one wins.
-type StatsState = 'idle' | 'loading' | 'ready' | 'error'
-const stats = ref<RasterStats | null>(null)
-const statsState = ref<StatsState>('idle')
-const statsFor = ref('')
-let controller: AbortController | null = null
+// ---- Statistics of the bands in use (spec CR-11 §6.4): one request per band, all in parallel; a band that is
+// loaded stays in the cache, a request for a band the style no longer uses is cancelled.
+const bandStats = ref<Record<number, RasterStats>>({})
+const bandLoad = ref<Record<number, BandLoad>>({})
+const controllers = new Map<number, AbortController>()
 
 // Palette on a palette file needs no statistics (no stretch, and the file has its colormap).
-const statsKey = computed(() =>
-  style.value.mode === 'palette' && props.meta.render.mode === 'palette' ? '' : statsBands(style.value).join(','),
+const wantedBands = computed(() =>
+  style.value.mode === 'palette' && props.meta.render.mode === 'palette' ? [] : statsBands(style.value),
 )
+const statsKey = computed(() => wantedBands.value.join(','))
+const statsStatus = computed(() => summarize(wantedBands.value, bandLoad.value))
 
-/** The loaded statistics, if they are those of the bands this style uses. */
-function matchingStats(s: RasterStyle): RasterStats | null {
-  return stats.value && statsFor.value === statsBands(s).join(',') ? stats.value : null
+/** The statistics of the bands this style uses, or null while one of them is missing. */
+function matchingStats(s: RasterStyle): BandStats | null {
+  const own: Record<number, RasterStats> = {}
+  for (const band of statsBands(s)) {
+    const loaded = bandStats.value[band]
+    if (!loaded) return null
+    own[band] = loaded
+  }
+  return own
 }
 
-async function loadStats(key: string): Promise<void> {
-  controller?.abort()
+async function loadBand(band: number): Promise<void> {
   const mine = new AbortController()
-  controller = mine
-  stats.value = null
-  statsFor.value = ''
-  statsState.value = 'loading'
+  controllers.set(band, mine)
+  bandLoad.value = { ...bandLoad.value, [band]: 'loading' }
   try {
-    const result = await getRasterStats(props.meta.id, key.split(',').map(Number), mine.signal)
-    if (controller !== mine) return
-    stats.value = result
-    statsFor.value = key
-    statsState.value = 'ready'
+    const result = await getRasterStats(props.meta.id, [band], mine.signal)
+    if (controllers.get(band) !== mine) return
+    controllers.delete(band)
+    bandStats.value = { ...bandStats.value, [band]: result }
+    bandLoad.value = { ...bandLoad.value, [band]: 'ready' }
     // A preset that was waiting for its numbers, or Palette that needs to know whether the file has a colormap.
-    const filled = applyStats(style.value, result)
-    if (filled !== style.value || style.value.mode === 'palette') apply(filled)
+    const all = matchingStats(style.value)
+    const filled = all ? applyStats(style.value, all) : style.value
+    if (filled !== style.value || (style.value.mode === 'palette' && all)) apply(filled)
   } catch (e) {
-    if (controller !== mine || (e instanceof DOMException && e.name === 'AbortError')) return
-    statsState.value = 'error'
+    if (controllers.get(band) !== mine || (e instanceof DOMException && e.name === 'AbortError')) return
+    controllers.delete(band)
+    bandLoad.value = { ...bandLoad.value, [band]: 'error' }
   }
+}
+
+function abortBand(band: number): void {
+  controllers.get(band)?.abort()
+  controllers.delete(band)
+  const { [band]: _gone, ...rest } = bandLoad.value
+  bandLoad.value = rest
 }
 
 watch(
   statsKey,
-  (key) => {
-    if (!key) {
-      controller?.abort()
-      stats.value = null
-      statsFor.value = ''
-      statsState.value = 'idle'
-      return
-    }
-    void loadStats(key)
+  () => {
+    for (const band of bandsToAbort(wantedBands.value, bandLoad.value)) abortBand(band)
+    for (const band of bandsToLoad(wantedBands.value, bandLoad.value)) void loadBand(band)
   },
   { immediate: true },
 )
-onBeforeUnmount(() => controller?.abort())
+// A preset waits for numbers that may already be in the cache (a band changed to one that was loaded before):
+// no request will finish then, so fill it in here.
+watch(
+  [() => needsStats(style.value), statsStatus],
+  () => {
+    const all = matchingStats(style.value)
+    const filled = all ? applyStats(style.value, all) : style.value
+    if (filled !== style.value) apply(filled)
+  },
+  { immediate: true },
+)
+const retryStats = () => {
+  for (const band of bandsToRetry(wantedBands.value, bandLoad.value)) void loadBand(band)
+}
+onBeforeUnmount(() => controllers.forEach((c) => c.abort()))
 
 // ---- Changes: the panel shows the new style at once; the map follows (debounced, or now when `commit`).
 function apply(next: RasterStyle, commit = true): void {
-  layersApi!.setStyle(props.layer.id, next, matchingStats(next))
+  layersApi!.setStyle(props.layer.id, next, bandStats.value[1] ?? null)
   if (commit) layersApi!.commitStyle(props.layer.id)
 }
 
@@ -136,20 +161,32 @@ const onPreset = (value: string | number) =>
 const restore = () => apply(defaultStyle(props.meta))
 
 // ---- Derived view state
-const range = computed(() => displayRange(props.meta, style.value))
-const dtype = computed(() => styleDtype(props.meta, style.value, matchingStats(style.value)))
-const domain = computed(() => (range.value ? sliderDomain(matchingStats(style.value), range.value) : null))
+// Until FE-41 adds the channel row the panel edits the first channel (the red one in RGB).
+const channel = ref(0)
+watch(
+  () => style.value.mode,
+  () => {
+    channel.value = 0
+  },
+)
+const channelBand = computed(() => style.value.bands[channel.value] ?? style.value.bands[0] ?? 1)
+const channelStats = computed(() => bandStats.value[channelBand.value] ?? null)
+const range = computed(() => displayRange(props.meta, style.value, channel.value))
+const dtype = computed(() => styleDtype(props.meta, channelBand.value, channelStats.value))
+const domain = computed(() => (range.value ? sliderDomain(channelStats.value, range.value) : null))
 const step = computed(() => (domain.value ? sliderStep(dtype.value, domain.value.min, domain.value.max) : 1))
 const format = (value: number) => formatStretchValue(dtype.value, value)
-const noPixels = computed(() => statsState.value === 'ready' && stats.value?.validCount === 0)
-const request = computed(() => effectiveRequest(props.meta, style.value, matchingStats(style.value)))
+const noPixels = computed(() => statsStatus.value === 'ready' && channelStats.value?.validCount === 0)
+const request = computed(() => effectiveRequest(props.meta, style.value, bandStats.value[1] ?? null))
 const isDefault = computed(() => isDefaultStyle(props.meta, style.value))
 const histogram = computed(() =>
-  stats.value && range.value && statsState.value === 'ready' ? histogramView(stats.value.histogram, range.value) : null,
+  channelStats.value && range.value && statsStatus.value === 'ready'
+    ? histogramView(channelStats.value.histogram, range.value)
+    : null,
 )
-const slidersDisabled = computed(() => !range.value || noPixels.value || statsState.value === 'loading')
+const slidersDisabled = computed(() => !range.value || noPixels.value || statsStatus.value === 'loading')
 const updating = computed(() => layersApi!.updating.value.has(props.layer.id))
-const busyMessage = computed(() => (updating.value ? STYLE_UPDATING_MESSAGE : statsState.value === 'loading' ? STATS_LOADING_MESSAGE : ''))
+const busyMessage = computed(() => (updating.value ? STYLE_UPDATING_MESSAGE : statsStatus.value === 'loading' ? STATS_LOADING_MESSAGE : ''))
 
 const modeOptions = MODE_OPTIONS.map((value) => ({ value, label: MODE_LABELS[value] }))
 const presetOptions = computed(() =>
@@ -175,7 +212,12 @@ const rgbBoxes = [
 // ---- Min and Max: slider and number box
 function onSlider(which: 'min' | 'max', value: number): void {
   const base = withDisplayedRange(props.meta, style.value)
-  apply(which === 'min' ? withMin(base, value, step.value) : withMax(base, value, step.value), false)
+  apply(
+    which === 'min'
+      ? withMin(base, channel.value, value, step.value)
+      : withMax(base, channel.value, value, step.value),
+    false,
+  )
 }
 const commitSlider = () => layersApi!.commitStyle(props.layer.id)
 
@@ -203,19 +245,21 @@ function commitNumber(which: 'min' | 'max'): void {
   const base = withDisplayedRange(props.meta, style.value)
   const next = Number.isFinite(value)
     ? which === 'min'
-      ? withMin(base, value, step.value)
-      : withMax(base, value, step.value)
+      ? withMin(base, channel.value, value, step.value)
+      : withMax(base, channel.value, value, step.value)
     : base
   if (next !== base) apply(next)
   // Show what the style really has (clamped, formatted), also when the input was refused.
-  const shown = displayRange(props.meta, next === base ? style.value : next)
+  const shown = displayRange(props.meta, next === base ? style.value : next, channel.value)
   if (shown) {
     minText.value = format(shown.min)
     maxText.value = format(shown.max)
   }
 }
 
-const noteVisible = computed(() => !!stats.value?.estimated && style.value.mode !== 'palette')
+const noteVisible = computed(
+  () => style.value.mode !== 'palette' && statsBands(style.value).some((b) => bandStats.value[b]?.estimated),
+)
 const bodyId = computed(() => `style-${props.layer.id}`)
 </script>
 
@@ -268,10 +312,10 @@ const bodyId = computed(() => `style-${props.layer.id}`)
       <template v-if="style.mode !== 'palette'">
         <span class="text-[13px] text-muted">{{ FIELD_LABELS.stretch }}</span>
         <UiSelect
-          :model-value="style.preset"
+          :model-value="displayPreset(style)"
           :options="presetOptions"
           :label="labels.stretch"
-          :disabled="statsState === 'loading' || statsState === 'error'"
+          :disabled="statsStatus === 'loading' || statsStatus === 'error'"
           @update:model-value="onPreset"
         />
       </template>
@@ -284,14 +328,14 @@ const bodyId = computed(() => `style-${props.layer.id}`)
 
     <template v-if="style.mode !== 'palette'">
       <!-- Statistics are loading: a placeholder of the same size, so the row does not jump. -->
-      <template v-if="statsState === 'loading'">
+      <template v-if="statsStatus === 'loading'">
         <div class="h-11 animate-pulse rounded-control bg-surface-raised-strong motion-reduce:animate-none" aria-hidden="true" />
         <div class="h-[60px] animate-pulse rounded-control bg-surface-raised-strong motion-reduce:animate-none" aria-hidden="true" />
       </template>
 
-      <div v-else-if="statsState === 'error'" class="flex items-center gap-2 text-[13px] text-danger">
+      <div v-else-if="statsStatus === 'error'" class="flex items-center gap-2 text-[13px] text-danger">
         <span>{{ STATS_ERROR_MESSAGE }}</span>
-        <UiButton size="sm" @click="loadStats(statsKey)">{{ STATS_RETRY_LABEL }}</UiButton>
+        <UiButton size="sm" @click="retryStats">{{ STATS_RETRY_LABEL }}</UiButton>
       </div>
 
       <template v-else>

@@ -36,13 +36,13 @@ Bối cảnh: `RasterStyle` (`frontend/src/lib/rasterStyle.ts`) có một cặp 
 
 ## Acceptance Criteria
 
-- [ ] AC1: Preset trên RGB cho mỗi kênh khoảng theo band của kênh; band trùng nhau (R = G) cho cùng khoảng ban đầu nhưng chỉnh riêng được.
-- [ ] AC2: Chỉnh tay một kênh chỉ đổi kênh đó, preset → Tùy chỉnh; `min < max` từng kênh; kẹp ±1e38.
-- [ ] AC3: URL tile: RGB 3 số, mode 1 band 1 số, "Mặc định" vẫn đúng URL mặc định; style bằng nhau cho URL bằng nhau.
-- [ ] AC4: Danh sách preset không có `none`; `custom` chỉ khi đang là `custom`.
-- [ ] AC5: Thống kê tải theo band, đổi band liên tục chỉ giữ request cuối; lỗi một band → trạng thái lỗi, Thử lại chỉ tải band lỗi.
-- [ ] AC6: Câu mô tả đúng preset, số kênh, 8-bit (Vitest).
-- [ ] AC7: Đổi basemap/thứ tự/ẩn hiện giữ khoảng của mọi kênh; Vitest và build pass.
+- [x] AC1: Preset trên RGB cho mỗi kênh khoảng theo band của kênh; band trùng nhau (R = G) cho cùng khoảng ban đầu nhưng chỉnh riêng được. — Vitest TC-FE40-01 (`rasterStyle.spec.ts`): mỗi kênh lấy khoảng của band mình; `[2,2,2]` cho ba khoảng bằng nhau nhưng là ba đối tượng riêng.
+- [x] AC2: Chỉnh tay một kênh chỉ đổi kênh đó, preset → Tùy chỉnh; `min < max` từng kênh; kẹp ±1e38. — Vitest TC-FE40-02/03: chỉ kênh được sửa đổi, preset `custom`, `min < max` từng kênh, kẹp ±1e38. Chrome: gõ Min 600 → `min=600,500,500`.
+- [x] AC3: URL tile: RGB 3 số, mode 1 band 1 số, "Mặc định" vẫn đúng URL mặc định; style bằng nhau cho URL bằng nhau. — Vitest: `min=300,400,500&max=…` (RGB), 1 số (Gray), "Mặc định" = URL mặc định, kênh chưa có khoảng thì không có `min`/`max`. Chrome: URL khớp.
+- [x] AC4: Danh sách preset không có `none`; `custom` chỉ khi đang là `custom`. — Vitest TC-FE40-04; Chrome: danh sách `Mặc định, Min–Max, P2–98, Mean ± 2σ`, thêm `Tùy chỉnh` sau khi gõ tay.
+- [x] AC5: Thống kê tải theo band, đổi band liên tục chỉ giữ request cuối; lỗi một band → trạng thái lỗi, Thử lại chỉ tải band lỗi. — Vitest `statsLoad.spec.ts`; Chrome: mở panel → 3 request `/stats?bands=1|2|3`, đổi R sang band 4 → chỉ `bands=4`; chặn `bands=2` → lỗi + "Thử lại", bấm chỉ tải `bands=2`.
+- [x] AC6: Câu mô tả đúng preset, số kênh, 8-bit (Vitest). — Vitest `presetDescription` (mọi preset × RGB/1 band × 8-bit).
+- [x] AC7: Đổi basemap/thứ tự/ẩn hiện giữ khoảng của mọi kênh; Vitest và build pass. — Vitest TC-FE40-07 (3 khoảng giữ nguyên sau đổi basemap); `npm run test` 637/637, `npm run build` pass, không cảnh báo kích thước.
 
 ## Test cases
 
@@ -63,4 +63,22 @@ Bối cảnh: `RasterStyle` (`frontend/src/lib/rasterStyle.ts`) có một cặp 
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**2026-12-31.**
+
+- `npm run test` (frontend): 48 file, **637 passed**. `npm run build`: pass, không cảnh báo kích thước chunk. `vue-tsc` không lỗi.
+- Test mới: `rasterStyle.spec.ts` (khối "stretch per channel", TC-FE40-01..06), `statsLoad.spec.ts` (TC-FE40-05), `rasterStyleMessages.spec.ts` (câu mô tả), `useLayers.spec.ts` (TC-FE40-07); các test cũ đổi sang `ranges`.
+- **Đo P2–98 từng band so với `metadata.render.stretch`** (mục 7, spec §9 #5), backend dev cổng 18000, storage tạm, `geotiff_4band_scaled.tif` và `geotiff_4band_ndvi_known.tif` (uint16, 4 band). Upload chọn `rgb`, bands `[3,2,1]`, `source: description`; `stretch[i]` ứng với `render.bands[i]`:
+
+  | Raster | Band | `/stats` P2–98 | `render.stretch` |
+  |---|---|---|---|
+  | scaled | 3 | 0–4000 | 0–4000 (kênh R) |
+  | scaled | 2 | 500–501 | 500–501 (kênh G) |
+  | scaled | 1 | 500–501 | 500–501 (kênh B) |
+  | ndvi_known | 3 | 0–3000 | 0–3000 (kênh R) |
+  | ndvi_known | 2 / 1 | 500–501 | 500–501 |
+
+  Khớp từng kênh, nên "Mặc định" và P2–98 trên đúng tổ hợp upload cho cùng khoảng.
+- **TC-FE40-08 (Chrome thật, `launchPersistentContext`, backend 18000, Vite 15173, `geotiff_4band_scaled.tif`): đạt.** Mở panel → 3 request `/stats` (band 1, 2, 3). Chọn P2–98 → tile `bands=3,2,1&min=0,500,500&max=4000,501,501`. Đổi R sang 1 → `bands=1,2,1&min=500,500,500&max=501,501,501`, không request mới (cache). Đổi R sang 4 → chỉ `/stats?bands=4`, URL `min=0,500,500&max=5500,501,501`. Gõ Min 600 → `min=600,500,500`, preset thành "Tùy chỉnh". Chặn `bands=2`: panel báo "Không tải được thống kê." kèm "Thử lại", ô Stretch bị khóa; bấm Thử lại chỉ gửi `bands=2`, lỗi biến mất.
+- **Lỗi tìm được khi kiểm Chrome, đã sửa:** đổi band sang band đã có thống kê trong cache thì không có request nào kết thúc để điền khoảng, style kẹt ở `ranges: null` (URL không có `min/max`, thanh trượt khóa). `RasterStylePanel.vue` giờ có watcher điền từ cache khi style đang chờ thống kê mà các band của nó đã đủ.
+- Chưa làm (đúng phạm vi): hàng "Chỉnh", câu mô tả và nhãn truy cập mới là FE-41. Panel hiện sửa kênh đầu (R trong RGB). Danh sách preset ẩn "Không stretch" và chỉ có "Tùy chỉnh" khi đang chỉnh tay; ghi chú thêm: style cũ đang ở `none` hiện là "Tùy chỉnh".
+- Đã dọn: container `claude-fe40-backend`, tiến trình Vite 15173, storage và thư mục `playwright-core` trong `%TEMP%`; cổng 18000/15173 trống. Profile Chrome cố định `%LOCALAPPDATA%\claude-chrome\test-fe40` giữ lại.

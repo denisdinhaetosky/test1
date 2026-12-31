@@ -21,6 +21,29 @@ export const PRESET_LABELS: Record<StretchPreset, string> = {
   custom: 'Tùy chỉnh',
 }
 
+/**
+ * One sentence under the Stretch box about the chosen preset (spec CR-11 §6.5). `rgb`: the style has three channels
+ * ("của từng band" instead of "của band"); `eightBit`: the upload kept the 8-bit values as they are.
+ */
+export function presetDescription(preset: StretchPreset, rgb: boolean, eightBit: boolean): string {
+  const of = rgb ? 'của từng band' : 'của band'
+  switch (preset) {
+    case 'default':
+      return eightBit
+        ? 'Giá trị gốc của ảnh 8-bit, không kéo giãn.'
+        : `Khoảng tính lúc upload: bỏ 2% pixel tối nhất và 2% sáng nhất ${of}.`
+    case 'minmax':
+      return `Từ giá trị nhỏ nhất đến lớn nhất ${of}. Vài pixel quá sáng hoặc quá tối có thể làm ảnh nhạt.`
+    case 'p2_98':
+      return `Bỏ 2% pixel tối nhất và 2% sáng nhất ${of}.`
+    case 'mean_std2':
+      return `Trung bình ± 2 độ lệch chuẩn ${of}.`
+    case 'none':
+    case 'custom':
+      return rgb ? 'Min/Max do bạn chỉnh tay cho từng kênh.' : 'Min/Max do bạn chỉnh tay.'
+  }
+}
+
 export const FIELD_LABELS = {
   mode: 'Mode',
   band: 'Band',

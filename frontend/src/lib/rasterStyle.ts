@@ -2,9 +2,12 @@
  * Display style of one raster layer on the map and the rules to change it (CR-07, spec §4, §5).
  * Pure: no Vue, no MapLibre. Every function returns a new object and never changes its arguments.
  *
- * `RasterStyle` is what the user chose. A style whose `min`/`max` are null has a range that is not known yet; the
+ * `RasterStyle` is what the user chose. A style whose `ranges` are null has ranges that are not known yet; the
  * server then uses its default for the mode (the stretch stored at upload for the upload's own mode and bands,
- * otherwise the pooled P2–98), which is what such a style stands for until the statistics arrive.
+ * otherwise the P2–98 of each band), which is what such a style stands for until the statistics arrive.
+ *
+ * Since CR-11 the stretch belongs to a channel, not to the style as a whole: RGB has three ranges (red, green, blue,
+ * in the order of `bands`), every other mode has one. Two channels that read the same band still have their own range.
  */
 import type { RasterMetadata, RasterStats } from './api'
 import { absoluteUrl } from './layerStyles'
@@ -14,15 +17,27 @@ export type StretchPreset = 'default' | 'minmax' | 'p2_98' | 'mean_std2' | 'none
 /** The presets whose range comes from the statistics endpoint. */
 export type StatsPreset = 'minmax' | 'p2_98' | 'mean_std2'
 
+export interface StretchRange {
+  min: number
+  max: number
+}
+
+/** The statistics of single bands, by band number; a band that is not loaded is missing. */
+export type BandStats = Readonly<Record<number, RasterStats | undefined>>
+
 export interface RasterStyle {
   mode: RasterMode
   /** rgb: red, green, blue; palette: [1]; every other mode: one band. 1-based. */
   bands: number[]
   ramp: string
   preset: StretchPreset
-  /** Shared by all bands. Null for the `default` preset and while the statistics are not loaded. */
-  min: number | null
-  max: number | null
+  /** One range per channel (rgb: 3, other modes: 1). Null for the `default` preset and while statistics are loading. */
+  ranges: StretchRange[] | null
+}
+
+/** Number of stretch channels of a mode: the red, green and blue of RGB, or the one band of any other mode. */
+export function channelCount(mode: RasterMode): number {
+  return mode === 'rgb' ? 3 : 1
 }
 
 export const DEFAULT_RAMP_ID = 'viridis'
@@ -58,8 +73,7 @@ export function defaultStyle(meta: RasterMetadata): RasterStyle {
     bands: [...meta.render.bands],
     ramp: DEFAULT_RAMP_ID,
     preset: 'default',
-    min: null,
-    max: null,
+    ranges: null,
   }
 }
 
@@ -73,27 +87,47 @@ export function isDefaultStyle(meta: RasterMetadata, style: RasterStyle): boolea
   return style.preset === 'default' && isUploadCombination(meta, style)
 }
 
-/** Presets offered for the current mode; Palette has no stretch at all. */
+/**
+ * Presets offered for the current mode; Palette has no stretch at all. "Không stretch" is hidden for now (CR-11 §3 #6)
+ * and "Tùy chỉnh" is only there while the range is hand-edited (spec CR-11 §6.5).
+ */
 export function availablePresets(meta: RasterMetadata, style: RasterStyle): StretchPreset[] {
   if (style.mode === 'palette') return []
-  const presets: StretchPreset[] = ['minmax', 'p2_98', 'mean_std2', 'none', 'custom']
+  const presets: StretchPreset[] = ['minmax', 'p2_98', 'mean_std2']
+  if (displayPreset(style) === 'custom') presets.push('custom')
   return isUploadCombination(meta, style) ? ['default', ...presets] : presets
 }
 
-/** Bands for the statistics request: sorted, without repeats; Palette needs band 1 (for `hasColormap`). */
+/** The preset the Stretch box shows: a style left on "Không stretch" by older code shows as "Tùy chỉnh". */
+export function displayPreset(style: RasterStyle): StretchPreset {
+  return style.preset === 'none' ? 'custom' : style.preset
+}
+
+/** Bands to ask statistics for, one request each: sorted, without repeats; Palette needs band 1 (for `hasColormap`). */
 export function statsBands(style: RasterStyle): number[] {
   return style.mode === 'palette' ? [1] : [...new Set(style.bands)].sort((a, b) => a - b)
 }
 
 /** True while a preset that comes from the statistics has no range yet. */
 export function needsStats(style: RasterStyle): boolean {
-  return STATS_PRESETS.includes(style.preset) && (style.min === null || style.max === null)
+  return STATS_PRESETS.includes(style.preset) && style.ranges === null
 }
 
 /** After a change of mode or bands: "Mặc định" when back on the upload's own combination, else P2–98 (range later). */
 function resetStretch(meta: RasterMetadata, style: RasterStyle): RasterStyle {
   const preset: StretchPreset = isUploadCombination(meta, style) ? 'default' : 'p2_98'
-  return { ...style, preset, min: null, max: null }
+  return { ...style, preset, ranges: null }
+}
+
+/** The range of `preset` for each channel, from the statistics of the channel's own band; null if one is missing. */
+function rangesFromStats(bands: number[], preset: StatsPreset, stats: BandStats | null): StretchRange[] | null {
+  const ranges: StretchRange[] = []
+  for (const band of bands) {
+    const range = stats?.[band]?.presets[preset]
+    if (!range) return null
+    ranges.push({ min: range.min, max: range.max })
+  }
+  return ranges
 }
 
 function rgbBandsFor(meta: RasterMetadata): number[] {
@@ -107,7 +141,7 @@ function rgbBandsFor(meta: RasterMetadata): number[] {
  */
 export function withMode(meta: RasterMetadata, style: RasterStyle, mode: RasterMode): RasterStyle {
   if (mode === style.mode) return style
-  if (mode === 'palette') return { ...style, mode, bands: [1], preset: 'default', min: null, max: null }
+  if (mode === 'palette') return { ...style, mode, bands: [1], preset: 'default', ranges: null }
   const wasSingle = SINGLE_BAND_MODES.includes(style.mode)
   const bands = mode === 'rgb' ? (style.mode === 'rgb' ? style.bands : rgbBandsFor(meta)) : wasSingle ? style.bands : [1]
   const next = { ...style, mode, bands }
@@ -131,55 +165,64 @@ export function withRamp(style: RasterStyle, ramp: string): RasterStyle {
 }
 
 /**
- * Chooses a preset. Presets from the statistics take their range from `stats` (null while they load: the range is then
- * filled in later by `applyStats`). "Custom" keeps the current range; "Không stretch" is always 0–255.
+ * Chooses a preset. A preset from the statistics sets every channel from the statistics of that channel's band; while
+ * they load the ranges stay null and `applyStats` fills them in later. "Custom" keeps the current ranges; "Không
+ * stretch" (hidden in the UI for now) is 0–255 for every channel.
  */
 export function withPreset(
   meta: RasterMetadata,
   style: RasterStyle,
   preset: StretchPreset,
-  stats: RasterStats | null,
+  stats: BandStats | null,
 ): RasterStyle {
   if (style.mode === 'palette') return style
   switch (preset) {
     case 'default':
-      return isUploadCombination(meta, style) ? { ...style, preset, min: null, max: null } : style
+      return isUploadCombination(meta, style) ? { ...style, preset, ranges: null } : style
     case 'none':
-      return { ...style, preset, ...NO_STRETCH_RANGE }
+      return { ...style, preset, ranges: style.bands.map(() => ({ ...NO_STRETCH_RANGE })) }
     case 'custom':
       return { ...style, preset }
-    default: {
-      const range = stats?.presets[preset as StatsPreset]
-      return { ...style, preset, min: range?.min ?? null, max: range?.max ?? null }
-    }
+    default:
+      return { ...style, preset, ranges: rangesFromStats(style.bands, preset as StatsPreset, stats) }
   }
 }
 
-/** Fills in the range of a preset that was chosen before the statistics arrived. */
-export function applyStats(style: RasterStyle, stats: RasterStats): RasterStyle {
+/** Fills in the ranges of a preset that was chosen before the statistics of all its bands arrived. */
+export function applyStats(style: RasterStyle, stats: BandStats): RasterStyle {
   if (!needsStats(style)) return style
-  const range = stats.presets[style.preset as StatsPreset]
-  return { ...style, min: range.min, max: range.max }
+  const ranges = rangesFromStats(style.bands, style.preset as StatsPreset, stats)
+  return ranges ? { ...style, ranges } : style
 }
 
 function finiteInRange(value: number): number | null {
   return Number.isFinite(value) ? Math.min(RANGE_LIMIT, Math.max(-RANGE_LIMIT, value)) : null
 }
 
-/** Hand-edited minimum (spec §5.4): the preset becomes Custom and min stays at least `step` below max. */
-export function withMin(style: RasterStyle, value: number, step: number): RasterStyle {
-  const limited = finiteInRange(value)
-  if (limited === null || style.max === null) return style
-  const min = Math.min(limited, style.max - (step > 0 ? step : 1))
-  return min < style.max ? { ...style, preset: 'custom', min } : style
+function withChannelRange(style: RasterStyle, channel: number, range: StretchRange): RasterStyle {
+  const ranges = (style.ranges ?? []).map((r, i) => (i === channel ? range : r))
+  return { ...style, preset: 'custom', ranges }
 }
 
-/** Hand-edited maximum: the preset becomes Custom and max stays at least `step` above min. */
-export function withMax(style: RasterStyle, value: number, step: number): RasterStyle {
+/**
+ * Hand-edited minimum of one channel (spec CR-11 §6.2): the preset becomes Custom, the other channels keep their
+ * ranges, and min stays at least `step` below the channel's max.
+ */
+export function withMin(style: RasterStyle, channel: number, value: number, step: number): RasterStyle {
   const limited = finiteInRange(value)
-  if (limited === null || style.min === null) return style
-  const max = Math.max(limited, style.min + (step > 0 ? step : 1))
-  return max > style.min ? { ...style, preset: 'custom', max } : style
+  const current = style.ranges?.[channel]
+  if (limited === null || !current) return style
+  const min = Math.min(limited, current.max - (step > 0 ? step : 1))
+  return min < current.max ? withChannelRange(style, channel, { min, max: current.max }) : style
+}
+
+/** Hand-edited maximum of one channel: the preset becomes Custom and max stays at least `step` above min. */
+export function withMax(style: RasterStyle, channel: number, value: number, step: number): RasterStyle {
+  const limited = finiteInRange(value)
+  const current = style.ranges?.[channel]
+  if (limited === null || !current) return style
+  const max = Math.max(limited, current.min + (step > 0 ? step : 1))
+  return max > current.min ? withChannelRange(style, channel, { min: current.min, max }) : style
 }
 
 export interface EffectiveRequest {
@@ -208,8 +251,7 @@ export function effectiveRequest(
     bands: [1],
     ramp: style.ramp,
     preset: 'p2_98',
-    min: range?.min ?? null,
-    max: range?.max ?? null,
+    ranges: range ? [{ min: range.min, max: range.max }] : null,
   }
   return { style: gray, noColormap: hasColormap === false, pending: hasColormap === null }
 }
@@ -225,8 +267,9 @@ export function styledTileUrl(meta: RasterMetadata, style: RasterStyle, origin?:
   if (isDefaultStyle(meta, style)) return base
   const params = [`mode=${style.mode}`]
   if (style.mode !== 'palette') params.push(`bands=${style.bands.join(',')}`)
-  if (style.mode !== 'palette' && style.min !== null && style.max !== null) {
-    params.push(`min=${style.min}`, `max=${style.max}`)
+  if (style.mode !== 'palette' && style.ranges && style.ranges.length === style.bands.length) {
+    // One number per channel (RGB: three), in the order of `bands` (spec CR-11 §6.4).
+    params.push(`min=${style.ranges.map((r) => r.min).join(',')}`, `max=${style.ranges.map((r) => r.max).join(',')}`)
   }
   if (style.mode === 'ramp') params.push(`ramp=${encodeURIComponent(style.ramp)}`)
   return `${base}${base.includes('?') ? '&' : '?'}${params.join('&')}`

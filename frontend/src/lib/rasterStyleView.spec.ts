@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Ramp, RasterMetadata, RasterStats } from './api'
 import { defaultStyle, type RasterStyle } from './rasterStyle'
-import { displayRange, histogramView, rampGradient, sliderDomain, styleDtype, withDisplayedRange } from './rasterStyleView'
+import { displayRange, displayRanges, histogramView, rampGradient, sliderDomain, styleDtype, withDisplayedRange } from './rasterStyleView'
 
 function meta(mode: string, bands: number[], stretch: { min: number; max: number }[] | null, dtype = 'uint16', bandCount = 4) {
   return { id: 'r', bandCount, dtypes: Array(bandCount).fill(dtype), render: { version: 1, mode, bands, stretch } } as unknown as RasterMetadata
@@ -10,42 +10,59 @@ function meta(mode: string, bands: number[], stretch: { min: number; max: number
 describe('displayRange', () => {
   it('shows the stored stretch for "Mặc định" (one band)', () => {
     const m = meta('gray', [1], [{ min: 100, max: 900 }])
-    expect(displayRange(m, defaultStyle(m))).toEqual({ min: 100, max: 900 })
+    expect(displayRange(m, defaultStyle(m), 0)).toEqual({ min: 100, max: 900 })
   })
 
-  it('covers all bands in use for an RGB default, and uses each band\'s own entry', () => {
+  it('gives each RGB channel the stored entry of its own band', () => {
     const m = meta('rgb', [1, 2, 3], [{ min: 10, max: 200 }, { min: 5, max: 250 }, { min: 20, max: 180 }])
-    expect(displayRange(m, defaultStyle(m))).toEqual({ min: 5, max: 250 })
+    expect(displayRanges(m, defaultStyle(m))).toEqual([
+      { min: 10, max: 200 },
+      { min: 5, max: 250 },
+      { min: 20, max: 180 },
+    ])
+    expect(displayRange(m, defaultStyle(m), 1)).toEqual({ min: 5, max: 250 })
+    expect(displayRange(m, defaultStyle(m), 3)).toBeNull()
     const repeated: RasterStyle = { ...defaultStyle(m), bands: [2, 2, 2] }
-    expect(displayRange(m, repeated)).toEqual({ min: 5, max: 250 })
+    expect(displayRanges(m, repeated)).toEqual([
+      { min: 5, max: 250 },
+      { min: 5, max: 250 },
+      { min: 5, max: 250 },
+    ])
   })
 
   it('is 0–255 when nothing is stored (8-bit data)', () => {
     const m = meta('rgb', [1, 2, 3], null, 'uint8')
-    expect(displayRange(m, defaultStyle(m))).toEqual({ min: 0, max: 255 })
+    expect(displayRanges(m, defaultStyle(m))).toEqual(Array(3).fill({ min: 0, max: 255 }))
   })
 
   it('uses the style range when it has one, and waits (null) for a preset without one', () => {
     const m = meta('gray', [1], null)
-    expect(displayRange(m, { ...defaultStyle(m), preset: 'custom', min: 5, max: 9 })).toEqual({ min: 5, max: 9 })
-    expect(displayRange(m, { ...defaultStyle(m), preset: 'p2_98' })).toBeNull()
+    const custom = { ...defaultStyle(m), preset: 'custom' as const, ranges: [{ min: 5, max: 9 }] }
+    expect(displayRange(m, custom, 0)).toEqual({ min: 5, max: 9 })
+    expect(displayRange(m, { ...defaultStyle(m), preset: 'p2_98' }, 0)).toBeNull()
   })
 
   it('never returns an empty range', () => {
     const m = meta('gray', [1], [{ min: 7, max: 7 }])
-    expect(displayRange(m, defaultStyle(m))).toEqual({ min: 7, max: 8 })
+    expect(displayRange(m, defaultStyle(m), 0)).toEqual({ min: 7, max: 8 })
   })
 })
 
 describe('withDisplayedRange', () => {
   it('writes the shown range into a style that had none and keeps the preset', () => {
     const m = meta('gray', [1], [{ min: 100, max: 900 }])
-    expect(withDisplayedRange(m, defaultStyle(m))).toMatchObject({ preset: 'default', min: 100, max: 900 })
+    expect(withDisplayedRange(m, defaultStyle(m))).toMatchObject({ preset: 'default', ranges: [{ min: 100, max: 900 }] })
+    const rgb = meta('rgb', [1, 2, 3], [{ min: 1, max: 9 }, { min: 2, max: 8 }, { min: 3, max: 7 }])
+    expect(withDisplayedRange(rgb, defaultStyle(rgb)).ranges).toEqual([
+      { min: 1, max: 9 },
+      { min: 2, max: 8 },
+      { min: 3, max: 7 },
+    ])
   })
 
   it('returns the same style when it has a range or the range is not known yet', () => {
     const m = meta('gray', [1], null)
-    const ranged = { ...defaultStyle(m), preset: 'custom' as const, min: 1, max: 2 }
+    const ranged = { ...defaultStyle(m), preset: 'custom' as const, ranges: [{ min: 1, max: 2 }] }
     expect(withDisplayedRange(m, ranged)).toBe(ranged)
     const waiting = { ...defaultStyle(m), preset: 'p2_98' as const }
     expect(withDisplayedRange(m, waiting)).toBe(waiting)
@@ -106,10 +123,9 @@ describe('rampGradient', () => {
 })
 
 describe('styleDtype', () => {
-  it('prefers the statistics, then the metadata of the first band in use', () => {
+  it('prefers the statistics, then the metadata of the band', () => {
     const m = meta('gray', [1], null, 'int16')
-    const style = { ...defaultStyle(m), bands: [2] }
-    expect(styleDtype(m, style, { dtype: 'float32' } as RasterStats)).toBe('float32')
-    expect(styleDtype(m, style, null)).toBe('int16')
+    expect(styleDtype(m, 2, { dtype: 'float32' } as RasterStats)).toBe('float32')
+    expect(styleDtype(m, 2, null)).toBe('int16')
   })
 })
