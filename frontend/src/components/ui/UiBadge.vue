@@ -12,7 +12,7 @@ const VARIANTS = {
 <template>
   <span
     :class="[
-      'inline-flex h-[18px] items-center rounded-full border px-1.5 text-xs leading-none font-semibold',
+      'inline-flex h-[18px] shrink-0 items-center rounded-full border px-1.5 text-xs leading-none font-semibold whitespace-nowrap',
       VARIANTS[variant],
     ]"
   >
