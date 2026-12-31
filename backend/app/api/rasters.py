@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFi
 from app.api.responses import file_response, png_bytes_response, png_file_response
 from app.config import Settings, get_settings
 from app.errors import AppError
-from app.services.analysis import analyse_index
+from app.services.analysis import analyse_index, analyse_pixel
 from app.services.bands import ensure_band_info
 from app.services.geo import ensure_map_metadata
 from app.services.map_tile import EMPTY_ETAG, EMPTY_PNG, get_map_tile_path, get_styled_map_tile
@@ -163,6 +163,18 @@ def analyse_raster_index(
     if metadata is None:
         raise _not_found(raster_id)
     return analyse_index(storage, VectorStorage(settings.storage_dir), metadata, body, settings)
+
+
+@router.post("/{raster_id}/analysis/index/pixel")
+def analyse_raster_index_pixel(
+    raster_id: str,
+    body: Any = Depends(read_analysis_body),
+    storage: Storage = Depends(get_storage),
+) -> dict[str, Any]:
+    metadata = storage.load_metadata(raster_id)
+    if metadata is None:
+        raise _not_found(raster_id)
+    return analyse_pixel(storage, metadata, body)
 
 
 @router.get("/{raster_id}/stats")

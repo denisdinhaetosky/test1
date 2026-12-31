@@ -409,6 +409,36 @@ Lỗi (định dạng lỗi hiện có). Thứ tự kiểm tra: raster (404) →
 
 Cấu hình qua env: `MAX_ANALYSIS_PIXELS` (mặc định 25 000 000: số pixel tối đa đọc cho một lần tính), `MAX_ANALYSIS_VERTICES` (mặc định 100 000), `MAX_ZONE_PIXELS` (mặc định 1 000 000: số pixel tối đa của lưới lập polygon theo dải), `MAX_ZONE_VERTICES` (mặc định 150 000: số đỉnh tối đa của các polygon theo dải).
 
+## `POST /api/rasters/{id}/analysis/index/pixel` (BE-17, CR-10)
+
+Giá trị chỉ số của **một pixel** dưới một điểm, đọc từ file gốc (không đọc thu nhỏ). Dùng cho popup khi click layer kết quả.
+
+Request (JSON, body tối đa 10 MB như `analysis/index`):
+
+```json
+{ "index": "ndvi", "bands": { "red": 3, "nir": 4 },
+  "scaling": { "red": { "scale": 1, "offset": 0 }, "nir": { "scale": 0.0001, "offset": -0.1 } },
+  "point": { "lon": 105.0042, "lat": 20.7931 } }
+```
+
+- `index`, `bands`, `scaling`: kiểm tra và hiểu như ở `analysis/index` (`scaling` tuỳ chọn; một role có trong `scaling` thì thay scale/offset của file, không cộng thêm).
+- `point`: đúng hai khoá `lon`, `lat`; số hữu hạn (không phải `true`/`false`, chuỗi, NaN, Infinity), `lon` trong −180…180, `lat` trong −90…90 (gồm hai đầu), WGS84.
+
+Response 200:
+
+```json
+{ "index": "ndvi", "status": "ok", "value": 0.5432, "zone": { "zone": 15, "min": 0.5, "max": 0.6, "mid": 0.55 },
+  "pixel": { "col": 210, "row": 38 }, "outOfRange": false }
+```
+
+- `status`: `ok`; `nodata` (pixel bị mask ở một trong hai band, hoặc giá trị không hữu hạn); `zeroDenominator` (mẫu số 0); `outsideRaster` (điểm không rơi vào pixel nào của raster, hoặc không chuyển được sang CRS của raster; **không phải lỗi**, vẫn 200).
+- Khác `ok` thì `value` và `zone` là `null`, `outOfRange` là `false`; `pixel` chỉ có khi điểm nằm trong raster.
+- `value`: cùng công thức và cùng kiểu `float32` với tính vùng, nên bằng giá trị của pixel đó trong `analysis/index` (ví dụ −0,2 trả `-0.20000000298023224`; frontend làm tròn khi hiển thị). `zone`: cùng hàm chia dải với `zones` của `analysis/index`, `min`/`max`/`mid` như `properties` của feature dải. `outOfRange` = `true` khi `value` ngoài [−1, 1] (khi đó `zone` là dải đầu hoặc cuối).
+- Điểm nằm đúng trên biên giữa hai pixel thuộc pixel bên dưới và bên phải (`floor` của toạ độ pixel). `pixel.col`, `pixel.row` đếm từ 0 ở góc trên trái.
+- Không kiểm tra điểm có nằm trong vùng đã tính hay không. Không ghi storage.
+
+Lỗi (dùng mã đã có của `analysis/index`): `RASTER_NOT_FOUND` 404, `INVALID_ANALYSIS_PARAMS` 422 (gồm `index`, `bands`, `scaling`, `point` sai, body không phải JSON object), `RASTER_NOT_GEOREFERENCED` 422 (không có CRS/geotransform, hoặc raster bị xoay/cắt/lưu từ dưới lên), `FILE_TOO_LARGE` 413, `INTERNAL_ERROR` 500 (file gốc không đọc được; thông báo không lộ đường dẫn).
+
 ## Mã lỗi mới (CR-09)
 
 | Code | HTTP | Khi nào |
