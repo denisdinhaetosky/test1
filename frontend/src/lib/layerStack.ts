@@ -4,7 +4,7 @@
  */
 
 import type { RasterStyle } from './rasterStyle'
-import type { ResultStyle } from './resultLayer'
+import { withResultStyle, type ResultStyle } from './resultLayer'
 import { VECTOR_PALETTE, withVectorStyle, type VectorStyle } from './vectorStyle'
 
 export type LayerKind = 'raster' | 'vector'
@@ -114,6 +114,13 @@ export function setVectorStyle(layers: LogicalLayer[], id: string, patch: Partia
   if (!target || target.kind !== 'vector' || !target.vectorStyle) return layers
   const vectorStyle = withVectorStyle(target.vectorStyle, patch)
   return update(layers, id, { vectorStyle, color: vectorStyle.color })
+}
+
+/** Changes the colour ramp or the fill opacity of a result layer (CR-10); values are rounded and kept in range. */
+export function setResultStyle(layers: LogicalLayer[], id: string, patch: Partial<ResultStyle>): LogicalLayer[] {
+  const target = layers.find((l) => l.id === id)
+  if (!target?.resultStyle) return layers
+  return update(layers, id, { resultStyle: withResultStyle(target.resultStyle, patch) })
 }
 
 /** Records or clears the load error of the layer that owns `sourceId`. */

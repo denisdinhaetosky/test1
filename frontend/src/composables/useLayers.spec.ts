@@ -104,11 +104,12 @@ const vectorMeta = (id: string): VectorMetadata => ({
   dataUrl: `/api/vectors/${id}/data.geojson`,
 })
 
-function setup(isReady: boolean) {
+function setup(isReady: boolean, ramps: Ramp[] = []) {
   const fake = fakeMap()
   const map = shallowRef<MapLibreMap | null>(fake.map)
   const ready = ref(isReady)
-  return { fake, ready, api: useLayers(map, ready) }
+  const rampsRef = ref<Ramp[]>(ramps)
+  return { fake, ready, ramps: rampsRef, api: useLayers(map, ready, { ramps: rampsRef }) }
 }
 
 describe('useLayers', () => {
@@ -626,13 +627,13 @@ describe('useLayers', () => {
     ]
     const input = (over: Partial<ResultLayerInput> = {}): ResultLayerInput => ({
       analysisKey: 'k1', index: 'ndvi', name: 'NDVI · Vùng 1 · a.tif', geometry: SQUARE, zones: zones(8, 15),
-      properties: { mean: 0.5, computedAt: 't1' }, ramps: RAMPS, ...over,
+      properties: { mean: 0.5, computedAt: 't1' }, ...over,
     })
     const dataOf = (fake: ReturnType<typeof fakeMap>, id = 'src-vector-result-1') => fake.dataSources.get(id)!.data as GeoJSON.FeatureCollection
     const regionOf = (data: GeoJSON.FeatureCollection) => data.features.find((f) => f.id === 1000)!
 
     it('adds a layer on top of the other overlays: bands and region in memory, no vector style, no server dataset', () => {
-      const { fake, api } = setup(true)
+      const { fake, api } = setup(true, RAMPS)
       api.addRaster(rasterMeta('r1'))
       expect(api.addResult(input())).toBe('added')
       const layer = api.layers.value[0]
@@ -654,7 +655,7 @@ describe('useLayers', () => {
     })
 
     it('colours the bands by the ramp at mid, with fill opacity 0.8, and draws the region as a casing and a line', () => {
-      const { fake, api } = setup(true)
+      const { fake, api } = setup(true, RAMPS)
       api.addResult(input())
       const paint = (name: string) => fake.layerSpecs.get(`layer-vector-result-1-${name}`)!.paint!
       expect(paint('fill')['fill-color']).toEqual(['interpolate', ['linear'], ['get', 'mid'], -1, '#a50026', 0, '#ffffbf', 1, '#006837'])
@@ -670,7 +671,7 @@ describe('useLayers', () => {
 
     it('uses the RdYlGn copy of the code while the ramps are not loaded', () => {
       const { fake, api } = setup(true)
-      api.addResult(input({ ramps: [] }))
+      api.addResult(input())
       const color = fake.layerSpecs.get('layer-vector-result-1-fill')!.paint!['fill-color'] as unknown[]
       expect(color.slice(0, 5)).toEqual(['interpolate', ['linear'], ['get', 'mid'], -1, '#a50026'])
       expect(color).toHaveLength(3 + 22)
@@ -678,14 +679,14 @@ describe('useLayers', () => {
     })
 
     it('has only the outline of the region when no band has pixels', () => {
-      const { fake, api } = setup(true)
+      const { fake, api } = setup(true, RAMPS)
       api.addResult(input({ zones: zones() }))
       expect(dataOf(fake).features.map((f) => f.id)).toEqual([1000])
       expect(fake.layers).toHaveLength(4)
     })
 
     it('keeps a MultiPolygon region', () => {
-      const { api } = setup(true)
+      const { api } = setup(true, RAMPS)
       api.addResult(input({ geometry: MULTI }))
       const layer = api.layers.value[0]
       expect(layer.geometryTypes).toEqual(['MultiPolygon'])
@@ -693,7 +694,7 @@ describe('useLayers', () => {
     })
 
     it('numbers ids and names the layers apart', () => {
-      const { api } = setup(true)
+      const { api } = setup(true, RAMPS)
       api.addResult(input())
       api.addResult(input({ analysisKey: 'k2' }))
       api.addResult(input({ analysisKey: 'k3' }))
@@ -702,7 +703,7 @@ describe('useLayers', () => {
     })
 
     it('does not reuse an id after a layer was removed', () => {
-      const { api } = setup(true)
+      const { api } = setup(true, RAMPS)
       api.addResult(input())
       api.remove('layer-vector-result-1')
       api.addResult(input({ analysisKey: 'k2' }))
@@ -710,7 +711,7 @@ describe('useLayers', () => {
     })
 
     it('updates the layer with the same inputs: new bands and result, the place, visibility, opacity and style stay', () => {
-      const { fake, api } = setup(true)
+      const { fake, api } = setup(true, RAMPS)
       api.addResult(input())
       api.addResult(input({ analysisKey: 'k2', name: 'other' }))
       api.setVisible('layer-vector-result-1', false)
@@ -733,7 +734,7 @@ describe('useLayers', () => {
     })
 
     it('makes a new layer for other inputs, and for the same inputs once the old layer was removed', () => {
-      const { api } = setup(true)
+      const { api } = setup(true, RAMPS)
       expect(api.addResult(input())).toBe('added')
       expect(api.addResult(input({ analysisKey: 'k2' }))).toBe('added')
       api.remove('layer-vector-result-1')
@@ -742,7 +743,7 @@ describe('useLayers', () => {
     })
 
     it('adds the layer to the map after the basemap is ready, with the latest data', async () => {
-      const { fake, ready, api } = setup(false)
+      const { fake, ready, api } = setup(false, RAMPS)
       api.addResult(input())
       api.addResult(input({ zones: zones(3), properties: { mean: 0.9, computedAt: 't2' } }))
       expect(fake.layers).toEqual([])
@@ -755,7 +756,7 @@ describe('useLayers', () => {
     })
 
     it('comes back after a basemap change with the data of the last update, order, visibility and opacity', () => {
-      const { fake, ready, api } = setup(true)
+      const { fake, ready, api } = setup(true, RAMPS)
       api.addResult(input())
       api.addVector(vectorMeta('v1'))
       api.setVisible('layer-vector-result-1', false)
@@ -781,7 +782,7 @@ describe('useLayers', () => {
     })
 
     it('does not overwrite the colour of the bands when the opacity changes', () => {
-      const { fake, api } = setup(true)
+      const { fake, api } = setup(true, RAMPS)
       api.addResult(input())
       fake.calls.length = 0
       api.setOpacity('layer-vector-result-1', 0.3)
@@ -791,8 +792,85 @@ describe('useLayers', () => {
       expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-fill', 'fill-opacity', 0.8 * 0.3])
     })
 
+    const FILL = (id = 'layer-vector-result-1') => ['setPaintProperty', `${id}-fill`, 'fill-color']
+    const VIRIDIS_FILL = ['interpolate', ['linear'], ['get', 'mid'], -1, '#440154', 1, '#fde725']
+
+    it('changes the ramp and the fill opacity with paint only: no data call, the row colour follows (TC-FE37-03)', () => {
+      const { fake, api } = setup(true, RAMPS)
+      api.addResult(input())
+      fake.calls.length = 0
+      api.setResultStyle('layer-vector-result-1', { rampId: 'viridis', fillOpacity: 0.5 })
+      expect(fake.calls).toContainEqual([...FILL(), VIRIDIS_FILL])
+      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-fill', 'fill-opacity', 0.5])
+      expect(fake.setDataCalls).toHaveLength(0)
+      const layer = api.layers.value[0]
+      expect(layer.resultStyle).toEqual({ rampId: 'viridis', fillOpacity: 0.5 })
+      expect(layer.color).toBe('#a1743d') // the middle of the two-stop ramp of this test, for the swatch kept in the state
+    })
+
+    it('multiplies the fill opacity by the opacity of the layer, and keeps the colours when it changes', () => {
+      const { fake, api } = setup(true, RAMPS)
+      api.addResult(input())
+      api.setOpacity('layer-vector-result-1', 0.5)
+      fake.calls.length = 0
+      api.setResultStyle('layer-vector-result-1', { fillOpacity: 0.6 })
+      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-fill', 'fill-opacity', 0.3])
+    })
+
+    it('rounds the fill opacity to its step and ignores layers that are not result layers', () => {
+      const { api } = setup(true, RAMPS)
+      api.addResult(input())
+      api.addVector(vectorMeta('v1'))
+      api.setResultStyle('layer-vector-result-1', { fillOpacity: 0.33 })
+      expect(api.layers.value.find((l) => l.id === 'layer-vector-result-1')!.resultStyle?.fillOpacity).toBe(0.35)
+      const before = api.layers.value
+      api.setResultStyle('layer-vector-v1', { rampId: 'viridis' })
+      api.setResultStyle('missing', { rampId: 'viridis' })
+      api.resetResultStyle('layer-vector-v1')
+      expect(api.layers.value).toBe(before)
+    })
+
+    it('goes back to the ramp of the index and 0.8', () => {
+      const { fake, api } = setup(true, RAMPS)
+      api.addResult(input())
+      api.setResultStyle('layer-vector-result-1', { rampId: 'viridis', fillOpacity: 0.2 })
+      fake.calls.length = 0
+      api.resetResultStyle('layer-vector-result-1')
+      expect(api.layers.value[0].resultStyle).toEqual({ rampId: 'rdylgn', fillOpacity: 0.8 })
+      expect(fake.calls).toContainEqual([...FILL(), ['interpolate', ['linear'], ['get', 'mid'], -1, '#a50026', 0, '#ffffbf', 1, '#006837']])
+      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-fill', 'fill-opacity', 0.8])
+    })
+
+    it('keeps the chosen ramp and opacity when computed again with the same inputs, and after a basemap change (TC-FE37-03)', () => {
+      const { fake, ready, api } = setup(true, RAMPS)
+      api.addResult(input())
+      api.setResultStyle('layer-vector-result-1', { rampId: 'viridis', fillOpacity: 0.5 })
+      api.setVisible('layer-vector-result-1', false)
+      api.setVisible('layer-vector-result-1', true)
+      expect(api.addResult(input({ zones: zones(3), properties: { mean: 0.7, computedAt: 't2' } }))).toBe('updated')
+      expect(api.layers.value[0].resultStyle).toEqual({ rampId: 'viridis', fillOpacity: 0.5 })
+      ready.value = false
+      fake.sources.clear()
+      fake.dataSources.clear()
+      fake.layerSpecs.clear()
+      fake.layers.length = 0
+      fake.calls.length = 0
+      ready.value = true
+      expect(fake.layerSpecs.get('layer-vector-result-1-fill')!.paint!['fill-color']).toEqual(VIRIDIS_FILL)
+      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-fill', 'fill-opacity', 0.5])
+    })
+
+    it('uses the ramps loaded after the layer was added: the first choice of a ramp finds its stops', () => {
+      const { api, ramps } = setup(true)
+      api.addResult(input())
+      expect(api.layers.value[0].color).toBe('#ffffbf')
+      ramps.value = RAMPS
+      api.setResultStyle('layer-vector-result-1', { rampId: 'viridis' })
+      expect(api.layers.value[0].color).toBe('#a1743d')
+    })
+
     it('behaves like a vector layer: zoom to, move, remove', () => {
-      const { fake, api } = setup(true)
+      const { fake, api } = setup(true, RAMPS)
       api.addResult(input())
       api.addVector(vectorMeta('v1'))
       api.zoomTo('layer-vector-result-1')

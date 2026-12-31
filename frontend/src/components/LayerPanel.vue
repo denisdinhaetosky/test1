@@ -2,8 +2,13 @@
 import { ChevronDown, ChevronUp, CircleAlert, Eye, EyeOff, Image as ImageIcon, Layers, Locate, Trash2 } from '@lucide/vue'
 import { inject, nextTick, ref, watch } from 'vue'
 import { layersKey } from '../composables/layersKey'
+import { useRamps } from '../composables/useRamps'
 import type { LogicalLayer } from '../lib/layerStack'
+import { rampStops } from '../lib/resultLayer'
+import { gradientOf, subtitleOf } from '../lib/resultView'
 import RasterStylePanel from './RasterStylePanel.vue'
+import ResultBlock from './ResultBlock.vue'
+import ResultStylePanel from './ResultStylePanel.vue'
 import VectorStylePanel from './VectorStylePanel.vue'
 import UiButton from './ui/UiButton.vue'
 import UiIconButton from './ui/UiIconButton.vue'
@@ -19,6 +24,7 @@ const emit = defineEmits<{ 'open-dataset-tab': []; 'change-basemap': [] }>()
 const layersApi = inject(layersKey)
 if (!layersApi) throw new Error('LayerPanel needs the layer state provided by MapView.')
 const { layers } = layersApi
+const ramps = useRamps()
 
 /** Where focus goes when the last layer is removed: the empty-state message that replaces the list. */
 const emptyState = ref<HTMLElement | null>(null)
@@ -85,6 +91,11 @@ function menuItems(layer: LogicalLayer) {
   ]
 }
 
+/** Colour strip of a result layer row: the ramp in use. */
+const rampStrip = (layer: LogicalLayer) => gradientOf(rampStops(layer.resultStyle?.rampId ?? '', ramps.value))
+const subtitle = (layer: LogicalLayer) =>
+  layer.result ? subtitleOf(layer.result.properties) : layer.kind === 'raster' ? 'Raster' : 'Vector'
+
 const percent = (layer: LogicalLayer) => Math.round(layer.opacity * 100)
 const bodyId = (layer: LogicalLayer) => `layer-body-${layer.id}`
 
@@ -127,7 +138,12 @@ const bodyId = (layer: LogicalLayer) => `layer-body-${layer.id}`
           />
           <span :class="['grid w-5 shrink-0 place-items-center', layer.visible ? '' : 'opacity-50']" aria-hidden="true">
             <span
-              v-if="layer.kind === 'vector'"
+              v-if="layer.result"
+              class="inline-block h-2.5 w-5 rounded-[3px] ring-1 ring-text/30 ring-inset"
+              :style="{ background: rampStrip(layer) }"
+            />
+            <span
+              v-else-if="layer.kind === 'vector'"
               class="inline-block size-3.5 rounded-sm ring-1 ring-text/30 ring-inset"
               :style="{ backgroundColor: layer.color }"
             />
@@ -141,7 +157,7 @@ const bodyId = (layer: LogicalLayer) => `layer-body-${layer.id}`
             @click="toggleExpanded(layer.id)"
           >
             <span :class="['truncate', layer.visible ? 'font-medium' : 'text-muted']" :title="layer.name">{{ layer.name }}</span>
-            <span class="text-xs text-muted">{{ layer.kind === 'raster' ? 'Raster' : 'Vector' }}</span>
+            <span class="text-xs text-muted">{{ subtitle(layer) }}</span>
           </button>
           <UiIconButton
             :label="`Đưa layer ${layer.name} lên trên`"
@@ -182,6 +198,8 @@ const bodyId = (layer: LogicalLayer) => `layer-body-${layer.id}`
             />
             <output class="text-right text-[13px]">{{ percent(layer) }}%</output>
           </div>
+          <ResultBlock v-if="layer.result" :layer="layer" />
+          <ResultStylePanel v-if="layer.result && layer.resultStyle" :layer="layer" />
           <VectorStylePanel v-if="layer.kind === 'vector' && layer.vectorStyle" :layer="layer" />
           <RasterStylePanel v-if="layer.kind === 'raster' && layer.style && layersApi.metaOf(layer.id)" :layer="layer" :meta="layersApi.metaOf(layer.id)!" />
         </div>

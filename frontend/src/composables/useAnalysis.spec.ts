@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { computed, effectScope, nextTick, ref } from 'vue'
-import type { AnalysisRequest, AnalysisResponse, Ramp, RasterMetadata, RegionGeometry } from '../lib/api'
+import type { AnalysisRequest, AnalysisResponse, RasterMetadata, RegionGeometry } from '../lib/api'
 import type { DrawRegion } from '../lib/drawRegions'
 import type { LogicalLayer } from '../lib/layerStack'
 import { ApiError } from '../lib/api'
@@ -59,7 +59,6 @@ function setup(analyse = vi.fn().mockResolvedValue(response()), extra: LogicalLa
   }
   const layers = ref<LogicalLayer[]>([rasterLayer('a'), rasterLayer('b'), vectorLayer('v1'), ...extra])
   const addResult = vi.fn().mockReturnValue('added')
-  const ramps = ref<Ramp[]>([{ id: 'rdylgn', name: 'RdYlGn', stops: [[0, '#000000'], [1, '#ffffff']] }])
   const layersApi = { layers, metaOf: (id: string) => metas[id], addResult } as unknown as LayersApi
   const regions = ref<DrawRegion[]>([region('r1', 'Vùng 1'), region('r2', 'Vùng 2', 5)])
   const selectedId = ref<string | null>('r2')
@@ -69,8 +68,8 @@ function setup(analyse = vi.fn().mockResolvedValue(response()), extra: LogicalLa
   const pick = { selection, selectedItem } as unknown as PickApi
   const toasts = { show: vi.fn() }
   const scope = effectScope()
-  const a = scope.run(() => useAnalysis(layersApi, draw, pick, toasts, { analyse, ramps, now: () => new Date('2026-12-31T03:00:00Z') }))!
-  return { a, analyse, addResult, ramps, layers, regions, selectedId, selection, selectedItem, toasts, scope }
+  const a = scope.run(() => useAnalysis(layersApi, draw, pick, toasts, { analyse, now: () => new Date('2026-12-31T03:00:00Z') }))!
+  return { a, analyse, addResult, layers, regions, selectedId, selection, selectedItem, toasts, scope }
 }
 
 describe('useAnalysis', () => {
@@ -210,7 +209,7 @@ describe('useAnalysis', () => {
   })
 
   describe('result layer (CR-10, TC-FE36-03)', () => {
-    it('adds the layer of the result with the region, name, bands, ramps and properties', async () => {
+    it('adds the layer of the result with the region, name, bands and properties', async () => {
       const t = setup()
       await t.a.compute()
       expect(t.addResult).toHaveBeenCalledTimes(1)
@@ -220,7 +219,6 @@ describe('useAnalysis', () => {
       expect(input.name).toBe('NDVI · Vùng 2 · a.tif')
       expect(input.geometry).toEqual(SQUARE)
       expect(input.zones).toEqual(t.a.result.value?.response.zones)
-      expect(input.ramps).toBe(t.ramps.value)
       expect(input).not.toHaveProperty('color')
       expect(input.properties).toMatchObject({ mean: 0.5, regionLabel: 'Vùng 2', regionSource: 'drawn', rasterName: 'a.tif', computedAt: '2026-12-31T03:00:00.000Z' })
     })
@@ -234,13 +232,6 @@ describe('useAnalysis', () => {
       await t.a.compute()
       expect(t.addResult.mock.calls[0][0].name).toBe('NDVI · Khối G · a.tif')
       expect(t.addResult.mock.calls[0][0].properties).toMatchObject({ regionSource: 'feature', vectorId: 'v1', fid: 3 })
-    })
-
-    it('passes the ramps as loaded at that moment, empty while they are not (the layer then uses its RdYlGn copy)', async () => {
-      const t = setup()
-      t.ramps.value = []
-      await t.a.compute()
-      expect(t.addResult.mock.calls[0][0].ramps).toEqual([])
     })
 
     it('adds the band summary of the response to the properties', async () => {

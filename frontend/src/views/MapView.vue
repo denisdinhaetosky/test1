@@ -20,6 +20,7 @@ import { toastsKey } from '../composables/toastsKey'
 import { useDraw } from '../composables/useDraw'
 import { usePickFeature } from '../composables/usePickFeature'
 import { useLayers } from '../composables/useLayers'
+import { useRamps } from '../composables/useRamps'
 import { useMapLibre } from '../composables/useMapLibre'
 import { useTheme } from '../composables/useTheme'
 import { createToasts } from '../composables/useToasts'
@@ -33,7 +34,7 @@ import { DROP_OVERLAY_TEXT, DROP_OVERLAY_TITLE } from '../lib/uploadMessages'
 
 const mapContainer = ref<HTMLElement | null>(null)
 const { map, ready, catalog, basemapId, basemapLoading, basemapError, setBasemap } = useMapLibre(mapContainer)
-const layersApi = useLayers(map, ready)
+const layersApi = useLayers(map, ready, { ramps: useRamps() })
 const { theme, toggleTheme } = useTheme()
 const toasts = createToasts()
 provide(layersKey, layersApi)

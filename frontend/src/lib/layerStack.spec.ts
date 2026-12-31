@@ -9,6 +9,7 @@ import {
   renderOrder,
   setErrorBySource,
   setOpacity,
+  setResultStyle,
   setVectorStyle,
   setVisible,
   VECTOR_COLORS,
@@ -139,5 +140,23 @@ describe('layerStack', () => {
     expect(isOverlaySourceId('src-vector-abc')).toBe(true)
     expect(isOverlaySourceId('openmaptiles')).toBe(false)
     expect(isOverlaySourceId('anything-else')).toBe(false)
+  })
+
+  it('changes the ramp and the fill opacity of a result layer only (TC-FE37-01)', () => {
+    const result = make('result-1', 'vector', { resultStyle: { rampId: 'rdylgn', fillOpacity: 0.8 }, opacity: 0.5, color: '#ffffbf' })
+    const other = make('b', 'vector')
+    const layers = [result, other]
+    const next = setResultStyle(layers, result.id, { rampId: 'viridis' })
+    expect(next[0].resultStyle).toEqual({ rampId: 'viridis', fillOpacity: 0.8 })
+    expect(next[0]).toMatchObject({ opacity: 0.5, color: '#ffffbf', visible: true })
+    expect(next[1]).toBe(other)
+    expect(setResultStyle(next, result.id, { fillOpacity: 0.33 })[0].resultStyle?.fillOpacity).toBe(0.35)
+  })
+
+  it('ignores layers without a result style and unknown ids', () => {
+    const layers = [make('r'), make('a', 'vector')]
+    expect(setResultStyle(layers, 'layer-raster-r', { rampId: 'viridis' })).toBe(layers)
+    expect(setResultStyle(layers, 'layer-vector-a', { rampId: 'viridis' })).toBe(layers)
+    expect(setResultStyle(layers, 'missing', { rampId: 'viridis' })).toBe(layers)
   })
 })

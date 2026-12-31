@@ -10,6 +10,7 @@ import {
   removeLayer,
   setErrorBySource,
   setOpacity,
+  setResultStyle,
   setStyle,
   setVectorStyle,
   setVisible,
@@ -27,6 +28,7 @@ import {
   uniqueResultName,
   zoneFillExpression,
   type ResultProperties,
+  type ResultStyle,
 } from '../lib/resultLayer'
 import { createSourceHealth } from '../lib/sourceHealth'
 import { rasterDefinition, resultDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
@@ -34,6 +36,7 @@ import {
   addToMap,
   applyOpacity,
   applyOrder,
+  applyResultColor,
   applyStyle,
   applyVectorStyle,
   applySourceData,
@@ -61,8 +64,11 @@ export interface ResultLayerInput {
   /** Polygons by value band of the response (BE-16). */
   zones: AnalysisZones
   properties: ResultProperties
-  /** Colour ramps of the server; empty while they are not loaded (the layer then uses the RdYlGn copy in the code). */
-  ramps: Ramp[]
+}
+
+export interface UseLayersOptions {
+  /** Colour ramps of the server, for the colours of result layers; empty while not loaded (RdYlGn copy of the code is used). */
+  ramps?: Ref<Ramp[]>
 }
 
 /**
@@ -71,7 +77,8 @@ export interface ResultLayerInput {
  * again (a new basemap style replaced the old one together with all overlays) the whole state is added back.
  * Layers are never persisted: a reload starts with an empty list.
  */
-export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolean>) {
+export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolean>, options: UseLayersOptions = {}) {
+  const ramps = options.ramps ?? ref<Ramp[]>([])
   const layers = ref<LogicalLayer[]>([])
   // Definition of every layer in the list (by layer id), kept to add the overlays again after a basemap change.
   const definitions = new Map<string, LayerDefinition>()
@@ -198,7 +205,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     resultCounter++
     const takenNames = layers.value.filter((l) => l.result).map((l) => l.name)
     const style = defaultResultStyle(input.index)
-    const stops = rampStops(style.rampId, input.ramps)
+    const stops = rampStops(style.rampId, ramps.value)
     const { min, max } = displayOf(input.index)
     insert(
       resultDefinition({
@@ -214,6 +221,41 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
       }),
     )
     return 'added'
+  }
+
+  /**
+   * Changes the colour ramp or the fill opacity of a result layer at once (spec §7): paint only, no request. The
+   * definition follows, so a new basemap gets the colours back.
+   */
+  function setLayerResultStyle(id: string, patch: Partial<ResultStyle>): void {
+    if (!find(id)?.resultStyle) return
+    layers.value = setResultStyle(layers.value, id, patch)
+    const layer = find(id)!
+    const style = layer.resultStyle!
+    const { min, max } = displayOf(layer.result?.index ?? '')
+    const stops = rampStops(style.rampId, ramps.value)
+    const fillColor = zoneFillExpression(stops, min, max)
+    layers.value = layers.value.map((l) => (l.id === id ? { ...l, color: colorAt(stops, 0.5) } : l))
+    const definition = definitions.get(id)
+    if (definition) {
+      definitions.set(id, {
+        ...definition,
+        styleLayers: definition.styleLayers.map((s) =>
+          s.id === `${id}-fill` && s.type === 'fill' ? { ...s, paint: { ...s.paint, 'fill-color': fillColor } } : s,
+        ),
+      } as LayerDefinition)
+    }
+    const instance = liveMap()
+    if (instance) {
+      applyResultColor(instance, layer, fillColor)
+      applyOpacity(instance, layer) // the fill opacity of the style is part of it
+    }
+  }
+
+  /** Back to the ramp of the index and the default fill opacity. */
+  function resetLayerResultStyle(id: string): void {
+    const index = find(id)?.result?.index
+    if (index !== undefined) setLayerResultStyle(id, defaultResultStyle(index))
   }
 
   function remove(id: string): void {
@@ -344,6 +386,8 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     setStyle: setLayerStyle,
     setVectorStyle: setLayerVectorStyle,
     resetVectorStyle: resetLayerVectorStyle,
+    setResultStyle: setLayerResultStyle,
+    resetResultStyle: resetLayerResultStyle,
     updating,
     metaOf: (id: string) => metas.get(id),
     commitStyle,

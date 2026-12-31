@@ -1,5 +1,5 @@
-import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref } from 'vue'
-import { analyseIndex, ApiError, type AnalysisResponse, type Ramp } from '../lib/api'
+import { computed, getCurrentScope, onScopeDispose, ref, watch } from 'vue'
+import { analyseIndex, ApiError, type AnalysisResponse } from '../lib/api'
 import {
   analysableRasters,
   analysisKey,
@@ -27,7 +27,6 @@ import { resultName, resultProperties } from '../lib/resultLayer'
 import type { ToastsApi } from './useToasts'
 import type { DrawApi } from './useDraw'
 import type { LayersApi } from './useLayers'
-import { useRamps } from './useRamps'
 import type { PickApi } from './usePickFeature'
 
 export type RegionSource = 'drawn' | 'feature'
@@ -43,8 +42,6 @@ export interface AnalysisResult {
 
 export interface UseAnalysisOptions {
   analyse?: typeof analyseIndex
-  /** Colour ramps of the server, for the colours of the result layer (default: `useRamps()`). */
-  ramps?: Ref<Ramp[]>
   now?: () => Date
 }
 
@@ -54,7 +51,6 @@ export interface UseAnalysisOptions {
  */
 export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, toasts: Pick<ToastsApi, 'show'>, options: UseAnalysisOptions = {}) {
   const analyse = options.analyse ?? analyseIndex
-  const ramps = options.ramps ?? useRamps()
   const now = options.now ?? (() => new Date())
   const rasters = computed(() => analysableRasters(layersApi.layers.value, layersApi.metaOf))
   const rasterLayerId = ref<string | null>(null)
@@ -179,7 +175,6 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
       geometry: response.region.geometry,
       properties: resultProperties({ response, rasterName, regionLabel: label, computedAt: now().toISOString() }),
       zones: response.zones,
-      ramps: ramps.value,
     })
   }
 

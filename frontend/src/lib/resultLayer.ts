@@ -45,6 +45,16 @@ export function defaultResultStyle(index: string): ResultStyle {
   return { rampId: displayOf(index).ramp, fillOpacity: RESULT_FILL_OPACITY.default }
 }
 
+/** The style with `patch` applied: the opacity is rounded to its step and kept in range, an empty ramp id is ignored. */
+export function withResultStyle(style: ResultStyle, patch: Partial<ResultStyle>): ResultStyle {
+  const { min, max, step, default: fallback } = RESULT_FILL_OPACITY
+  const stepped = patch.fillOpacity === undefined ? style.fillOpacity : Number((Math.round(patch.fillOpacity / step) * step).toFixed(4))
+  return {
+    rampId: typeof patch.rampId === 'string' && patch.rampId !== '' ? patch.rampId : style.rampId,
+    fillOpacity: Number.isFinite(stepped) ? Math.min(max, Math.max(min, stepped)) : fallback,
+  }
+}
+
 /** Id of the feature that holds the outline of the region and the result; the band features have ids 0…count-1. */
 export const RESULT_REGION_ID = 1000
 

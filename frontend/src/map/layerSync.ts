@@ -57,6 +57,12 @@ export function applyVectorStyle(map: MapLike, layer: LogicalLayer): void {
   }
 }
 
+/** Colour of the bands of a result layer: the `fill-color` expression of its ramp (CR-10). Only paint changes. */
+export function applyResultColor(map: MapLike, layer: LogicalLayer, fillColor: unknown): void {
+  const id = `${layer.id}-fill`
+  if (map.getLayer(id)) map.setPaintProperty(id, 'fill-color', fillColor)
+}
+
 /** Replaces the data of a GeoJSON source held in memory (a result layer computed again, CR-10). */
 export function applySourceData(map: MapLike, layer: LogicalLayer, data: GeoJSON.FeatureCollection): void {
   const source = map.getSource(layer.sourceId) as { setData?(data: unknown): unknown } | undefined

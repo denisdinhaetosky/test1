@@ -12,6 +12,7 @@ import {
   resultName,
   resultProperties,
   uniqueResultName,
+  withResultStyle,
   zoneColor,
   zoneFillExpression,
 } from './resultLayer'
@@ -28,6 +29,22 @@ describe('style and display (TC-FE36-01)', () => {
   it('shows an index without a line like NDVI, with its own name', () => {
     expect(displayOf('evi')).toMatchObject({ name: 'EVI', ramp: 'rdylgn', min: -1, max: 1 })
     expect(defaultResultStyle('evi').rampId).toBe('rdylgn')
+  })
+})
+
+describe('withResultStyle (TC-FE37-01)', () => {
+  const style = { rampId: 'rdylgn', fillOpacity: 0.8 }
+  it('takes the ramp and rounds the opacity to its step of 0.05, kept in 0–1', () => {
+    expect(withResultStyle(style, { rampId: 'viridis' })).toEqual({ rampId: 'viridis', fillOpacity: 0.8 })
+    expect(withResultStyle(style, { fillOpacity: 0.33 }).fillOpacity).toBe(0.35)
+    expect(withResultStyle(style, { fillOpacity: 0 }).fillOpacity).toBe(0)
+    expect(withResultStyle(style, { fillOpacity: 7 }).fillOpacity).toBe(1)
+    expect(withResultStyle(style, { fillOpacity: -2 }).fillOpacity).toBe(0)
+  })
+  it('keeps the style for an empty ramp id and goes back to the default for a number that is not one', () => {
+    expect(withResultStyle(style, { rampId: '' })).toEqual(style)
+    expect(withResultStyle(style, {})).toEqual(style)
+    expect(withResultStyle(style, { fillOpacity: Number.NaN }).fillOpacity).toBe(0.8)
   })
 })
 
