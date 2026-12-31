@@ -21,6 +21,50 @@ export const PRESET_LABELS: Record<StretchPreset, string> = {
   custom: 'Tùy chỉnh',
 }
 
+/**
+ * One sentence under the Stretch box about the chosen preset (spec CR-11 §6.5). `rgb`: the style has three channels
+ * ("của từng band" instead of "của band"); `eightBit`: the upload kept the 8-bit values as they are.
+ */
+export function presetDescription(preset: StretchPreset, rgb: boolean, eightBit: boolean): string {
+  const of = rgb ? 'của từng band' : 'của band'
+  switch (preset) {
+    case 'default':
+      return eightBit
+        ? 'Giá trị gốc của ảnh 8-bit, không kéo giãn.'
+        : `Khoảng tính lúc upload: bỏ 2% pixel tối nhất và 2% sáng nhất ${of}.`
+    case 'minmax':
+      return `Từ giá trị nhỏ nhất đến lớn nhất ${of}. Vài pixel quá sáng hoặc quá tối có thể làm ảnh nhạt.`
+    case 'p2_98':
+      return `Bỏ 2% pixel tối nhất và 2% sáng nhất ${of}.`
+    case 'mean_std2':
+      return `Trung bình ± 2 độ lệch chuẩn ${of}.`
+    case 'none':
+    case 'custom':
+      return rgb ? 'Min/Max do bạn chỉnh tay cho từng kênh.' : 'Min/Max do bạn chỉnh tay.'
+  }
+}
+
+/** Under the R/G/B row while the colours come from the order of the bands (CR-12 spec §6). */
+export const BAND_ORDER_NOTE = 'Màu ghép theo thứ tự band, file không ghi màu của band. Đổi band ở trên nếu màu không đúng.'
+
+/** The "Chỉnh" row of RGB (spec CR-11 §6.6): which channel the histogram, slider and boxes belong to. */
+export const CHANNEL_LEGEND = 'Chỉnh'
+export const CHANNEL_RANGE_LOADING = '…'
+export const channelGroupLabel = (layerName: string) => `Kênh đang chỉnh của ${layerName}`
+/** Name of one option of the row, e.g. "R · Band 3". */
+export const channelOptionName = (letter: string, band: number) => `${letter} · ${bandLabel(band)}`
+
+/** Accessible names of the Min/Max slider and boxes while a channel of RGB is edited ("Min stretch kênh R (Band 3) của …"). */
+export function channelAriaLabels(layerName: string, letter: string, band: number) {
+  const who = `kênh ${letter} (${bandLabel(band)})`
+  return {
+    min: `Min stretch ${who} của ${layerName}`,
+    max: `Max stretch ${who} của ${layerName}`,
+    minNumber: `Giá trị Min stretch ${who} của ${layerName}`,
+    maxNumber: `Giá trị Max stretch ${who} của ${layerName}`,
+  }
+}
+
 export const FIELD_LABELS = {
   mode: 'Mode',
   band: 'Band',

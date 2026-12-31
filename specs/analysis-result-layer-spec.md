@@ -37,7 +37,7 @@ Tài liệu này bổ sung [`region-index-analysis-spec.md`](region-index-analys
 | 2 | Lưu trữ | Chỉ trong phiên, không lưu lên server. Tải lại trang thì mất (như vùng vẽ, style CR-07/CR-08). Đổi basemap thì giữ |
 | 3 | Khi nào tạo | Tự động sau **mỗi** lần tính thành công; là một phần bắt buộc của việc tính. Không có nút riêng. Lỗi, huỷ, request bị thay bằng request mới → không tạo |
 | 4 | Popup | **(đổi ở bản 2)** Có. Click vào layer kết quả hiện **giá trị pixel tại điểm click** (backend đọc từ file gốc, cùng band và scale/offset đã tính) cùng số liệu tổng của vùng |
-| 5 | Tính lại cùng đầu vào | Cùng `analysisKey` (raster, band, scale/offset, vùng) với một layer kết quả **còn trên map** → cập nhật layer đó (dữ liệu, thời điểm tính), giữ vị trí, hiện/ẩn, độ mờ, ramp và độ đục vùng tô. Đầu vào khác hoặc layer cũ đã bị gỡ → tạo layer mới |
+| 5 | Tính lại cùng raster và cùng vùng *(CR-13)* | Cùng **khoá layer** (`resultLayerKey`: raster và vùng, tức id vùng vẽ hoặc vector + fid; **không** gồm hình dạng vùng, band, scale/offset) với một layer kết quả **còn trên map** → thay kết quả của layer đó (dữ liệu, khung bao, kiểu hình học, thời điểm tính), giữ vị trí, hiện/ẩn, độ mờ, ramp, độ đục vùng tô và tên. Vậy kéo hoặc sửa vùng rồi tính lại, hay đổi band, scale/offset rồi tính lại, đều không để lại layer cũ. Vùng khác, raster khác hoặc layer cũ đã bị gỡ → tạo layer mới (giữ để so sánh hai ruộng hoặc hai thời điểm). Nhãn "Đã cũ" của tab Phân tích vẫn theo **toàn bộ** đầu vào (`analysisKey`) |
 | 6 | Phạm vi popup | Chỉ layer kết quả. Layer vector thường không có popup |
 | 7 | Tương phản màu | Màu ramp nhạt (vàng, xanh nhạt) khó nhìn trên nền sáng. Giảm nhẹ: độ đục vùng tô mặc định **0,8** (cao hơn vector thường 0,25), người dùng đổi ramp và độ đục ở khối Style. Mọi giá trị đều có chữ trong popup và dòng layer |
 | 8 | Dữ liệu từ backend | Backend trả `zones` (polygon theo dải, WGS84) và `region.geometry` (BE-15) trong cùng response tính chỉ số. Frontend không dùng geometry của MapLibre, không tự chia dải. Giá trị pixel khi click cũng do backend đọc (mục 5): trình duyệt không có số NDVI của từng pixel, tile chỉ là ảnh đã stretch |
@@ -119,7 +119,7 @@ Response 200:
 
 ### 6.1. Mô hình
 
-- `LogicalLayer` vẫn `kind: 'vector'`, thêm trường `result` (chỉ có ở layer kết quả; đã có từ bản 1): `analysisKey`, chỉ số, thuộc tính phẳng (mục 6.3). Thêm `resultStyle` (`rampId`, `fillOpacity`) thay cho `vectorStyle` của layer này. Không thêm `LayerKind` mới.
+- `LogicalLayer` vẫn `kind: 'vector'`, thêm trường `result` (chỉ có ở layer kết quả; đã có từ bản 1): `layerKey` (CR-13, trước là `analysisKey`), chỉ số, thuộc tính phẳng (mục 6.3). Thêm `resultStyle` (`rampId`, `fillOpacity`) thay cho `vectorStyle` của layer này. Không thêm `LayerKind` mới.
 - `datasetId` = `result-{n}` (n tăng dần trong phiên, không dùng lại). Không bao giờ gửi lên API. Không trùng id dataset thật (UUID).
 - Source: `{ type: 'geojson', data }` trong bộ nhớ gồm:
   - các feature dải (mục 4.2) với `kind: 'zone'`;
@@ -141,11 +141,13 @@ Thuộc tính phẳng của kết quả (nằm trên feature viền vùng và tr
 | Chỉ số | `index`, `indexName` |
 | Đầu vào | `rasterId`, `rasterName`, `bandRed`, `bandNir`, `scaleRed`, `offsetRed`, `scaleSourceRed`, `scaleNir`, `offsetNir`, `scaleSourceNir` |
 | Vùng | `regionLabel`, `regionSource` (`drawn` \| `feature`), `vectorId`, `fid` (khi nguồn là feature) |
-| Kết quả | `mean`, `median`, `min`, `max`, `std`, `p10`, `p90`, `pixelsValid`, `pixelsInRegion`, `regionAreaM2`, `validAreaM2`, `coverage`, `outOfRange`, `estimated`, `class_{id}` (% theo lớp ngưỡng) |
+| Kết quả | `mean`, `median`, `min`, `max`, `std`, `p10`, `p90`, `pixelsValid`, `pixelsInRegion`, `pixelsNodata`, `pixelsZeroDenominator` (thêm ở CR-11, [spec](map-viewer-refinements-spec.md) §5.2), `regionAreaM2`, `validAreaM2`, `coverage`, `outOfRange`, `estimated`, `class_{id}` (% theo lớp ngưỡng) |
 | Dải | `zonesEstimated`, `zonesDecimation` |
 | Thời điểm | `computedAt` (ISO 8601) |
 
 Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
+
+**Sửa bởi CR-11 ([`map-viewer-refinements-spec.md`](map-viewer-refinements-spec.md) §5):** thêm `pixelsNodata`, `pixelsZeroDenominator` vào nhóm Kết quả; dòng "pixel hợp lệ / trong vùng" ở mục 8.2 đổi thành "Diện tích tính: … (… pixel)" và dòng "Bỏ qua …" khi có pixel bị loại.
 
 ### 6.4. Những nơi phải loại layer kết quả
 
@@ -155,7 +157,7 @@ Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
 
 ### 6.5. Vòng đời
 
-- Layer kết quả là **ảnh chụp lúc tính**. Sửa/xoá vùng vẽ, bỏ chọn feature, gỡ raster, đổi band hay scale/offset đều không đổi layer kết quả và không đánh dấu "đã cũ". Popup vẫn đọc pixel từ raster theo `rasterId` đã lưu; raster đã bị xoá trên server thì mục giá trị pixel báo lỗi (mục 8.3).
+- Layer kết quả là **ảnh chụp lúc tính**. Sửa/xoá vùng vẽ, bỏ chọn feature, gỡ raster, đổi band hay scale/offset đều không đổi layer kết quả và không đánh dấu "đã cũ" **cho đến khi bấm Tính lại** (CR-13: lúc đó, nếu cùng raster và cùng vùng, layer được thay kết quả; popup đang mở của layer đó bỏ mục cũ để không hiện giá trị cũ). Popup vẫn đọc pixel từ raster theo `rasterId` đã lưu; raster đã bị xoá trên server thì mục giá trị pixel báo lỗi (mục 8.3).
 - Gỡ bằng menu ⋯ → mất hẳn (không có dataset để thêm lại); không hỏi xác nhận, như layer khác.
 - Không giới hạn số layer kết quả.
 
@@ -167,7 +169,7 @@ Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
 - Đổi ramp ở khối Style: `setPaintProperty('fill-color', …)`, không gọi API. Danh sách ramp là danh sách của server.
 - Độ đục vùng tô mặc định 0,8 (khoảng 0–1, bước 0,05, như `Tô vùng` của CR-08).
 - "Khôi phục mặc định": ramp mặc định của chỉ số và độ đục 0,8.
-- Tính lại cùng đầu vào (mục 3 #5) không đổi ramp và độ đục người dùng đã chọn.
+- Tính lại cùng raster và cùng vùng (mục 3 #5, CR-13) không đổi ramp, độ đục, hiện/ẩn và tên người dùng đã chọn.
 
 ## 8. Giao diện (theo mockup SH-06; FE-35, FE-37)
 
@@ -229,7 +231,7 @@ Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
 - [x] 1. Tính thành công (vùng vẽ và feature vector) → có layer kết quả trên cùng các overlay, dưới vùng vẽ; vùng được chia thành polygon theo dải 0,1, đúng dải với mẫu NDVI biết trước (kể cả lỗ, MultiPolygon); pixel NoData không bị tô; có viền vùng; lỗi/huỷ không tạo layer.
 - [x] 2. Màu theo ramp tại dải; đổi Dải màu và Tô vùng đổi màu ngay, không gọi API; "Khôi phục mặc định"; chú giải đúng; ô màu của dòng là gradient của ramp.
 - [x] 3. Click một điểm hiện giá trị pixel đúng (so với giá trị biết trước của mẫu) và dải của nó, kèm số liệu vùng; có đủ trạng thái đang đọc, không dữ liệu, ngoài raster, lỗi.
-- [x] 4. Tính lại cùng đầu vào cập nhật layer cũ (giữ thứ tự, hiện/ẩn, độ mờ, ramp, độ đục); đầu vào khác tạo layer mới.
+- [x] 4. Tính lại cùng raster và cùng vùng (kể cả vùng đã kéo, band hoặc scale đã đổi) thay kết quả của layer cũ (giữ thứ tự, hiện/ẩn, độ mờ, ramp, độ đục, tên) *(CR-13)*; vùng khác hoặc raster khác tạo layer mới.
 - [x] 5. Bật/tắt, độ mờ, thứ tự, phóng tới, gỡ chạy như layer vector; đổi basemap qua mọi nền giữ layer kết quả; tải lại trang thì mất.
 - [x] 6. Layer kết quả không có trong danh sách chọn feature, không gây request API theo `datasetId` giả.
 - [x] 7. Popup mở, liệt kê nhiều kết quả, đóng đúng mục 8.3; không mở khi đang vẽ/chọn feature.
@@ -245,7 +247,7 @@ Bản 1 (một polygon, một màu theo mean) bị thay. Phần đã làm dùng 
 | Đã làm | Số phận |
 |---|---|
 | BE-15 `region.geometry` | Giữ; dùng làm viền vùng |
-| FE-34 (layer trong bộ nhớ, `addResult` cập nhật theo `analysisKey`, loại khỏi chọn feature, thêm lại khi đổi basemap, tên, thuộc tính phẳng) | Giữ phần khung; **FE-36** thay phần dữ liệu (nhiều polygon theo dải), phần màu (theo ramp, không theo mean) và style layer |
+| FE-34 (layer trong bộ nhớ, `addResult` cập nhật theo khoá layer (`layerKey`, CR-13; bản đầu theo `analysisKey`), loại khỏi chọn feature, thêm lại khi đổi basemap, tên, thuộc tính phẳng) | Giữ phần khung; **FE-36** thay phần dữ liệu (nhiều polygon theo dải), phần màu (theo ramp, không theo mean) và style layer |
 | SH-06 mockup bản 1 (chưa duyệt) | Làm lại theo bản 2 (cùng task SH-06, mở lại) |
 
 | # | ID | Task | Ước lượng | Phụ thuộc |

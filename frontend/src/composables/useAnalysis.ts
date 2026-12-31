@@ -15,6 +15,7 @@ import {
   noOverride,
   overrideFromFile,
   resultAnnouncement,
+  resultLayerKey,
   suggestedBands,
   type AnalysisInputs,
   type AnalysisRegionChoice,
@@ -167,9 +168,9 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
   }
 
   /** Every successful computation shows its result on the map as a layer (CR-10); see `useLayers.addResult`. */
-  function addResultLayer(response: AnalysisResponse, key: string, label: string, rasterName: string): void {
+  function addResultLayer(response: AnalysisResponse, layerKey: string, label: string, rasterName: string): void {
     layersApi.addResult({
-      analysisKey: key,
+      layerKey,
       index: response.index,
       name: resultName(response.index, label, rasterName),
       geometry: response.region.geometry,
@@ -181,9 +182,10 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
   async function compute(): Promise<void> {
     const request = buildRequest(inputs.value)
     const key = currentKey.value
+    const layerKey = resultLayerKey(inputs.value)
     const rasterId = raster.value?.meta.id
     const rasterName = raster.value?.layer.name ?? ''
-    if (!request || !key || !rasterId || computing.value) return
+    if (!request || !key || !layerKey || !rasterId || computing.value) return
     const label = regionLabel.value
     const mine = new AbortController()
     controller = mine
@@ -193,7 +195,7 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
       const response = await analyse(rasterId, request, mine.signal)
       if (controller !== mine) return
       result.value = { response, key, regionLabel: label }
-      addResultLayer(response, key, label, rasterName)
+      addResultLayer(response, layerKey, label, rasterName)
       failedAfterResult.value = false
       announcement.value = resultAnnouncement(response)
     } catch (error) {

@@ -33,6 +33,14 @@ Hai loại tile độc lập, có cache riêng:
 4. **Tile bản đồ:** rio-tiler chỉ đọc và reproject vùng của tile; màu lấy từ cùng quy tắc render và stretch P2–P98 của thumbnail, nên tile liền nhau không lệch màu và khớp với Raster Viewer. Vùng ngoài raster, NoData và alpha trong suốt. URL tile có `?v=r{render.version}-m{MAP_RENDER_VERSION}`: đúng version thì trình duyệt cache `immutable`.
 5. **Overview ngoài:** raster chưa có overview và cạnh dài hơn 1024 px được tạo `original.tif.ovr` khi upload (file gốc không đổi), để tile zoom thấp không phải đọc cả file.
 6. **Bản đồ nền:** ô "Bản đồ nền" ở cuối mục Layer đổi giữa basemap vector, raster và "Không nền" mà không mất layer (xem mục Basemap).
+7. **Cài đặt (CR-11):** nút bánh răng ở đầu panel, trước nút đổi theme. Hiện có một mục "Chuyển vị trí": **Chuyển ngay** (mặc định, bản đồ tới nơi mới ngay) hoặc **Bay** (hiệu ứng thu nhỏ rồi phóng tới, đi xa có thể mất vài giây). Lựa chọn áp cho cả năm chỗ phóng tới (Zoom tới layer, sau khi thêm dataset, sau khi upload, nút phóng tới raster của tab Phân tích, phóng tới vùng/feature), nhớ trong trình duyệt (`localStorage` khóa `mapViewer.cameraMotion`); giá trị lạ hoặc storage bị chặn thì dùng "Chuyển ngay". Khung nhìn (padding, zoom tối đa) không đổi theo lựa chọn. Trình duyệt bật "giảm chuyển động" thì "Bay" cũng chuyển ngay.
+8. **Style raster và stretch:** mở dòng layer raster để đổi Mode (RGB, Gray, Gray đảo ngược, Palette, Color ramp), band, ramp và **Stretch**. Stretch là cách kéo giãn giá trị pixel về màu hiển thị: giá trị từ Min trở xuống là đen, từ Max trở lên là trắng (hoặc màu cuối của ramp), ở giữa chia đều. Câu mô tả dưới ô Stretch giải thích preset đang chọn:
+   - **Mặc định:** khoảng tính lúc upload (bỏ 2% pixel tối nhất và 2% sáng nhất của từng band; ảnh 8-bit giữ nguyên giá trị gốc). Chỉ có khi mode và band đang là của lúc upload.
+   - **Min–Max:** từ giá trị nhỏ nhất đến lớn nhất; vài pixel quá sáng hoặc quá tối có thể làm ảnh nhạt.
+   - **P2–98:** bỏ 2% pixel tối nhất và 2% sáng nhất.
+   - **Mean ± 2σ:** trung bình cộng và trừ hai độ lệch chuẩn.
+   - **Tùy chỉnh:** chỉ hiện khi bạn đã kéo thanh trượt hoặc gõ số. "Không stretch" đang tạm ẩn.
+9. **Stretch theo từng band (CR-11):** ở mode RGB mỗi kênh (R, G, B) có khoảng Min–Max riêng. Hàng "Chỉnh" chọn kênh đang chỉnh (histogram, thanh trượt và ô số là của kênh đó); chọn một preset thì cả ba kênh được đặt lại theo thống kê của band mình, kéo tay chỉ đổi kênh đang chọn và preset thành "Tùy chỉnh". Thống kê lấy riêng từng band (một request mỗi band, server cache), nên màu ảnh RGB có thể khác bản trước CR-11 (trước đây ba band dùng chung một khoảng); khớp với "Mặc định" lúc upload. Chỉ các mode một band không có hàng "Chỉnh".
 
 ### Chọn vùng và tính NDVI (tab Phân tích)
 
@@ -53,7 +61,7 @@ Mỗi lần **Tính NDVI** thành công, bản đồ tự có một layer kết 
 2. **Dòng layer:** ô màu là gradient của dải màu đang chọn; dòng phụ "Kết quả NDVI · mean 0,54". Bật/tắt, độ mờ, thứ tự, phóng tới và gỡ như layer vector thường. Mở rộng dòng có: Opacity, khối **Kết quả** (chú giải 20 ô, mỗi ô một dải 0,1, rồi Mean, Median, Min, Max, số pixel, tỷ lệ theo lớp, cảnh báo) và khối **Style**.
 3. **Style:** **Dải màu** (các ramp của server) và **Tô vùng** (độ đục vùng tô, mặc định 80 %); không có ô chọn một màu. Đổi chỉ đổi cách hiển thị, không tính lại và không gọi API. **Khôi phục mặc định** trả về RdYlGn và 80 %.
 4. **Click xem giá trị pixel:** click một điểm trên layer kết quả (khi không bật công cụ vẽ hay chọn feature) mở popup: giá trị NDVI của pixel dưới điểm click, đọc lại từ file gốc (cùng band, scale/offset như lúc tính), ô màu và dải của nó ("dải 0,5 đến 0,6"), rồi số liệu của vùng. Pixel không có dữ liệu, điểm ngoài raster và lỗi đọc đều có câu riêng (lỗi có nút Thử lại). Nhiều layer chồng nhau thì popup liệt kê từng layer. Đóng bằng ×, Esc, click chỗ trống, bật công cụ vẽ/chọn feature hoặc đổi basemap.
-5. **Tính lại:** cùng raster, band, scale/offset và vùng thì cập nhật layer đã có (giữ thứ tự, hiện/ẩn, độ mờ, dải màu, độ đục); đầu vào khác thì thêm layer mới. Lỗi hoặc huỷ không tạo layer. Layer kết quả không có trong danh sách chọn feature.
+5. **Tính lại:** cùng raster và cùng vùng (kể cả khi đã kéo hay sửa vùng, hoặc đổi band, scale/offset) thì thay kết quả của layer đã có (giữ thứ tự, hiện/ẩn, độ mờ, dải màu, độ đục, tên); vùng khác hoặc raster khác thì thêm layer mới. Muốn giữ cả hai kết quả của cùng một vùng và raster thì không có cách nào sau CR-13. Lỗi hoặc huỷ không tạo layer. Layer kết quả không có trong danh sách chọn feature.
 6. API: `POST /api/rasters/{id}/analysis/index` trả thêm `region.geometry` và `zones`; `POST /api/rasters/{id}/analysis/index/pixel` trả giá trị một pixel (xem [docs/api-contract.md](docs/api-contract.md)). Đặc tả: [specs/analysis-result-layer-spec.md](specs/analysis-result-layer-spec.md).
 
 ### Raster Viewer
@@ -257,6 +265,9 @@ Người dùng chọn bản đồ nền ở ô **Bản đồ nền** (cuối m�
 - Một raster đã ở EPSG:3857 được đọc bằng `nearest` khi zoom thấp hơn zoom gốc trên 5 mức (xem mục hiệu năng); raster ở CRS khác không bị ảnh hưởng.
 - Chưa kiểm tra trên màn hình HiDPI, và chưa kiểm tra trình đọc màn hình thật.
 
+- Tile bản đồ có `min`/`max` theo từng band (URL `min=a,b,c&max=x,y,z`) là URL mới; trình duyệt còn tile cũ (một khoảng chung) chỉ cho URL không có `min`/`max`, nên chỉ thấy tile cũ trong lúc chờ thống kê của style vừa đổi.
+- Dòng "Diện tích tính" lấy số pixel hợp lệ từ server; layer kết quả chỉ tồn tại trong phiên nên không có kết quả cũ thiếu số pixel bị bỏ qua.
+
 ### Giới hạn riêng của chọn vùng và NDVI
 
 - Vẽ vùng cần chuột (hoặc thiết bị trỏ); mọi thao tác khác của tab Phân tích dùng được bằng bàn phím. Không có Backspace để bỏ đỉnh vừa vẽ: Esc rồi vẽ lại, hoặc sửa đỉnh sau.
@@ -299,6 +310,26 @@ Upload và xử lý (gồm tạo `.ovr`): 7,9 giây cho raster 432 MB, 3,9 giây
 
 Kích thước image Docker: backend dev 542 MB → 604 MB (+62 MB) sau khi thêm rio-tiler (đo ở SH-02); image demo hiện 587 MB.
 
+## Raster cũ và quy tắc hiển thị mặc định mới (CR-12)
+
+Từ `RENDER_VERSION` 2, ảnh nhiều band mở bằng màu (RGB) thay cho xám band 1. R/G/B được tìm theo thứ tự: nhãn màu của band (`colorInterp`) → tên band (`Red`/`Green`/`Blue`) → bước sóng trung tâm (`CENTRAL_WAVELENGTH_UM`) → thứ tự band (3 band đầu, khi có ít nhất 3 band không phải alpha). Quy tắc chi tiết ở [`docs/api-contract.md`](docs/api-contract.md), trường `render.source` cho biết mức nào đã dùng. Ảnh 2 band, ảnh 1 band và ảnh palette không đổi.
+
+Raster upload mới dùng quy tắc mới ngay. Raster đã có trong `storage/` vẫn chạy bình thường theo quy tắc cũ cho đến khi chạy script tính lại:
+
+```bash
+# 1. Chạy thử (mặc định): in bảng id, tên file, trước → sau; không ghi gì
+docker compose run --rm backend python -m scripts.rerender_defaults
+# 2. Xem bảng, rồi ghi thay đổi
+docker compose run --rm backend python -m scripts.rerender_defaults --apply
+```
+
+- Chỉ xử lý raster có `render.version` < 2, nên chạy lại lần hai không làm gì. Lỗi ở một raster (ví dụ mất `original.tif`) chỉ làm raster đó bị bỏ qua và exit code là 1; các raster khác vẫn xong.
+- Với mỗi raster, `--apply` sao lưu `metadata.json` → `metadata.v1.json` và `thumbnail.png` → `thumbnail.v1.png` (không ghi đè bản sao lưu đã có), rồi dựng lại thumbnail và ghi `metadata.json` với `render.version` 2.
+- **Kiểm tra sau khi chạy:** `GET /api/health` trả 200; `GET /api/rasters` trả đủ số raster như trước; mở Raster Viewer và Map Viewer, thumbnail và tile của một raster RGB, một ảnh nhiều band và một ảnh 1 band hiện đúng; URL tile của Map Viewer có `v=r2-…`.
+- **Rollback một raster:** chép `metadata.v1.json` đè lên `metadata.json` và `thumbnail.v1.png` đè lên `thumbnail.png` trong `storage/{id}/`. Cache cũ (`cache/tiles/v1/`, `cache/map-tiles/r1-…`) không bị xoá nên dùng lại ngay.
+- Cache cũ không còn dùng sau khi tính lại; xoá tay được (`cache/tiles/v1/`, `cache/map-tiles/r1-*`), file gốc không bị ảnh hưởng.
+- Script này chỉ chạy khi người vận hành quyết định; không có gì tự chạy khi khởi động ứng dụng.
+
 ## Rollback và reset
 
 - Dừng demo: `docker compose --profile demo down`.
@@ -308,4 +339,6 @@ Kích thước image Docker: backend dev 542 MB → 604 MB (+62 MB) sau khi thê
 - Quay về bản trước Map Viewer (CR-04): `git checkout 29de76a` (commit cuối trước CR-04). Dữ liệu trong `storage/` vẫn dùng được với Raster Viewer cũ (các field metadata mới bị bỏ qua). Nếu muốn dọn dấu vết của CR-04: xóa `storage/vectors/`, `storage/*/cache/map-tiles/` và các file `storage/*/original.tif.ovr`.
 - Quay về bản trước chọn vùng và NDVI (CR-09): `git revert` các commit CR-09 trên nhánh `sprint4` (từ `30e108e` SH-04 đến INT-05). Dữ liệu không cần dọn: `data.geojson` của vector đã có `fid` trong `id` và `id` gốc trong `sourceId`, và metadata có thêm `featureIds`, `bandInfo`, `indexBandSuggestion`; code cũ bỏ qua các field này (file `original.*` không đổi).
 - Quay về bản trước layer kết quả (CR-10): `git revert` các commit CR-10 trên nhánh `sprint4` (từ `8e6f037` spec đến INT-06). Không có dữ liệu lưu trên server cho layer kết quả. Trường `zones`, `region.geometry` mới trong response bị client cũ bỏ qua; endpoint `analysis/index/pixel` là mới và không ảnh hưởng gì khác; `geotiff_4band_ndvi_gradient.tif` chỉ là file mẫu.
+- Quay về bản trước Cài đặt, stretch theo từng band và dòng diện tích (CR-11): `git revert` các commit CR-11 trên nhánh `sp4-update1` (từ `92e55eb` spec đến INT-07). Không có dữ liệu lưu trên server. API tương thích ngược: `min`/`max` một số vẫn hợp lệ, client cũ không gửi nhiều số. Khóa `mapViewer.cameraMotion` trong `localStorage` vô hại nếu code cũ không đọc.
+- Quay về bản trước quy tắc hiển thị mặc định mới (CR-12): `git revert` các commit CR-12 trên nhánh `sp4-update1`. Raster upload trong thời gian đó (metadata version 2) vẫn đọc được: version chỉ là số trong đường dẫn cache, `render.source` bị bỏ qua, và ảnh vẫn hiện RGB theo `render.mode`/`bands` đã lưu. Raster đã chạy script tính lại: xem mục "Raster cũ và quy tắc hiển thị mặc định mới" ở trên để khôi phục từ bản sao lưu `*.v1.*`.
 - Khi đổi quy tắc render trong code, tăng `RENDER_VERSION` (`backend/app/services/render.py`); cache cũ sẽ không còn được dùng, xem [tasks/README.md §3.1](tasks/README.md#31-render-version-trong-cache).

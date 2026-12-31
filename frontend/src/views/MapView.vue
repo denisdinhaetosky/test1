@@ -5,6 +5,7 @@ import { CircleAlert, Moon, PanelLeftClose, PanelLeftOpen, Sun, Upload } from '@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import AnalysisPanel from '../components/AnalysisPanel.vue'
 import BasemapPicker from '../components/BasemapPicker.vue'
+import SettingsPopover from '../components/SettingsPopover.vue'
 import DatasetList from '../components/DatasetList.vue'
 import DrawToolbar from '../components/DrawToolbar.vue'
 import LayerPanel from '../components/LayerPanel.vue'
@@ -24,6 +25,7 @@ import { usePickResult } from '../composables/usePickResult'
 import { useLayers } from '../composables/useLayers'
 import { useRamps } from '../composables/useRamps'
 import { useMapLibre } from '../composables/useMapLibre'
+import { useCameraMotion } from '../composables/useCameraMotion'
 import { useTheme } from '../composables/useTheme'
 import { createToasts } from '../composables/useToasts'
 import { useUpload, type UploadedDataset, type UploadOutcome } from '../composables/useUpload'
@@ -36,7 +38,9 @@ import { DROP_OVERLAY_TEXT, DROP_OVERLAY_TITLE } from '../lib/uploadMessages'
 
 const mapContainer = ref<HTMLElement | null>(null)
 const { map, ready, catalog, basemapId, basemapLoading, basemapError, setBasemap } = useMapLibre(mapContainer)
-const layersApi = useLayers(map, ready, { ramps: useRamps() })
+// Before the composables that move the camera: they read the choice each time they do.
+const cameraMotion = useCameraMotion()
+const layersApi = useLayers(map, ready, { ramps: useRamps(), motion: cameraMotion.motion })
 const { theme, toggleTheme } = useTheme()
 const toasts = createToasts()
 provide(layersKey, layersApi)
@@ -44,11 +48,12 @@ provide(toastsKey, toasts)
 // After useLayers: when a basemap style loads the overlays come back first, then the drawn regions on top of them.
 const draw = useDraw(map, ready, {
   stack: layersApi.layers,
+  motion: cameraMotion.motion,
   onDraftDiscarded: () => toasts.show({ kind: 'info', title: DRAFT_DISCARDED_MESSAGE }),
 })
 provide(drawKey, draw)
 // After useLayers and useDraw: the picked feature is drawn above the overlays and below the drawn regions.
-provide(pickKey, usePickFeature(map, ready, layersApi, draw))
+provide(pickKey, usePickFeature(map, ready, layersApi, draw, { motion: cameraMotion.motion }))
 // The popup of a click on a result layer (FE-35); it works only while no drawing or picking tool is on.
 const pickResult = usePickResult(map, ready, layersApi, draw)
 
@@ -165,6 +170,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
     >
       <div class="flex items-center gap-1 py-2.5 pr-2 pl-3.5">
         <h1 class="flex-1 text-base font-semibold tracking-tight">Map Viewer</h1>
+        <SettingsPopover :motion="cameraMotion.motion.value" :panel-open="panelOpen" @update:motion="cameraMotion.setMotion" />
         <UiIconButton :label="themeLabel" :icon="theme === 'dark' ? Sun : Moon" @click="toggleTheme" />
         <UiIconButton id="mv-collapse-panel" label="Thu gọn panel" :icon="PanelLeftClose" @click="setPanelOpen(false)" />
       </div>

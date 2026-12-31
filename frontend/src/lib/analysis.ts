@@ -2,10 +2,12 @@ import type { AnalysisRequest, AnalysisResponse, BandScaling, RasterMetadata } f
 import type { PolygonGeometry } from './drawRegions'
 import type { LogicalLayer } from './layerStack'
 import {
+  areaLine,
   BLOCKED_REASON,
   coverageSuffix,
   NDVI_CLASS_INFO,
   NO_SUGGESTION_HINT,
+  skippedLine,
   SUGGESTION_SOURCE_LABEL,
   suggestionHint,
   type BlockedReason,
@@ -179,6 +181,17 @@ export function analysisKey(inputs: AnalysisInputs): string | null {
   return request && inputs.raster ? JSON.stringify([inputs.raster.id, request]) : null
 }
 
+/**
+ * Identity of the result layer on the map (CR-13): the raster and the region (id of a drawn region, or vector and fid
+ * of a feature), not the shape of the region nor the bands. A new computation with the same key replaces the result of
+ * the layer before it; another raster or region makes another layer. `null` while the raster or the region is missing.
+ */
+export function resultLayerKey(inputs: AnalysisInputs): string | null {
+  const { raster, region } = inputs
+  if (!raster || !region) return null
+  return JSON.stringify([raster.id, region.kind === 'drawn' ? ['drawn', region.id] : ['feature', region.vectorId, region.fid]])
+}
+
 export const isStale = (resultKey: string | null, currentKey: string | null): boolean => resultKey !== null && resultKey !== currentKey
 
 // ---------- number formats (vi-VN, real minus sign) ----------
@@ -207,6 +220,25 @@ export function formatArea(m2: number): string {
   if (m2 < 10_000) return `${format(m2, 0, 0)} m²`
   const ha = m2 / 10_000
   return `${format(ha, 0, ha >= 100 ? 1 : 2)} ha`
+}
+
+/**
+ * The two lines under the numbers of a result (spec CR-11 §5): the area counted, and, only when pixels were left out,
+ * how many and why. The counts come from the server as they are; nothing is derived from a difference.
+ */
+export function pixelLines(pixels: { valid: number; nodata: number; zeroDenominator: number }, validAreaM2: number): { area: string; skipped: string | null } {
+  const skipped = pixels.nodata + pixels.zeroDenominator
+  return {
+    area: areaLine(formatArea(validAreaM2), formatCount(pixels.valid)),
+    skipped:
+      skipped > 0
+        ? skippedLine(
+            formatCount(skipped),
+            { count: pixels.nodata, text: formatCount(pixels.nodata) },
+            { count: pixels.zeroDenominator, text: formatCount(pixels.zeroDenominator) },
+          )
+        : null,
+  }
 }
 
 // ---------- histogram and classes ----------

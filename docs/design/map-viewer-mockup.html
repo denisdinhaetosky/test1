@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Map Viewer — Mockup CR-06 / CR-07 / CR-09 / CR-10 (SH-03, SH-05, SH-06)</title>
+<title>Map Viewer — Mockup CR-06 / CR-07 / CR-09 / CR-10 / CR-11 / CR-12 (SH-03, SH-05, SH-06, SH-07)</title>
 <!--
   Mockup để duyệt thiết kế, không phải code của ứng dụng (spec CR-06 §3 #9).
   Tự chứa: CSS và JS inline, không tải gì từ mạng. Ảnh nền map là ảnh chụp tĩnh cạnh file này.
@@ -490,6 +490,41 @@ body.nochrome .stagewrap { padding: 0; }
 .ramptbl th { color: #94a3b8; font-weight: 600; }
 .ramptbl .bar { width: 260px; height: 16px; border-radius: 8px; border: 1px solid #64748b; }
 .ramptbl tr:last-child td { border-bottom: 0; }
+
+/* ===== CR-11 / CR-12 (SH-07) ===== */
+.set-pop { position: absolute; z-index: 30; width: 300px; border-radius: var(--r-panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.set-pop h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.set-group { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.set-group legend { padding: 0 0 4px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--mv-muted); font-weight: 600; }
+.set-opt { display: grid; grid-template-columns: 18px 1fr; gap: 4px 8px; align-items: start; padding: 8px; border-radius: var(--r-row); cursor: pointer; }
+.set-opt:hover { background: var(--mv-raised); }
+.set-opt input { margin: 2px 0 0; width: 16px; height: 16px; accent-color: var(--mv-accent-solid); }
+.set-opt .t { font-size: 14px; font-weight: 500; }
+.set-opt .d { grid-column: 2; font-size: 12px; color: var(--mv-muted); }
+.set-opt.sel { background: var(--mv-raised); }
+.set-opt.focus-sim input { outline: 2px solid var(--mv-accent); outline-offset: 2px; }
+.chan-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+.chan-set legend { padding: 0 0 4px; font-size: 13px; color: var(--mv-muted); }
+.chans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.chan-opt { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 5px 6px; min-height: 44px; border-radius: var(--r-control); border: 1px solid var(--mv-border-strong); cursor: pointer; font-size: 12px; line-height: 1.25; }
+.chan-opt:hover { background: var(--mv-raised); }
+.chan-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chan-opt .cn { font-weight: 500; color: var(--mv-text); white-space: nowrap; }
+.chan-opt .cr { color: var(--mv-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chan-opt .ck { position: absolute; right: 4px; top: 4px; display: none; color: var(--mv-accent); }
+.chan-opt.sel { border: 2px solid var(--mv-accent); padding: 4px 5px; background: color-mix(in srgb, var(--mv-accent) 18%, transparent); }
+.chan-opt.sel .cn { font-weight: 700; }
+.chan-opt.sel .ck { display: block; right: 3px; top: 3px; }
+.chan-opt.focus-sim { outline: 2px solid var(--mv-accent); outline-offset: 2px; }
+.chan-opt:has(input:focus-visible) { outline: 2px solid var(--mv-accent); outline-offset: 2px; }
+.note.indent { margin-left: 64px; }
+.lb { position: absolute; z-index: 8; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 2px; }
+.lb li { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--r-control); font-size: 13px; }
+.lb li svg { position: static; margin: 0; right: auto; top: auto; flex: none; visibility: hidden; color: var(--mv-accent); }
+.lb li[aria-selected="true"] { background: var(--mv-raised-strong); font-weight: 600; }
+.lb li[aria-selected="true"] svg { visibility: visible; }
+.lb li:hover { background: var(--mv-raised); }
+.lb-spacer { height: 0; }
 </style>
 </head>
 <body>
@@ -501,6 +536,9 @@ body.nochrome .stagewrap { padding: 0; }
   <div class="row"><span class="grp">Vẽ vùng (r, CR-09)</span><span id="c-draw"></span></div>
   <div class="row"><span class="grp">Phân tích (n, CR-09)</span><span id="c-analysis"></span></div>
   <div class="row"><span class="grp">Kết quả (x, CR-10)</span><span id="c-result"></span></div>
+  <div class="row"><span class="grp">Cài đặt (s, CR-11)</span><span id="c-cr11-set"></span></div>
+  <div class="row"><span class="grp">Diện tích/pixel (p, CR-11)</span><span id="c-cr11-pix"></span></div>
+  <div class="row"><span class="grp">Style (t, CR-11/12)</span><span id="c-cr11-style"></span></div>
 </div>
 <div class="stagewrap"><div id="stage"></div></div>
 
@@ -550,10 +588,10 @@ const RAMPS = [
 const grad = (stops) => `linear-gradient(to right, ${stops.map((c, i) => `${c} ${(i / (stops.length - 1) * 100).toFixed(1)}%`).join(', ')})`
 
 /* ===== Thành phần dùng chung ===== */
-const ibtn = (label, icon, o = {}) => `<button type="button" class="ibtn ${o.sm ? 'sm' : ''}" aria-label="${label}" data-tip="${label}" ${o.pressed !== undefined ? `aria-pressed="${o.pressed}"` : ''} ${o.disabled ? 'disabled' : ''} ${o.id ? `data-anchor="${o.id}"` : ''} ${o.expanded !== undefined ? `aria-haspopup="menu" aria-expanded="${o.expanded}"` : ''}>${ic(icon, o.size || 18)}</button>`
+const ibtn = (label, icon, o = {}) => `<button type="button" class="ibtn ${o.sm ? 'sm' : ''}" aria-label="${label}" data-tip="${label}" ${o.pressed !== undefined ? `aria-pressed="${o.pressed}"` : ''} ${o.disabled ? 'disabled' : ''} ${o.id ? `data-anchor="${o.id}"` : ''} ${o.expanded !== undefined ? `aria-haspopup="${o.popup || 'menu'}" aria-expanded="${o.expanded}"` : ''}>${ic(icon, o.size || 18)}</button>`
 const btn = (label, v = 'secondary', icon = '', o = {}) => `<button type="button" class="btn ${v} ${o.sm ? 'sm' : ''}" ${o.disabled ? 'disabled' : ''}>${icon ? ic(icon, 16) : ''}${label}</button>`
 const slider = (label, p, o = {}) => `<input class="slider" type="range" aria-label="${label}" min="0" max="100" value="${p}" style="--p:${p}%" ${o.disabled ? 'disabled' : ''}>`
-const sel = (label, options, value, o = {}) => `<span class="select"><select aria-label="${label}" ${o.disabled ? 'disabled' : ''}>${options.map((x) => `<option ${x === value ? 'selected' : ''}>${x}</option>`).join('')}</select>${ic('down', 14)}</span>`
+const sel = (label, options, value, o = {}) => `<span class="select"><select aria-label="${label}" ${o.disabled ? 'disabled' : ''} ${o.describedby ? `aria-describedby="${o.describedby}"` : ''} ${o.open ? 'aria-expanded="true"' : ''}>${options.map((x) => `<option ${x === value ? 'selected' : ''}>${x}</option>`).join('')}</select>${ic('down', 14)}${o.open ? `<ul class="lb float" role="listbox" aria-label="${label}">${options.map((x) => `<li role="option" aria-selected="${x === value}">${ic('check', 14)}${x}</li>`).join('')}</ul>` : ''}</span>`
 const miniSel = (letter, label, options, value) => `<span class="select mini"><span aria-hidden="true">${letter}</span>${sel(label, options, value)}</span>`
 
 function hist(min, max, lo, hi) {
@@ -566,17 +604,41 @@ function hist(min, max, lo, hi) {
   return `<svg class="hist" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bars}<line class="mark" x1="${xl}" x2="${xl}" y1="0" y2="${H}"/><line class="mark" x1="${xh}" x2="${xh}" y1="0" y2="${H}"/></svg>`
 }
 
-/* ===== Khối Style (CR-07 §8.2, §8.3) ===== */
+/* ===== Khối Style (CR-07 §8.2, §8.3; sửa bởi CR-11 §6: stretch theo từng kênh; CR-12 §6: nhãn màu ghép) ===== */
+const CHAN = [['R', 'đỏ'], ['G', 'xanh lá'], ['B', 'xanh dương']]
+const fd = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+const stretchRange = (lo, hi) => `${fd(lo)}–${fd(hi)}`
+function presetNote(preset, rgb, bits8) {
+  const of = rgb ? 'của từng band' : 'của band'
+  return ({
+    'Mặc định': bits8 ? 'Giá trị gốc của ảnh 8-bit, không kéo giãn.' : `Khoảng tính lúc upload: bỏ 2% pixel tối nhất và 2% sáng nhất ${of}.`,
+    'Min–Max': `Từ giá trị nhỏ nhất đến lớn nhất ${of}. Vài pixel quá sáng hoặc quá tối có thể làm ảnh nhạt.`,
+    'P2–98': `Bỏ 2% pixel tối nhất và 2% sáng nhất ${of}.`,
+    'Mean ± 2σ': `Trung bình ± 2 độ lệch chuẩn ${of}.`,
+    'Tùy chỉnh': rgb ? 'Min/Max do bạn chỉnh tay cho từng kênh.' : 'Min/Max do bạn chỉnh tay.',
+  })[preset]
+}
 function styleBlock(v, name) {
   const modes = ['RGB', 'Gray', 'Gray đảo ngược', 'Palette', 'Color ramp']
-  const bands = ['Band 1', 'Band 2', 'Band 3']
-  const presets = ['Min–Max', 'P2–98', 'Mean ± 2σ', 'Không stretch', 'Custom']
+  const rgb = v.mode === 'RGB'
+  const nb = v.nbands || 4
+  const bandOpts = Array.from({ length: nb }, (_, i) => `Band ${i + 1}`)
+  const bsel = v.bands || [1, 2, 3]
   const title = `<div class="style-title">Style ${v.updating ? `${ic('loader', 14, 'spin')}<span class="status" role="status" style="text-transform:none;letter-spacing:0;font-weight:400">Đang cập nhật hiển thị…</span>` : ''}</div>`
   const modeRow = `<div class="field"><label>Mode</label>${sel(`Mode của ${name}`, modes, v.mode)}</div>`
-  const bandRow = v.mode === 'RGB'
-    ? `<div class="field"><span class="lbl">Band</span><div class="rgb3">${miniSel('R', `Band đỏ của ${name}`, ['1', '2', '3'], '1')}${miniSel('G', `Band xanh lá của ${name}`, ['1', '2', '3'], '2')}${miniSel('B', `Band xanh dương của ${name}`, ['1', '2', '3'], '3')}</div></div>`
-    : (v.mode === 'Palette' ? '' : `<div class="field"><label>Band</label>${sel(`Band của ${name}`, bands, 'Band 1')}</div>`)
+  const bandRow = rgb
+    ? `<div class="field"><span class="lbl">Band</span><div class="rgb3">${CHAN.map(([l, n], i) => miniSel(l, `Band ${n} của ${name}`, bandOpts.map((x) => x.replace('Band ', '')), String(bsel[i]))).join('')}</div></div>${v.order ? `<p class="note indent" id="order-note">Màu ghép theo thứ tự band, file không ghi màu của band. Đổi band ở trên nếu màu không đúng.</p>` : ''}`
+    : (v.mode === 'Palette' ? '' : `<div class="field"><label>Band</label>${sel(`Band của ${name}`, bandOpts, 'Band 1')}</div>`)
   const rampRow = v.mode === 'Color ramp' ? `<div class="field top"><label>Ramp</label><div class="ramp-wrap">${sel(`Ramp của ${name}`, RAMPS.map((r) => r.name), v.ramp || 'Viridis')}<div class="ramp-strip" style="background:${grad(RAMPS.find((r) => r.name === (v.ramp || 'Viridis')).stops)}"></div></div></div>` : ''
+  const preset = v.preset || 'P2–98'
+  const presets = [...(v.upload ? ['Mặc định'] : []), 'Min–Max', 'P2–98', 'Mean ± 2σ', ...(preset === 'Tùy chỉnh' ? ['Tùy chỉnh'] : [])]
+  const ch = v.chan ?? 0
+  const ranges = v.bits8 ? [[0, 255], [0, 255], [0, 255]] : (v.ranges || [[301, 2950], [280, 2700], [250, 2400]])
+  const doms = v.bits8 ? [[0, 255], [0, 255], [0, 255]] : (v.doms || [[12, 4071], [9, 3890], [5, 3610]])
+  const chanRow = () => `<fieldset class="chan-set" aria-label="Kênh đang chỉnh của ${name}"><legend>Chỉnh</legend><div class="chans">${CHAN.map(([l], i) => {
+    const loading = v.stats === 'loading'
+    return `<label class="chan-opt ${i === ch ? 'sel' : ''} ${v.focusChan === i ? 'focus-sim' : ''}"><input type="radio" name="chan-${name}" ${i === ch ? 'checked' : ''}><span class="ck" aria-hidden="true">${ic('check', 12)}</span><span class="cn">${l} · Band ${bsel[i]}</span><span class="cr">${loading ? '…' : stretchRange(...ranges[i])}</span></label>`
+  }).join('')}</div></fieldset>`
   let stretch = ''
   if (v.mode === 'Palette') {
     stretch = v.noCmap
@@ -584,18 +646,23 @@ function styleBlock(v, name) {
       : `<p class="note">Tô theo bảng màu trong file, không stretch.</p>`
   } else if (v.stats === 'loading') {
     stretch = `<div class="field"><label>Stretch</label>${sel(`Stretch của ${name}`, ['Đang tải…'], 'Đang tải…', { disabled: true })}</div>
+      ${rgb ? chanRow() : ''}
       <div class="skel" style="height:44px"></div><div class="skel" style="height:20px"></div><div class="skel" style="height:20px"></div>
       <div class="status" role="status">${ic('loader', 14, 'spin')}Đang tải thống kê…</div>`
   } else if (v.stats === 'error') {
     stretch = `<div class="field"><label>Stretch</label>${sel(`Stretch của ${name}`, ['Min–Max', 'P2–98'], 'P2–98', { disabled: true })}</div>
       <div class="msg-err" role="alert">${ic('calert', 16)}<span>Không tải được thống kê.</span>${btn('Thử lại', 'secondary', 'reset', { sm: true })}</div>`
   } else {
-    const range = [12, 4071], lo = v.lo ?? 301, hi = v.hi ?? 2950
-    const pl = ((lo - range[0]) / (range[1] - range[0])) * 100, ph = ((hi - range[0]) / (range[1] - range[0])) * 100
-    stretch = `<div class="field"><label>Stretch</label>${sel(`Stretch của ${name}`, presets, v.preset || 'P2–98')}</div>
-      ${hist(range[0], range[1], lo, hi)}
-      <div class="minmax"><span class="lbl">Min</span>${slider(`Min stretch của ${name}`, pl.toFixed(1))}<input class="num" type="number" aria-label="Giá trị min của ${name}" value="${lo}"></div>
-      <div class="minmax"><span class="lbl">Max</span>${slider(`Max stretch của ${name}`, ph.toFixed(1))}<input class="num" type="number" aria-label="Giá trị max của ${name}" value="${hi}"></div>
+    const [lo, hi] = rgb ? ranges[ch] : [v.lo ?? 301, v.hi ?? 2950]
+    const [dmin, dmax] = rgb ? doms[ch] : (v.bits8 ? [0, 255] : [12, 4071])
+    const pl = ((lo - dmin) / (dmax - dmin)) * 100, ph = ((hi - dmin) / (dmax - dmin)) * 100
+    const who = rgb ? `kênh ${CHAN[ch][0]} (Band ${bsel[ch]})` : ''
+    stretch = `<div class="field"><label>Stretch</label>${sel(`Stretch của ${name}`, presets, preset, { describedby: 'stretch-note', open: v.list })}</div>
+      <p class="note indent" id="stretch-note">${presetNote(preset, rgb, v.bits8)}</p>
+      ${rgb ? chanRow() : ''}
+      ${hist(dmin, dmax, lo, hi)}
+      <div class="minmax"><span class="lbl">Min</span>${slider(`Min stretch ${who ? who + ' ' : ''}của ${name}`, pl.toFixed(1))}<input class="num" type="number" aria-label="Giá trị min stretch ${who ? who + ' ' : ''}của ${name}" value="${lo}"></div>
+      <div class="minmax"><span class="lbl">Max</span>${slider(`Max stretch ${who ? who + ' ' : ''}của ${name}`, ph.toFixed(1))}<input class="num" type="number" aria-label="Giá trị max stretch ${who ? who + ' ' : ''}của ${name}" value="${hi}"></div>
       <p class="note">Thống kê ước lượng từ ảnh thu nhỏ.</p>`
   }
   return `<div class="style-block" role="group" aria-label="Style của ${name}">${title}${modeRow}${bandRow}${rampRow}${stretch}<div>${btn('Khôi phục mặc định', 'secondary', 'reset', { sm: true, disabled: !!v.isDefault })}</div></div>`
@@ -722,6 +789,7 @@ function render() {
     ${S.collapsed ? `<button type="button" class="fab float open-panel" aria-label="Mở panel" data-tip="Mở panel">${ic('popen', 20)}</button>` : `
     <section class="panel float" aria-label="Bảng điều khiển">
       <header class="panel-head"><h1>Map Viewer</h1>
+        ${ibtn('Cài đặt', 'settings', { id: 'settings', expanded: (S.overlays || []).includes('settings'), popup: 'dialog' })}
         ${ibtn(dark ? 'Chuyển sang theme sáng' : 'Chuyển sang theme tối', dark ? 'sun' : 'moon', { id: 'theme' })}
         ${ibtn('Thu gọn panel', 'pclose')}</header>
       <div class="tabs" role="tablist" aria-label="Nội dung panel">
@@ -911,7 +979,7 @@ function resultCard(R, o = {}) {
     ${cov}${oor}${est}
     <div class="kpis">${kpi('Mean', fv(R.mean))}${kpi('Median', fv(R.median))}</div>
     <dl class="kv5">${dd('Min', fv(R.min))}${dd('Max', fv(R.max))}${dd('Std', fv(R.std))}${dd('P10', fv(R.p10))}${dd('P90', fv(R.p90))}</dl>
-    <p class="pix"><span class="t">Pixel hợp lệ ${fi(R.valid)} / ${fi(R.inRegion)} · ${R.area}</span><span class="m">${fi(R.inRegion - R.valid)} pixel NoData bỏ qua</span></p>
+    ${pixLines(R)}
     ${histogram(R)}
     <div class="cbar" aria-hidden="true">${cbar}</div>
     <ul class="clegend" aria-label="Tỷ lệ theo ngưỡng NDVI tham khảo">${classes}</ul>
@@ -1113,7 +1181,7 @@ function resItem(R, o = {}) {
     <p class="ctx">${R.idx} · ${R.raster}<br>Band ${R.bands}</p>
     ${cov}${oor}${est}
     <dl class="kv4">${dd('Mean', fv(R.mean))}${dd('Median', fv(R.median))}${dd('Min', fv(R.min))}${dd('Max', fv(R.max))}</dl>
-    <p class="pix"><span class="t">Pixel hợp lệ ${fi(R.valid)} / ${fi(R.inRegion)} · ${R.area}</span></p>
+    ${pixLines(R)}
     <div class="cbar" aria-hidden="true">${cbar}</div>
     <ul class="clegend" aria-label="Tỷ lệ theo ngưỡng NDVI tham khảo">${classes}</ul></div>`
 }
@@ -1260,6 +1328,106 @@ document.getElementById('below').insertAdjacentHTML('beforeend', `
     <li>Popup neo vào điểm click bằng mũi nhỏ, đổi phía khi gần mép phải và dịch lên khi gần mép dưới; cao tối đa 440 px, danh sách cuộn được (Tab vào được). Nhiều layer chồng: liệt kê từ trên xuống, mỗi mục có giá trị pixel riêng (mỗi mục một request).</li>
     <li><b>Độ đục vùng tô mặc định 80 %</b> (cao hơn vector thường 25 %): chọn để thấy rõ vùng mạnh/yếu. Có thể chọn mặc định khác (ví dụ 50 % hoặc 80 %) trước khi làm FE-36.</li>
     <li>Tên layer dài bị cắt "…" trong dòng; tên đầy đủ ở tooltip, đầu khối Kết quả và đầu mỗi mục popup. Con trỏ <code>pointer</code> hiện khi rê trên layer kết quả (và không hiện khi đang ở chế độ vẽ, sửa vùng, chọn feature).</li>
+  </ol>`)
+
+/* ===== CR-11 / CR-12 (SH-07): Cài đặt, dòng diện tích/pixel, stretch theo từng kênh, nhãn màu ghép ===== */
+Object.assign(P, {
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+})
+function pixLines(R) {
+  const nd = R.nodata ?? (R.inRegion - R.valid), zd = R.zeroDen ?? 0, skip = nd + zd
+  const second = skip === 0 ? '' : (nd && zd ? `Bỏ qua ${fd(skip)} pixel: ${fd(nd)} không có dữ liệu (NoData), ${fd(zd)} có mẫu số bằng 0`
+    : nd ? `Bỏ qua ${fd(nd)} pixel không có dữ liệu (NoData)` : `Bỏ qua ${fd(zd)} pixel có mẫu số bằng 0`)
+  return `<p class="pix"><span class="t">Diện tích tính: ${R.area} (${fd(R.valid)} pixel)</span>${second ? `<span class="m">${second}</span>` : ''}</p>`
+}
+OVERLAYS.settings = () => {
+  const motion = SCREENS[state.screen].motion || 'jump'
+  const foc = SCREENS[state.screen].focusOpt
+  const opt = (id, v, t, d) => `<label class="set-opt ${motion === v ? 'sel' : ''} ${foc === v ? 'focus-sim' : ''}"><input type="radio" name="cameraMotion" aria-describedby="${id}" ${motion === v ? 'checked' : ''}><span class="t">${t}</span><span class="d" id="${id}">${d}</span></label>`
+  return `<div class="popover set-pop float" role="dialog" aria-label="Cài đặt"><h3>Cài đặt</h3>
+    <fieldset class="set-group"><legend>Chuyển vị trí</legend>
+      ${opt('cm-jump', 'jump', 'Chuyển ngay', 'Bản đồ tới vị trí mới ngay, không có hiệu ứng.')}
+      ${opt('cm-fly', 'fly', 'Bay', 'Thu nhỏ rồi phóng tới vị trí mới. Đi xa có thể mất vài giây.')}
+    </fieldset></div>`
+}
+const _render = render
+render = function () {
+  _render()
+  const root = document.querySelector('.mv-root'), pop = root.querySelector('.set-pop'); if (!pop) return
+  const panel = root.querySelector('.panel').getBoundingClientRect(), btnr = root.querySelector('[data-anchor="settings"]').getBoundingClientRect(), r = root.getBoundingClientRect()
+  pop.style.width = Math.min(300, panel.width - 24) + 'px'
+  pop.style.left = panel.right - r.left - 12 - pop.offsetWidth + 'px'; pop.style.top = btnr.bottom - r.top + 6 + 'px'
+}
+const S_AN = { ...base }
+const RP = { ...R_OK, valid: 1523, inRegion: 1523, nodata: 0, zeroDen: 0 }       // không có pixel bị loại
+const RN = { ...R_OK, valid: 1499, inRegion: 1523, nodata: 24, zeroDen: 0 }       // chỉ NoData
+const RB2 = { ...R_OK, valid: 1499, inRegion: 1523, nodata: 20, zeroDen: 4 }      // NoData + mẫu số bằng 0
+const NM = 'Map250k-full-georef.tif'
+const rgbS = (o = {}) => ({ mode: 'RGB', preset: 'P2–98', upload: true, bands: [3, 2, 1], nbands: 4, ...o })
+const rasterL = (style, name = NM) => [{ name: 'ne_10m_airports.geojson', type: 'vector', geom: 'Point', color: '#f59e0b' }, { name, type: 'raster', sub: 'RGB', open: true, op: 80, style }]
+const styleScreen = (label, style, name) => ({ label, tab: 'layer', count: 2, body: () => layerTab(rasterL(style, name)), scroll: 'end' })
+const resBlockLayers = (over) => [rl('a', { open: true, over }), VEC, RAS]
+const resPop = (label, R, k) => popScreen(label, [rl('a', { over: R })], MAP_AB(), [.50, .22], [ok({ ...RES.a, ...R }, 'a', RA, [.50, .22])])
+Object.assign(SCREENS, {
+  's-set': { label: 's · Cài đặt: Chuyển ngay (mặc định)', tab: 'layer', count: 4, body: () => layerTab(BASE), overlays: ['settings'], motion: 'jump' },
+  's-set-fly': { label: 's · Cài đặt: Bay', tab: 'layer', count: 4, body: () => layerTab(BASE), overlays: ['settings'], motion: 'fly' },
+  's-set-focus': { label: 's · Cài đặt: focus bàn phím ở "Bay"', tab: 'layer', count: 4, body: () => layerTab(BASE), overlays: ['settings'], motion: 'jump', focusOpt: 'fly' },
+  'p-card-none': an('p-card-none', 'p · Tab Phân tích: không pixel bị loại', { ...S_AN, result: RP }, { scroll: true }),
+  'p-card-nodata': an('p-card-nodata', 'p · Tab Phân tích: chỉ NoData', { ...S_AN, result: RN }, { scroll: true }),
+  'p-card-both': an('p-card-both', 'p · Tab Phân tích: NoData + mẫu số 0', { ...S_AN, result: RB2 }, { scroll: true }),
+  'p-block-none': { label: 'p · Khối Kết quả: không pixel bị loại', tab: 'layer', count: 3, body: () => layerTab(resBlockLayers(RP)), map: MAP_AB() },
+  'p-block-both': { label: 'p · Khối Kết quả: NoData + mẫu số 0', tab: 'layer', count: 3, body: () => layerTab(resBlockLayers(RB2)), map: MAP_AB() },
+  'p-pop-none': resPop('p · Popup: không pixel bị loại', RP),
+  'p-pop-both': resPop('p · Popup: NoData + mẫu số 0', RB2),
+  't-rgb': styleScreen('t · RGB: R đang chọn, P2–98', rgbS()),
+  't-rgb-list': styleScreen('t · RGB: danh sách preset (không có "Không stretch")', rgbS({ list: true })),
+  't-rgb-custom': styleScreen('t · RGB: chỉnh tay kênh G → Tùy chỉnh', rgbS({ preset: 'Tùy chỉnh', chan: 1, ranges: [[301, 2950], [450, 2100], [250, 2400]] })),
+  't-rgb-custom-list': styleScreen('t · RGB: danh sách khi đang Tùy chỉnh', rgbS({ preset: 'Tùy chỉnh', chan: 1, ranges: [[301, 2950], [450, 2100], [250, 2400]], list: true })),
+  't-rgb-loading': styleScreen('t · RGB: đang tải thống kê ("…" ở hàng Chỉnh)', rgbS({ stats: 'loading', chan: 2 })),
+  't-rgb-focus': styleScreen('t · RGB: focus bàn phím ở ô G', rgbS({ focusChan: 1, chan: 0 })),
+  't-rgb-8bit': styleScreen('t · RGB 8-bit: Mặc định', rgbS({ preset: 'Mặc định', bits8: true, bands: [1, 2, 3], nbands: 3 }), 'ortho_2024_q3.tif'),
+  't-gray': styleScreen('t · Gray (1 band): câu mô tả, không có hàng Chỉnh', { mode: 'Gray', preset: 'P2–98', upload: true, nbands: 1 }, 'dem_sample.tif'),
+  't-gray-list': styleScreen('t · Gray: danh sách preset (không có "Không stretch")', { mode: 'Gray', preset: 'P2–98', upload: true, nbands: 1, list: true }, 'dem_sample.tif'),
+  't-order': styleScreen('t · CR-12: màu ghép theo thứ tự band', rgbS({ preset: 'Mặc định', order: true, bands: [1, 2, 3] }), 'sentinel2_small.tif'),
+})
+GROUPS['c-cr11-set'] = ['s-set', 's-set-fly', 's-set-focus']
+GROUPS['c-cr11-pix'] = ['p-card-none', 'p-card-nodata', 'p-card-both', 'p-block-none', 'p-block-both', 'p-pop-none', 'p-pop-both']
+GROUPS['c-cr11-style'] = ['t-rgb', 't-rgb-list', 't-rgb-custom', 't-rgb-custom-list', 't-rgb-loading', 't-rgb-focus', 't-rgb-8bit', 't-gray', 't-gray-list', 't-order']
+
+/* Đo tương phản của hàng "Chỉnh" (spec CR-11 §6.6; ngưỡng spec CR-06 §5.2: chữ ≥ 4,5:1, viền ≥ 3:1) */
+const hexOf = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
+const mix = (fg, bg, a) => fg.map((v, i) => v * a + bg[i] * (1 - a))
+const SH07 = {}
+const TOK = {
+  dark: { text: '#e2e8f0', muted: '#a9b6c9', accent: '#22d3ee', border: '#8696ad', surf: [15, 23, 42], sa: .92, bgs: [['nền sáng nhất (Positron #f2f3f0)', '#f2f3f0'], ['nền tối nhất (Dark #0c0c0c)', '#0c0c0c']] },
+  light: { text: '#0f172a', muted: '#475569', accent: '#155e75', border: '#64748b', surf: [255, 255, 255], sa: .94, bgs: [['nền sáng nhất (Positron #f2f3f0)', '#f2f3f0'], ['nền tối nhất (Dark #0c0c0c)', '#0c0c0c']] },
+}
+const cr = (a, b) => contrast(a, b)
+const cell = (v) => `<td><span class="ratio" style="background:${v >= 4.5 ? '#064e3b' : '#78350f'};color:#fff">${fv(v, 2)}:1</span></td>`
+const cellB = (v) => `<td><span class="ratio" style="background:${v >= 3 ? '#064e3b' : '#78350f'};color:#fff">${fv(v, 2)}:1</span></td>`
+let chanRows = ''; SH07.min = { text: 99, border: 99 }
+for (const [theme, T] of Object.entries(TOK)) for (const [bgName, bgHex] of T.bgs) {
+  const surf = mix(T.surf, hex2rgb(bgHex), T.sa), surfHex = hexOf(surf)
+  const selBg = hexOf(mix(hex2rgb(T.accent), surf, .18))
+  const r = { nameSel: cr(T.text, selBg), rangeSel: cr(T.muted, selBg), nameOff: cr(T.text, surfHex), rangeOff: cr(T.muted, surfHex), borderSel: cr(T.accent, surfHex), borderOff: cr(T.border, surfHex) }
+  SH07.min.text = Math.min(SH07.min.text, r.nameSel, r.rangeSel, r.nameOff, r.rangeOff); SH07.min.border = Math.min(SH07.min.border, r.borderSel, r.borderOff)
+  chanRows += `<tr><td>${theme === 'dark' ? 'Tối' : 'Sáng'}</td><td>${bgName}</td><td><span class="sw2" style="background:${surfHex}"></span>${surfHex}</td>${cell(r.nameOff)}${cell(r.rangeOff)}${cellB(r.borderOff)}<td><span class="sw2" style="background:${selBg}"></span>${selBg}</td>${cell(r.nameSel)}${cell(r.rangeSel)}${cellB(r.borderSel)}</tr>`
+}
+window.SH07 = SH07
+document.getElementById('below').insertAdjacentHTML('beforeend', `
+  <h2>CR-11 / CR-12 (SH-07): tương phản của hàng "Chỉnh", cần duyệt</h2>
+  <p class="lead">Ô kênh chưa chọn: viền \`--mv-border-strong\`, chữ \`--mv-text\` (tên) và \`--mv-muted\` (khoảng). Ô đang chọn: viền 2 px \`--mv-accent\`, nền accent 18 % trên nền panel, chữ tên đậm, có dấu ✓ ở góc (không chỉ dựa vào màu). Nền panel là màu \`--mv-surface\` trộn với nền map ở trường hợp xấu nhất (nền sáng nhất và tối nhất trong 5 nền). Chữ cần ≥ 4,5:1, viền ≥ 3:1 (spec CR-06 §5.2). Nhỏ nhất: chữ <b id="min-text">${fv(SH07.min.text, 2)}:1</b>, viền <b id="min-border">${fv(SH07.min.border, 2)}:1</b>.</p>
+  <table class="t2"><tr><th>Theme</th><th>Nền map</th><th>Nền panel</th><th>Tên · chưa chọn</th><th>Khoảng · chưa chọn</th><th>Viền · chưa chọn</th><th>Nền ô chọn</th><th>Tên · chọn</th><th>Khoảng · chọn</th><th>Viền · chọn</th></tr>${chanRows}</table>
+  <h2>Điểm cần người dùng duyệt (CR-11, CR-12)</h2>
+  <ol class="lead" style="line-height:1.6">
+    <li><b>Cài đặt (s):</b> nút bánh răng ở đầu panel, trước nút theme. Popover "Cài đặt" có nhóm "Chuyển vị trí": "Chuyển ngay" (mặc định) và "Bay", mỗi lựa chọn có một câu mô tả; chọn là áp ngay, không có nút Lưu. Radio là radio gốc. Mockup không thể hiện hiệu ứng bay (là chuyển động, không phải màn hình).</li>
+    <li><b>Dòng diện tích/pixel (p):</b> "Diện tích tính: 14,99 ha (1.499 pixel)"; dòng chữ nhạt "Bỏ qua …" chỉ hiện khi có pixel bị loại, tách theo lý do (NoData, mẫu số bằng 0). Ba nơi dùng cùng câu chữ: thẻ kết quả tab Phân tích, khối Kết quả trong dòng layer, popup. Số trong dòng này dùng dấu chấm ngăn nghìn (vi-VN) như ứng dụng; các số khác của mockup cũ dùng dấu cách.</li>
+    <li><b>Khối Style RGB (t):</b> hàng "Chỉnh" gồm 3 ô radio <code>R · Band 3</code>, <code>G · Band 2</code>, <code>B · Band 1</code>, mỗi ô kèm khoảng min–max của kênh đó. Ô đang chọn có viền accent dày, nền nhạt, chữ đậm và dấu ✓. Histogram và Min/Max bên dưới là của kênh đang chọn; nhãn truy cập của slider ghi kênh ("Min stretch kênh G (Band 2) của …"). Chọn preset đặt lại cả 3 kênh; kéo tay chỉ đổi kênh đang chọn và preset thành "Tùy chỉnh".</li>
+    <li><b>Danh sách preset:</b> Mặc định (khi trùng lúc upload), Min–Max, P2–98, Mean ± 2σ; "Không stretch" tạm ẩn; "Tùy chỉnh" chỉ có khi đang chỉnh tay. Mô tả một câu dưới ô Stretch theo preset đang chọn (RGB "của từng band", 1 band "của band"; ảnh 8-bit ở "Mặc định": "Giá trị gốc của ảnh 8-bit, không kéo giãn.").</li>
+    <li><b>Mode 1 band (Gray…):</b> chỉ thêm câu mô tả, không có hàng "Chỉnh". Mockup vẽ danh sách preset đang mở bằng một hộp mô phỏng (hộp thật là hộp của trình duyệt).</li>
+    <li><b>Đang tải thống kê (RGB):</b> hàng "Chỉnh" vẫn hiện, khoảng là "…"; đổi kênh vẫn được và không gửi request.</li>
+    <li><b>CR-12, màu ghép theo thứ tự band (t-order):</b> một dòng chữ nhạt dưới hàng R/G/B của Map Viewer: "Màu ghép theo thứ tự band, file không ghi màu của band. Đổi band ở trên nếu màu không đúng." Nhãn ở Raster Viewer cũ (legacy) dùng cơ chế nhãn có sẵn của CR-03 ("Màu ghép theo thứ tự band 1, 2, 3" kèm tooltip), không vẽ ở mockup này vì legacy không đổi giao diện.</li>
+    <li>Các màn cũ (j, k, n, x) cũng đã đổi theo thiết kế mới của khối Style và dòng diện tích; chỉ phần này thay đổi so với bản đã duyệt trước.</li>
   </ol>`)
 
 parseHash(); if (!SCREENS[state.screen]) state.screen = 'a'; syncChrome(); render()

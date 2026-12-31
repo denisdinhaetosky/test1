@@ -1,8 +1,9 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { describe, expect, it, vi } from 'vitest'
-import { effectScope, nextTick, ref, shallowRef } from 'vue'
+import { effectScope, nextTick, ref, shallowRef, type Ref } from 'vue'
 import type { PolygonGeometry, SnapshotFeature } from '../lib/drawRegions'
-import { DRAW_LAYER_IDS } from '../lib/drawStyle'
+import type { CameraMotion } from '../lib/cameraMotion'
+import { DRAW_LAYER_IDS, REGION_FIT } from '../lib/drawStyle'
 import { MODE_OF, useDraw, type DrawEngine } from './useDraw'
 
 const square = (x = 0, y = 0, size = 1): PolygonGeometry => ({
@@ -73,6 +74,7 @@ class FakeEngine implements DrawEngine {
 function fakeMap() {
   const order = [...DRAW_LAYER_IDS, 'src-raster-1', 'src-vector-2'] // overlays were added after terra-draw's layers
   const paints: unknown[][] = []
+  const fits: unknown[][] = []
   const map = {
     getLayer: (id: string) => (order.includes(id) ? {} : undefined),
     moveLayer: (id: string) => {
@@ -80,22 +82,51 @@ function fakeMap() {
       order.push(id)
     },
     setPaintProperty: (...args: unknown[]) => paints.push(args),
+    fitBounds: (...args: unknown[]) => fits.push(args),
   }
-  return { map: map as unknown as MapLibreMap, order, paints }
+  return { map: map as unknown as MapLibreMap, order, paints, fits }
 }
 
-function setup(readyAtStart = true) {
-  const { map, order, paints } = fakeMap()
+function setup(readyAtStart = true, motion?: Ref<CameraMotion>) {
+  const { map, order, paints, fits } = fakeMap()
   const mapRef = shallowRef<MapLibreMap | null>(map)
   const ready = ref(false)
   const stack = ref(0)
   const engines: FakeEngine[] = []
   const onDraftDiscarded = vi.fn()
   const scope = effectScope()
-  const draw = scope.run(() => useDraw(mapRef, ready, { stack, onDraftDiscarded, factory: () => engines[engines.push(new FakeEngine()) - 1] }))!
+  const draw = scope.run(() => useDraw(mapRef, ready, { stack, onDraftDiscarded, motion, factory: () => engines[engines.push(new FakeEngine()) - 1] }))!
   if (readyAtStart) ready.value = true
-  return { draw, ready, stack, engines, onDraftDiscarded, order, paints, scope }
+  return { draw, ready, stack, engines, onDraftDiscarded, order, paints, fits, scope }
 }
+
+describe('useDraw camera (CR-11, TC-FE38-02)', () => {
+  it('jumps to a region by default, keeping the frame of REGION_FIT', () => {
+    const t = setup()
+    t.engines[0].userDraws('r1', 'rectangle', square(2, 3, 4))
+    t.draw.zoomTo('r1')
+    expect(t.fits).toEqual([[[[2, 3], [6, 7]], { ...REGION_FIT, animate: false }]])
+  })
+
+  it('flies with the same frame on "Bay" and follows a change of the choice at once', () => {
+    const motion = ref<CameraMotion>('fly')
+    const t = setup(true, motion)
+    t.engines[0].userDraws('r1', 'rectangle', square(0, 0, 1))
+    t.draw.zoomTo('r1')
+    motion.value = 'jump'
+    t.draw.zoomTo('r1')
+    expect(t.fits).toEqual([
+      [[[0, 0], [1, 1]], { padding: 60, maxZoom: 18 }],
+      [[[0, 0], [1, 1]], { padding: 60, maxZoom: 18, animate: false }],
+    ])
+  })
+
+  it('does nothing for a region that is not there', () => {
+    const t = setup()
+    t.draw.zoomTo('missing')
+    expect(t.fits).toEqual([])
+  })
+})
 
 describe('useDraw', () => {
   it('starts terra-draw when the style is ready and stops it when a basemap change begins', () => {

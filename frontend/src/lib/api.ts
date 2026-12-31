@@ -1,6 +1,8 @@
 /** Typed client for the backend API (docs/api-contract.md). */
 
 export type RenderMode = 'rgb' | 'rgba' | 'gray' | 'fallback-gray' | 'palette'
+/** Which of the four levels of CR-12 chose R/G/B of a raster. */
+export type RenderSource = 'colorInterp' | 'description' | 'wavelength' | 'bandOrder'
 
 export interface RasterMetadata {
   id: string
@@ -25,6 +27,8 @@ export interface RasterMetadata {
     version: number
     mode: RenderMode
     bands: number[]
+    /** How R/G/B were chosen (CR-12); missing on a raster that was not re-rendered since before CR-12. */
+    source?: RenderSource | null
     stretch: { min: number; max: number }[] | null
   }
   thumbnailUrl: string

@@ -38,12 +38,13 @@ Base prefix `/api`. JSON dùng camelCase.
   "tileRows": 8,
   "outputSizes": [128, 512],
   "render": {
-    "version": 1,
+    "version": 2,
     "mode": "rgb",
     "bands": [1, 2, 3],
+    "source": "colorInterp",
     "stretch": [{"min": 112, "max": 3051}, {"min": 98, "max": 2877}, {"min": 85, "max": 2650}]
   },
-  "thumbnailUrl": "/api/rasters/3f2b.../thumbnail.png",
+  "thumbnailUrl": "/api/rasters/3f2b.../thumbnail.png?v=2",
   "thumbnailWidth": 512,
   "thumbnailHeight": 512
 }
@@ -53,6 +54,14 @@ Base prefix `/api`. JSON dùng camelCase.
 - `crs`, `transform`, `nodata` có thể là `null` (TIFF thường).
 - `nodata`: số, hoặc chuỗi `"nan"` / `"inf"` / `"-inf"` khi giá trị NoData không hữu hạn (JSON không có NaN/Infinity).
 - `render.mode` ∈ `rgb | rgba | gray | fallback-gray | palette`.
+- `render.version` = 2 từ CR-12 (BE-19); raster upload trước đó giữ 1 cho đến khi chạy script tính lại (BE-20) và vẫn phục vụ bình thường theo quy tắc cũ (không có `render.source`). `thumbnailUrl` có `?v={render.version}` để thumbnail mới không bị trình duyệt dùng ảnh cũ; endpoint bỏ qua query.
+- `render.source` (CR-12): `colorInterp` | `description` | `wavelength` | `bandOrder` khi `mode` là `rgb`/`rgba`, `null` với mode khác. Quy tắc chọn R/G/B của ảnh nhiều band, theo thứ tự (spec [CR-12 §4.1](../specs/default-render-mode-spec.md)):
+  1. `colorInterp` của band là `red`/`green`/`blue`;
+  2. tên band (chữ thường, gộp khoảng trắng) đúng bằng `red`/`green`/`blue`;
+  3. `CENTRAL_WAVELENGTH_UM` (domain `IMAGERY`) trong blue 0,45–0,52, green 0,52–0,60, red 0,62–0,69 µm;
+  4. `bandOrder`: ≥ 3 band không phải alpha, lấy 3 band đầu tiên làm R, G, B (giao diện ghi nhãn "màu ghép theo thứ tự band").
+
+  Một mức chỉ được dùng khi chỉ ra **đúng một band cho mỗi màu** và 3 band khác nhau (một band nằm đúng biên 0,52 thuộc cả blue và green nên mức wavelength bị bỏ qua); không trộn kết quả của hai mức. Band `alpha` không bao giờ là màu và làm `mode` thành `rgba`. Còn lại (1 band: `palette`/`gray` như cũ; 2 band hoặc ít hơn 3 band không phải alpha: `fallback-gray` band 1). Không đoán theo mã band (`B4`…). `indexBandSuggestion` không đổi.
 - `render.stretch` là `null` khi không stretch (uint8 hoặc palette).
 
 ## Định dạng lỗi
@@ -265,17 +274,17 @@ Không có tham số style nào → hành vi, header và cache đĩa **giống h
 |---|---|---|
 | `mode` | Bắt buộc khi có bất kỳ tham số style nào | `rgb`, `gray`, `gray-inverted`, `palette`, `ramp` |
 | `bands` | Bắt buộc với mọi mode trừ `palette` (không được gửi với `palette`, luôn band 1) | `rgb`: đúng 3 số (đỏ, xanh lá, xanh dương, được trùng); mode khác: đúng 1 số. Mỗi số nguyên dương trong `1..bandCount`, không số 0 đứng đầu |
-| `min`, `max` | Đi cùng nhau; không được gửi với `palette` | Số thập phân hữu hạn (`12`, `-0.5`, `1e3`), \|x\| ≤ 1e38, `min < max`. Một mức chung cho mọi band (RGB cũng vậy) |
+| `min`, `max` | Đi cùng nhau; không được gửi với `palette` | Số thập phân hữu hạn (`12`, `-0.5`, `1e3`), \|x\| ≤ 1e38. **Một số** (áp cho mọi band) **hoặc đúng bằng số band trong `bands`** (RGB: 3 số, mode khác: 1 số) cách nhau dấu phẩy, ví dụ `bands=3,2,1&min=301,280,250&max=2950,2700,2400`. `min` và `max` phải cùng số phần tử; **từng cặp** `min < max` (CR-11, BE-18) |
 | `ramp` | Bắt buộc với `mode=ramp`, không được gửi với mode khác | Một `id` của `/api/render/ramps` |
 
 - Sai bất kỳ điều kiện nào → 422 `INVALID_RENDER_PARAMS`, `detail` nêu tham số sai (không lộ đường dẫn hay stack trace). `mode=palette` trên raster không có bảng màu (band 1 `uint8`/`uint16` có colormap) cũng là 422.
 - Thứ tự kiểm tra: raster tồn tại (404 `RASTER_NOT_FOUND`) → hiển thị được trên map (422 `RASTER_NOT_MAP_DISPLAYABLE`) → `z/x/y` (404 `TILE_OUT_OF_RANGE`) → tham số style (422).
 - Cách vẽ (cùng `render.to_png` như tile mặc định; vùng NoData, mask, alpha, NaN luôn trong suốt):
-  - `rgb`: 3 band cùng khoảng (`min`, `max`) → RGBA.
+  - `rgb`: 3 band, mỗi band một khoảng (`min`, `max`) theo thứ tự `bands`; một số cho cả ba band thì dùng chung khoảng → RGBA.
   - `gray`: 1 band, đen = `min`, trắng = `max`; `gray-inverted`: ngược lại.
   - `ramp`: 1 band, `min` → màu đầu dải, `max` → màu cuối dải (bảng 256 màu nội suy từ stop).
   - `palette`: màu theo bảng màu trong file, không stretch; lấy mẫu `nearest`.
-- Không có `min`/`max`: dùng `metadata.render.stretch` nếu `mode` và `bands` đúng như lúc upload (`rgb`/`rgba` → `rgb` với `render.bands`; `gray`/`fallback-gray` → `gray` với `render.bands`; ngoài ra không có ngoại lệ, kể cả `gray-inverted` và `ramp` cùng band), ngược lại dùng P2–98 gộp của các band đang dùng (`presets.p2_98` của `/stats`, tính và cache khi cần).
+- Không có `min`/`max`: dùng `metadata.render.stretch` nếu `mode` và `bands` đúng như lúc upload (`rgb`/`rgba` → `rgb` với `render.bands`; `gray`/`fallback-gray` → `gray` với `render.bands`; ngoài ra không có ngoại lệ, kể cả `gray-inverted` và `ramp` cùng band), ngược lại dùng **P2–98 của từng band** (`presets.p2_98` của `/stats?bands=N` cho mỗi band, tính và cache khi cần; CR-11 đổi từ P2–98 gộp). Hệ quả: URL không có `min`/`max` của tổ hợp khác lúc upload đổi nội dung mà URL không đổi, nên trình duyệt đã tải URL đó trước CR-11 có thể còn ảnh cũ (tile có style là `immutable`); chỉ gặp trong lúc chờ thống kê, tải lại cứng để xoá.
 - Resampling: `palette` dùng `nearest`; mode khác dùng như tile mặc định (kể cả quy tắc `MAX_AVERAGED_LEVELS`).
 - Cache: tile có tham số style **không ghi cache đĩa** (không tạo file trong `cache/map-tiles/`). Header theo `v` như tile mặc định: `v` đúng `map.renderVersion` → `public, max-age=31536000, immutable` (URL đã chứa đủ tham số nên nội dung không đổi), thiếu hoặc lệch → `no-cache`. `ETag` tính theo nội dung ảnh (trả 304 khi `If-None-Match` khớp). Tile không giao với raster trả PNG trong suốt dùng chung, `ETag` `"empty-256"`.
 

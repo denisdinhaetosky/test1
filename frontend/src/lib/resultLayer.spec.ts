@@ -160,7 +160,7 @@ describe('resultProperties', () => {
       scaleRed: 1, offsetRed: 0, scaleSourceRed: 'file', scaleNir: 0.0001, offsetNir: -0.1, scaleSourceNir: 'override',
       regionLabel: 'Vùng 1', regionSource: 'drawn',
       mean: 0.54, median: 0.58, min: -0.1, max: 0.9, std: 0.17, p10: 0.29, p90: 0.74,
-      pixelsValid: 48, pixelsInRegion: 50, regionAreaM2: 5000, validAreaM2: 4800, coverage: 0.97, outOfRange: 3, estimated: true,
+      pixelsValid: 48, pixelsInRegion: 50, pixelsNodata: 2, pixelsZeroDenominator: 0, regionAreaM2: 5000, validAreaM2: 4800, coverage: 0.97, outOfRange: 3, estimated: true,
       zonesEstimated: true, zonesDecimation: 4,
       computedAt: '2026-12-31T03:00:00.000Z', class_water: 2, class_dense: 98,
     })

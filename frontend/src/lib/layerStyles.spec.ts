@@ -123,7 +123,7 @@ describe('layerStyles', () => {
       resultDefinition({
         id: 'result-4', name: 'NDVI · Vùng 1 · a.tif', bounds: [1, 2, 3, 4], geometryType: 'MultiPolygon', data,
         style: { rampId: 'rdylgn', fillOpacity: 0.8 }, fillColor: '#123456', swatchColor: '#ffffbf',
-        result: { analysisKey: 'k', index: 'ndvi', properties: { mean: 0.5 } },
+        result: { layerKey: 'k', index: 'ndvi', properties: { mean: 0.5 } },
       })
 
     it('is a vector layer on an in-memory source, with no dataset of the server and no vector style', () => {
@@ -131,7 +131,7 @@ describe('layerStyles', () => {
       expect(layer).toMatchObject({
         id: 'layer-vector-result-4', datasetId: 'result-4', kind: 'vector', sourceId: 'src-vector-result-4', name: 'NDVI · Vùng 1 · a.tif',
         visible: true, opacity: 1, bounds: [1, 2, 3, 4], color: '#ffffbf', geometryTypes: ['MultiPolygon'],
-        resultStyle: { rampId: 'rdylgn', fillOpacity: 0.8 }, result: { analysisKey: 'k', index: 'ndvi', properties: { mean: 0.5 } },
+        resultStyle: { rampId: 'rdylgn', fillOpacity: 0.8 }, result: { layerKey: 'k', index: 'ndvi', properties: { mean: 0.5 } },
       })
       expect(layer.vectorStyle).toBeUndefined()
       expect(layer.defaultColor).toBeUndefined()

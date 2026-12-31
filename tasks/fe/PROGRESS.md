@@ -41,6 +41,12 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 61 | [x] | [FE-35](FE-35-result-popup-row.md) | Popup giá trị pixel khi click layer kết quả (CR-10, bản 2) | 180m | FE-36, BE-17, FE-37, mockup SH-06 duyệt |
 | 65 | [x] | [FE-36](FE-36-result-layer-zones.md) | Layer kết quả theo dải giá trị, ramp, viền vùng (CR-10, bản 2, sửa FE-34) | 150m | BE-16 |
 | 66 | [x] | [FE-37](FE-37-result-style-legend.md) | Khối Kết quả, chú giải, Dải màu và Tô vùng trong dòng layer (CR-10, bản 2) | 120m | FE-36, mockup SH-06 duyệt |
+| 69 | [x] | [FE-40](FE-40-per-channel-stretch-state.md) | Style raster có khoảng stretch theo từng kênh (CR-11) | 120m | BE-18 |
+| 70 | [x] | [FE-38](FE-38-settings-camera-motion.md) | Mục Cài đặt và lựa chọn "Chuyển vị trí" (CR-11) | 120m | mockup SH-07 duyệt |
+| 71 | [x] | [FE-39](FE-39-area-pixel-line.md) | Dòng diện tích và pixel chung cho kết quả phân tích (CR-11) | 60m | mockup SH-07 duyệt |
+| 72 | [x] | [FE-41](FE-41-per-channel-stretch-panel.md) | Khối Style: hàng "Chỉnh", danh sách preset mới, câu mô tả (CR-11) | 120m | FE-40, mockup SH-07 duyệt |
+| 76 | [x] | [FE-42](FE-42-band-order-notice.md) | Nhãn "màu ghép theo thứ tự band" (CR-12) | 60m | BE-19, mockup SH-07 duyệt |
+| 77 | [x] | [FE-43](FE-43-result-layer-replace.md) | Tính lại cùng raster và vùng thì thay layer kết quả (CR-13) | 180m | FE-34, FE-35, FE-36 |
 
 Tổng nhóm: ~2975 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285 + CR-06 660 + CR-07 285 + CR-08 150 + CR-09 870 + kỹ thuật FE-33 15); CR-10 thêm 300 phút. CR-09 870 gồm FE-29 60 (hoãn).
 
@@ -83,6 +89,12 @@ Tổng nhóm: ~2975 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + C
 - [x] **FE-36** — Layer kết quả theo dải giá trị, ramp, viền vùng (CR-10, bản 2)
 - [x] **FE-37** — Khối Kết quả, chú giải, Dải màu và Tô vùng (CR-10, bản 2)
 - [x] **FE-35** — Popup giá trị pixel khi click layer kết quả (CR-10, bản 2)
+- [x] **FE-40** — Style raster có khoảng stretch theo từng kênh (CR-11)
+- [x] **FE-38** — Mục Cài đặt và lựa chọn "Chuyển vị trí" (CR-11)
+- [x] **FE-39** — Dòng diện tích và pixel chung cho kết quả phân tích (CR-11)
+- [x] **FE-41** — Khối Style: hàng "Chỉnh", danh sách preset mới, câu mô tả (CR-11)
+- [x] **FE-42** — Nhãn "màu ghép theo thứ tự band" (CR-12)
+- [x] **FE-43** — Tính lại cùng raster và vùng thì thay layer kết quả (CR-13)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -120,3 +132,11 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-31 — FE-36 xong (CR-10 bản 2): layer kết quả theo dải 0,1 (`-hit`, `-fill` theo ramp, `-casing`, `-outline`), `resultStyle` (ramp, độ đục 0,8), ramp dự phòng, cập nhật cùng `analysisKey`, đổi basemap; Vitest 573, Chrome 14/14; `fill-antialias: false` để không có đường nối giữa dải. Chi tiết trong [FE-36](FE-36-result-layer-zones.md).
 - 2026-12-31 — FE-37 xong (CR-10 bản 2): dòng layer kết quả (ô gradient, dòng phụ), khối Kết quả với chú giải 20 ô, khối Style (Dải màu, Tô vùng, Khôi phục mặc định), `useLayers.setResultStyle`; Vitest 605, Chrome 30/30, axe sạch 2 theme × 2 viewport. Chi tiết trong [FE-37](FE-37-result-style-legend.md).
 - 2026-12-31 — FE-35 xong (CR-10 bản 2): popup giá trị pixel khi click layer kết quả (`usePickResult`, `ResultPopup.vue`, `lib/resultPopup.ts`), nhiều layer chồng, các trạng thái đang đọc/không dữ liệu/ngoài raster/lỗi (Thử lại), đóng bằng ×, Esc, click chỗ trống, công cụ, đổi basemap. Còn INT-06.
+- 2026-12-31 — CR-11 (chỉnh sửa sau nghiệm thu): thêm FE-40 (state stretch theo kênh, không chờ mockup), FE-38 (Cài đặt "Chuyển vị trí"), FE-39 (dòng diện tích/pixel), FE-41 (hàng "Chỉnh", preset, câu mô tả); ba task sau chờ duyệt mockup SH-07. Xem [tasks/README.md §7.10](../README.md#710-cr-11--chỉnh-sửa-sau-nghiệm-thu).
+- 2026-12-31 — CR-12 (hiển thị mặc định ảnh nhiều band): thêm FE-42 (nhãn "màu ghép theo thứ tự band" ở legacy và khối Style; chờ duyệt mockup SH-07). Xem [tasks/README.md §7.11](../README.md#711-cr-12--hiển-thị-mặc-định-cho-ảnh-nhiều-band).
+- 2026-12-31 — FE-40 xong (CR-11): `RasterStyle.ranges` (một khoảng mỗi kênh), preset và chỉnh tay theo kênh, URL tile `min=a,b,c&max=x,y,z`, thống kê tải theo band (`lib/statsLoad.ts`, cache, Thử lại chỉ band lỗi), câu mô tả preset; Vitest 637, Chrome TC-FE40-08 đạt; P2–98 từng band khớp `render.stretch`. Sửa lỗi cache khi đổi band. Chi tiết trong [FE-40](FE-40-per-channel-stretch-state.md).
+- 2026-12-31 — FE-41 xong (CR-11): hàng "Chỉnh" R/G/B ở mode RGB, nhãn truy cập theo kênh, câu mô tả preset; Vitest 641, Chrome TC-FE41-01..05 đạt, axe sạch 3 viewport × 2 theme. Chi tiết trong [FE-41](FE-41-per-channel-stretch-panel.md).
+- 2026-12-31 — FE-39 xong (CR-11): dòng "Diện tích tính: … (… pixel)" và "Bỏ qua …" dùng chung `pixelLines` ở tab Phân tích, khối Kết quả, popup; layer kết quả lưu `pixelsNodata`, `pixelsZeroDenominator`; Vitest 647, Chrome TC-FE39-03 đạt. Chi tiết trong [FE-39](FE-39-area-pixel-line.md).
+- 2026-12-31 — FE-38 xong (CR-11): mục Cài đặt với lựa chọn "Chuyển vị trí" (Chuyển ngay mặc định / Bay), áp cho cả 5 chỗ phóng tới qua `fitOptions`/`zoomToLayer(…, motion)`; Vitest 663, Chrome đạt (nhảy 2 giá trị, bay 80), axe sạch. Chi tiết trong [FE-38](FE-38-settings-camera-motion.md).
+- 2026-12-31 — FE-42 xong (CR-12): nhãn "Màu ghép theo thứ tự band …" ở legacy (qua `renderNotice`) và dòng ghi chú dưới hàng R/G/B ở khối Style khi `render.source = bandOrder`; Vitest 671, Chrome đạt. Chi tiết trong [FE-42](FE-42-band-order-notice.md).
+- 2026-12-31 — FE-43 xong (CR-13): khoá layer kết quả = raster + vùng (`resultLayerKey`), kéo vùng rồi Tính lại thay layer cũ thay vì thêm layer mới; vùng hoặc raster khác vẫn thêm layer; popup bỏ mục của layer bị thay; Vitest 675, Chrome 7/7. Chi tiết trong [FE-43](FE-43-result-layer-replace.md).

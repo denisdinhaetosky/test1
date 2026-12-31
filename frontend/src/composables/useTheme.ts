@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { nextTheme, readTheme, writeTheme } from '../lib/theme'
 
 /** `localStorage` can throw on access (blocked storage); the theme helpers treat null as "no memory". */
-function browserStorage(): Storage | null {
+export function browserStorage(): Storage | null {
   try {
     return window.localStorage
   } catch {

@@ -20,6 +20,7 @@ import {
   type DrawState,
   type SnapshotFeature,
 } from '../lib/drawRegions'
+import { DEFAULT_CAMERA_MOTION, fitOptions, type CameraMotion } from '../lib/cameraMotion'
 import { DRAW_SELECT_STYLES, DRAW_SHAPE_STYLES, OUTLINE_DASH_EXPRESSION, REGION_FIT, TOP_LAYER_IDS } from '../lib/drawStyle'
 
 /** Names of the terra-draw modes. `view` selects a region by click but does not change it; `edit` moves vertices. */
@@ -98,6 +99,8 @@ export interface UseDrawOptions {
   /** An unfinished polygon was dropped because the basemap changed (spec §3 #14). */
   onDraftDiscarded?: () => void
   factory?: DrawEngineFactory
+  /** How the camera moves to a region (the Settings choice); read at each move. */
+  motion?: Ref<CameraMotion>
 }
 
 /**
@@ -273,7 +276,7 @@ export function useDraw(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolean>
         [Math.min(...lons), Math.min(...lats)],
         [Math.max(...lons), Math.max(...lats)],
       ],
-      REGION_FIT,
+      fitOptions(options.motion?.value ?? DEFAULT_CAMERA_MOTION, REGION_FIT),
     )
   }
 

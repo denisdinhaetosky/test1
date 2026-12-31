@@ -3,6 +3,7 @@ import type { AnalysisResponse, RasterMetadata } from './api'
 import {
   analysableRasters,
   analysisKey,
+  resultLayerKey,
   bboxCoverage,
   candidateLabel,
   chooseRaster,
@@ -21,6 +22,7 @@ import {
   formatArea,
   formatCount,
   formatIndex,
+  pixelLines,
   formatPercent,
   histogramBars,
   histogramSummary,
@@ -186,6 +188,30 @@ describe('buildRequest (spec §6.1, AC1)', () => {
   it('is null while the inputs are incomplete or wrong', () => {
     expect(buildRequest(inputs({ region: null }))).toBeNull()
     expect(buildRequest(inputs({ bands: { red: 3, nir: 3 } }))).toBeNull()
+  })
+})
+
+describe('result layer key (CR-13)', () => {
+  const key = (over: Partial<AnalysisInputs> = {}) => resultLayerKey(inputs(over))
+  const moved: AnalysisRegionChoice = { kind: 'drawn', id: square.kind === 'drawn' ? square.id : 'a', geometry: { type: 'Polygon', coordinates: [[[0, 0], [2, 0], [2, 1], [0, 0]]] } }
+
+  it('does not change when the region is moved or edited, nor when the bands or the scale change', () => {
+    const ok = { scale: '1', offset: '0' }
+    expect(key({ region: moved })).toBe(key())
+    expect(key({ bands: { red: 2, nir: 4 } })).toBe(key())
+    expect(key({ override: { enabled: true, red: ok, nir: ok } })).toBe(key())
+  })
+  it('changes with the raster, with another drawn region and with another feature', () => {
+    const base = key()
+    expect(key({ raster: { id: 'r2', meta: meta() } })).not.toBe(base)
+    expect(key({ region: { ...moved, id: 'other' } })).not.toBe(base)
+    expect(key({ region: feature })).not.toBe(base)
+    expect(key({ region: feature })).not.toBe(key({ region: { ...feature, fid: 4 } as AnalysisRegionChoice }))
+    expect(key({ region: { ...feature, vectorId: 'v2' } as AnalysisRegionChoice })).not.toBe(key({ region: feature }))
+  })
+  it('is null while the raster or the region is missing', () => {
+    expect(key({ raster: null })).toBeNull()
+    expect(key({ region: null })).toBeNull()
   })
 })
 
@@ -365,5 +391,34 @@ describe('rasters that cover the region (FE-30)', () => {
     expect(candidateLabel({ raster: west, coverage: 0.97 })).toBe('west.tif')
     expect(candidateLabel({ raster: half, coverage: 0.5 })).toBe('half.tif (phủ ≈ 50 %)')
     expect(candidateLabel({ raster: half, coverage: 0.001 })).toBe('half.tif (phủ ≈ 1 %)')
+  })
+})
+
+describe('pixelLines (CR-11 spec §5.1, TC-FE39-01)', () => {
+  const area = 1_336_100 // 133,61 ha
+
+  it('says only the area when no pixel was left out', () => {
+    expect(pixelLines({ valid: 133608, nodata: 0, zeroDenominator: 0 }, area)).toEqual({
+      area: 'Diện tích tính: 133,6 ha (133.608 pixel)',
+      skipped: null,
+    })
+  })
+
+  it('names both reasons with the total', () => {
+    expect(pixelLines({ valid: 133608, nodata: 20, zeroDenominator: 4 }, area).skipped).toBe(
+      'Bỏ qua 24 pixel: 20 không có dữ liệu (NoData), 4 có mẫu số bằng 0',
+    )
+  })
+
+  it('names one reason alone without the list', () => {
+    expect(pixelLines({ valid: 10, nodata: 20, zeroDenominator: 0 }, area).skipped).toBe('Bỏ qua 20 pixel không có dữ liệu (NoData)')
+    expect(pixelLines({ valid: 10, nodata: 0, zeroDenominator: 4 }, area).skipped).toBe('Bỏ qua 4 pixel có mẫu số bằng 0')
+  })
+
+  it('uses m² below 1 ha and thousands separators of vi-VN', () => {
+    expect(pixelLines({ valid: 1499, nodata: 1_200, zeroDenominator: 0 }, 4800)).toEqual({
+      area: 'Diện tích tính: 4.800 m² (1.499 pixel)',
+      skipped: 'Bỏ qua 1.200 pixel không có dữ liệu (NoData)',
+    })
   })
 })

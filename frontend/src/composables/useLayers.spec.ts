@@ -2,6 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef, watch } from 'vue'
 import type { AnalysisZones, Ramp, RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
+import type { CameraMotion } from '../lib/cameraMotion'
 import type { RasterStyle } from '../lib/rasterStyle'
 import { RECOVERY_QUIET_MS } from '../lib/sourceHealth'
 import { LAYER_ERROR_MESSAGE, STYLE_DEBOUNCE_MS, useLayers, type ResultLayerInput } from './useLayers'
@@ -62,8 +63,9 @@ function fakeMap() {
     getLayer: (id: string) => (layers.includes(id) ? {} : undefined),
     setLayoutProperty: (...args: unknown[]) => calls.push(['setLayoutProperty', ...args]),
     setPaintProperty: (...args: unknown[]) => calls.push(['setPaintProperty', ...args]),
-    fitBounds: (...args: unknown[]) => flies.push(args),
-    flyTo: (...args: unknown[]) => flies.push(args),
+    fitBounds: (...args: unknown[]) => flies.push(['fitBounds', ...args]),
+    flyTo: (...args: unknown[]) => flies.push(['flyTo', ...args]),
+    jumpTo: (...args: unknown[]) => flies.push(['jumpTo', ...args]),
     on: (type: string, handler: Handler) => (handlers[type] ??= []).push(handler),
   }
   const fire = (type: string, event: Record<string, unknown>) => handlers[type]?.forEach((h) => h(event))
@@ -287,6 +289,36 @@ describe('useLayers', () => {
     expect(fake.flies).toHaveLength(1)
   })
 
+  describe('camera motion (CR-11, TC-FE38-01)', () => {
+    function withMotion(motion: CameraMotion) {
+      const fake = fakeMap()
+      const ready = ref(true)
+      const choice = ref<CameraMotion>(motion)
+      const api = useLayers(shallowRef(fake.map), ready, { motion: choice })
+      api.addVector(vectorMeta('v1'))
+      return { fake, api, choice }
+    }
+
+    it('jumps by default, with no option given', () => {
+      const fake = fakeMap()
+      const api = useLayers(shallowRef(fake.map), ref(true))
+      api.addVector(vectorMeta('v1'))
+      api.zoomTo('layer-vector-v1')
+      expect(fake.flies[0]).toEqual(['fitBounds', [[0, 0], [1, 1]], { padding: 40, maxZoom: 16, animate: false }])
+    })
+
+    it('follows the choice at each move, without a reload', () => {
+      const { fake, api, choice } = withMotion('fly')
+      api.zoomTo('layer-vector-v1')
+      choice.value = 'jump'
+      api.zoomTo('layer-vector-v1')
+      expect(fake.flies).toEqual([
+        ['fitBounds', [[0, 0], [1, 1]], { padding: 40, maxZoom: 16 }],
+        ['fitBounds', [[0, 0], [1, 1]], { padding: 40, maxZoom: 16, animate: false }],
+      ])
+    })
+  })
+
   describe('vector style (CR-08)', () => {
     const paintCalls = (fake: ReturnType<typeof fakeMap>) => fake.calls.filter((c) => c[0] === 'setPaintProperty')
 
@@ -458,7 +490,7 @@ describe('useLayers', () => {
 
   describe('raster style (CR-07)', () => {
     const BASE = 'http://localhost:5173/api/rasters/a/map-tiles/{z}/{x}/{y}.png?v=v'
-    const gray: RasterStyle = { mode: 'gray', bands: [1], ramp: 'viridis', preset: 'custom', min: 10, max: 200 }
+    const gray: RasterStyle = { mode: 'gray', bands: [1], ramp: 'viridis', preset: 'custom', ranges: [{ min: 10, max: 200 }] }
     const grayUrl = `${BASE}&mode=gray&bands=1&min=10&max=200`
 
     function withTimers() {
@@ -478,11 +510,11 @@ describe('useLayers', () => {
     it('keeps only the last of quick changes and loads it 300 ms after (TC-FE21-07)', () => {
       const { fake, api } = withTimers()
       for (let i = 0; i < 5; i++) {
-        api.setStyle('layer-raster-a', { ...gray, min: i })
+        api.setStyle('layer-raster-a', { ...gray, ranges: [{ min: i, max: 200 }] })
         if (i < 4) vi.advanceTimersByTime(40)
       }
       // The state follows at once, the map does not.
-      expect(api.layers.value[0].style).toMatchObject({ min: 4 })
+      expect(api.layers.value[0].style).toMatchObject({ ranges: [{ min: 4, max: 200 }] })
       expect(fake.setTilesCalls).toEqual([])
       vi.advanceTimersByTime(STYLE_DEBOUNCE_MS - 1)
       expect(fake.setTilesCalls).toEqual([])
@@ -509,14 +541,14 @@ describe('useLayers', () => {
       const { fake, api } = withTimers()
       api.setStyle('layer-raster-a', gray)
       api.commitStyle('layer-raster-a')
-      api.setStyle('layer-raster-a', { mode: 'rgb', bands: [1, 2, 3], ramp: 'viridis', preset: 'default', min: null, max: null })
+      api.setStyle('layer-raster-a', { mode: 'rgb', bands: [1, 2, 3], ramp: 'viridis', preset: 'default', ranges: null })
       api.commitStyle('layer-raster-a')
       expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([BASE])
     })
 
     it('uses the statistics when Palette is chosen on a file without colormap', () => {
       const { fake, api } = withTimers()
-      const palette: RasterStyle = { mode: 'palette', bands: [1], ramp: 'viridis', preset: 'default', min: null, max: null }
+      const palette: RasterStyle = { mode: 'palette', bands: [1], ramp: 'viridis', preset: 'default', ranges: null }
       const stats = { hasColormap: false, presets: { p2_98: { min: 5, max: 50 } } } as unknown as RasterStats
       api.setStyle('layer-raster-a', palette, stats)
       api.commitStyle('layer-raster-a')
@@ -535,18 +567,44 @@ describe('useLayers', () => {
 
     it('an unchanged URL is not an update, a failing source ends it, removing the layer clears it', () => {
       const { fake, api } = withTimers()
-      api.setStyle('layer-raster-a', { ...gray, mode: 'rgb', bands: [1, 2, 3], preset: 'default', min: null, max: null })
+      api.setStyle('layer-raster-a', { ...gray, mode: 'rgb', bands: [1, 2, 3], preset: 'default', ranges: null })
       api.commitStyle('layer-raster-a')
       expect(api.updating.value.size).toBe(0)
       api.setStyle('layer-raster-a', gray)
       api.commitStyle('layer-raster-a')
       fake.fire('error', { sourceId: 'src-raster-a' })
       expect(api.updating.value.size).toBe(0)
-      api.setStyle('layer-raster-a', { ...gray, min: 12 })
+      api.setStyle('layer-raster-a', { ...gray, ranges: [{ min: 12, max: 200 }] })
       api.commitStyle('layer-raster-a')
       expect(api.updating.value.size).toBe(1)
       api.remove('layer-raster-a')
       expect(api.updating.value.size).toBe(0)
+    })
+
+    it('keeps the three ranges of an RGB style when the basemap changes (TC-FE40-07)', () => {
+      const { fake, api, ready } = withTimers()
+      const style: RasterStyle = {
+        mode: 'rgb',
+        bands: [1, 2, 3],
+        ramp: 'viridis',
+        preset: 'custom',
+        ranges: [
+          { min: 1, max: 10 },
+          { min: 2, max: 20 },
+          { min: 3, max: 30 },
+        ],
+      }
+      const url = `${BASE}&mode=rgb&bands=1,2,3&min=1,2,3&max=10,20,30`
+      api.setStyle('layer-raster-a', style)
+      api.commitStyle('layer-raster-a')
+      expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([url])
+      ready.value = false
+      fake.sources.clear()
+      fake.tileSources.clear()
+      fake.layers.length = 0
+      ready.value = true
+      expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([url])
+      expect(api.layers.value[0].style?.ranges).toHaveLength(3)
     })
 
     it('gives back the metadata of a raster layer', () => {
@@ -591,7 +649,7 @@ describe('useLayers', () => {
       fake.layers.length = 0
       ready.value = true
       expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([grayUrl])
-      expect(api.layers.value[0].style).toMatchObject({ mode: 'gray', min: 10 })
+      expect(api.layers.value[0].style).toMatchObject({ mode: 'gray', ranges: [{ min: 10, max: 200 }] })
     })
 
     it('a change made while the map is not ready is applied by the next flush', () => {
@@ -626,7 +684,7 @@ describe('useLayers', () => {
       { id: 'viridis', name: 'Viridis', stops: [[0, '#440154'], [1, '#fde725']] },
     ]
     const input = (over: Partial<ResultLayerInput> = {}): ResultLayerInput => ({
-      analysisKey: 'k1', index: 'ndvi', name: 'NDVI · Vùng 1 · a.tif', geometry: SQUARE, zones: zones(8, 15),
+      layerKey: 'k1', index: 'ndvi', name: 'NDVI · Vùng 1 · a.tif', geometry: SQUARE, zones: zones(8, 15),
       properties: { mean: 0.5, computedAt: 't1' }, ...over,
     })
     const dataOf = (fake: ReturnType<typeof fakeMap>, id = 'src-vector-result-1') => fake.dataSources.get(id)!.data as GeoJSON.FeatureCollection
@@ -641,7 +699,7 @@ describe('useLayers', () => {
         id: 'layer-vector-result-1', datasetId: 'result-1', kind: 'vector', name: 'NDVI · Vùng 1 · a.tif',
         bounds: [10, 20, 12, 21], geometryTypes: ['Polygon'], visible: true, opacity: 1,
         resultStyle: { rampId: 'rdylgn', fillOpacity: 0.8 },
-        result: { analysisKey: 'k1', index: 'ndvi', properties: { mean: 0.5, computedAt: 't1' } },
+        result: { layerKey: 'k1', index: 'ndvi', properties: { mean: 0.5, computedAt: 't1' } },
       })
       expect(layer.vectorStyle).toBeUndefined()
       expect(layer.defaultColor).toBeUndefined()
@@ -696,8 +754,8 @@ describe('useLayers', () => {
     it('numbers ids and names the layers apart', () => {
       const { api } = setup(true, RAMPS)
       api.addResult(input())
-      api.addResult(input({ analysisKey: 'k2' }))
-      api.addResult(input({ analysisKey: 'k3' }))
+      api.addResult(input({ layerKey: 'k2' }))
+      api.addResult(input({ layerKey: 'k3' }))
       expect(api.layers.value.map((l) => l.id)).toEqual(['layer-vector-result-3', 'layer-vector-result-2', 'layer-vector-result-1'])
       expect(api.layers.value.map((l) => l.name)).toEqual(['NDVI · Vùng 1 · a.tif (3)', 'NDVI · Vùng 1 · a.tif (2)', 'NDVI · Vùng 1 · a.tif'])
     })
@@ -706,14 +764,14 @@ describe('useLayers', () => {
       const { api } = setup(true, RAMPS)
       api.addResult(input())
       api.remove('layer-vector-result-1')
-      api.addResult(input({ analysisKey: 'k2' }))
+      api.addResult(input({ layerKey: 'k2' }))
       expect(api.layers.value.map((l) => l.id)).toEqual(['layer-vector-result-2'])
     })
 
     it('updates the layer with the same inputs: new bands and result, the place, visibility, opacity and style stay', () => {
       const { fake, api } = setup(true, RAMPS)
       api.addResult(input())
-      api.addResult(input({ analysisKey: 'k2', name: 'other' }))
+      api.addResult(input({ layerKey: 'k2', name: 'other' }))
       api.setVisible('layer-vector-result-1', false)
       api.setOpacity('layer-vector-result-1', 0.4)
       const before = api.layers.value.map((l) => l.id)
@@ -733,10 +791,23 @@ describe('useLayers', () => {
       expect(fake.layers.filter((id) => id.startsWith('layer-vector-result-1'))).toHaveLength(4) // nothing added or removed
     })
 
+    it('replaces the result of the layer for a region that moved: new bounds and geometry type, the rest stays (CR-13)', () => {
+      const { fake, api } = setup(true, RAMPS)
+      api.addResult(input())
+      api.setOpacity('layer-vector-result-1', 0.4)
+      const moved: RegionGeometry = { type: 'Polygon', coordinates: [[[30, 40], [32, 40], [32, 41], [30, 40]]] }
+      expect(api.addResult(input({ geometry: moved, properties: { mean: 0.7, computedAt: 't2' } }))).toBe('updated')
+      expect(api.layers.value).toHaveLength(1)
+      expect(api.layers.value[0]).toMatchObject({ id: 'layer-vector-result-1', bounds: [30, 40, 32, 41], geometryTypes: ['Polygon'], opacity: 0.4 })
+      expect(regionOf(dataOf(fake)).geometry).toEqual(moved)
+      api.addResult(input({ geometry: MULTI }))
+      expect(api.layers.value[0]).toMatchObject({ bounds: [0, 0, 6, 6], geometryTypes: ['MultiPolygon'] })
+    })
+
     it('makes a new layer for other inputs, and for the same inputs once the old layer was removed', () => {
       const { api } = setup(true, RAMPS)
       expect(api.addResult(input())).toBe('added')
-      expect(api.addResult(input({ analysisKey: 'k2' }))).toBe('added')
+      expect(api.addResult(input({ layerKey: 'k2' }))).toBe('added')
       api.remove('layer-vector-result-1')
       expect(api.addResult(input())).toBe('added')
       expect(api.layers.value).toHaveLength(2)
@@ -874,7 +945,7 @@ describe('useLayers', () => {
       api.addResult(input())
       api.addVector(vectorMeta('v1'))
       api.zoomTo('layer-vector-result-1')
-      expect(fake.flies[0]).toEqual([[[10, 20], [12, 21]], { padding: 40, maxZoom: 16 }])
+      expect(fake.flies[0]).toEqual(['fitBounds', [[10, 20], [12, 21]], { padding: 40, maxZoom: 16, animate: false }])
       api.moveUp('layer-vector-result-1')
       expect(api.layers.value[0].id).toBe('layer-vector-result-1')
       api.remove('layer-vector-result-1')

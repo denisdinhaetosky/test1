@@ -42,6 +42,14 @@ def geo_three_band_tif(fixture_dir: Path) -> Path:
                   photometric="MINISBLACK", colorinterp=[ColorInterp.undefined] * 3, **_geo_profile())
 
 
+@pytest.fixture(scope="session")
+def geo_two_band_tif(fixture_dir: Path) -> Path:
+    """2 bands uint16 (no colour information, so fallback-gray) 256 x 256; band n holds col + 100, col + 1000."""
+    col = np.tile(np.arange(256, dtype=np.uint16), (256, 1))
+    return _write(fixture_dir / "geo_two_band.tif", np.stack([col + 100, col + 1000]),
+                  photometric="MINISBLACK", colorinterp=[ColorInterp.undefined] * 2, **_geo_profile())
+
+
 def styled_url(raster_id: str, z: int, x: int, y: int, v: str | None = V, **params: str) -> str:
     query = {**({"v": v} if v else {}), **params}
     return f"/api/rasters/{raster_id}/map-tiles/{z}/{x}/{y}.png?{urlencode(query)}"
@@ -160,8 +168,8 @@ def test_any_mode_on_any_raster(client: TestClient, geo_two_level_tif: Path, geo
 
 
 # TC-BE10-06
-def test_default_stretch_when_min_max_are_absent(client: TestClient, storage: Storage, geo_three_band_tif: Path) -> None:
-    raster_id = upload_id(client, geo_three_band_tif)
+def test_default_stretch_when_min_max_are_absent(client: TestClient, storage: Storage, geo_two_band_tif: Path) -> None:
+    raster_id = upload_id(client, geo_two_band_tif)
     assert meta(client, raster_id)["render"]["mode"] == "fallback-gray"
     metadata = storage.load_metadata(raster_id)
     metadata["render"]["stretch"] = [{"min": 0.0, "max": 1000.0}]  # distinguishable from any P2-98
@@ -278,3 +286,76 @@ def test_styled_tile_is_a_256_px_png(client: TestClient, geo_two_level_tif: Path
     response = client.get(styled_url(raster_id, z, x, y, mode="ramp", bands="1", ramp="viridis"))
     image = Image.open(io.BytesIO(response.content))
     assert response.headers["content-type"] == "image/png" and image.size == (256, 256) and image.mode == "RGBA"
+
+
+# TC-BE18-01: one number is the same as the same number for every band (byte for byte)
+def test_one_value_equals_the_same_value_per_band(client: TestClient, geo_three_band_tif: Path) -> None:
+    raster_id = upload_id(client, geo_three_band_tif)
+    z, x, y = center_tile(client, raster_id)
+    shared = client.get(styled_url(raster_id, z, x, y, mode="rgb", bands="1,2,3", min="0", max="10000"))
+    each = client.get(styled_url(raster_id, z, x, y, mode="rgb", bands="1,2,3", min="0,0,0", max="10000,10000,10000"))
+    assert shared.status_code == each.status_code == 200
+    assert shared.content == each.content
+
+
+# TC-BE18-02: every band gets its own range, in the order of `bands`
+def test_rgb_with_a_range_per_band(client: TestClient, geo_three_band_tif: Path) -> None:
+    raster_id = upload_id(client, geo_three_band_tif)
+    col = 100  # the three bands hold 200, 1100 and 5100 here
+    ranges = {"mode": "rgb", "min": "0,1000,5000", "max": "1000,2000,6000"}
+    assert near(styled_pixel(client, raster_id, col, 128, bands="1,2,3", **ranges), (51, 26, 26, 255))
+    swapped = {"mode": "rgb", "min": "5000,1000,0", "max": "6000,2000,1000"}  # same ranges, bands reversed
+    assert near(styled_pixel(client, raster_id, col, 128, bands="3,2,1", **swapped), (26, 26, 51, 255))
+    below = {"mode": "rgb", "min": "300,0,0", "max": "400,10000,10000"}  # band 1 (200) is under its own minimum
+    assert styled_pixel(client, raster_id, col, 128, bands="1,2,3", **below)[0] == 0
+
+
+# TC-BE18-03
+@pytest.mark.parametrize("params", [
+    {"mode": "rgb", "bands": "1,2,3", "min": "0,0", "max": "9,9"},  # two values for three bands
+    {"mode": "rgb", "bands": "1,2,3", "min": "0,0,0,0", "max": "9,9,9,9"},
+    {"mode": "gray", "bands": "1", "min": "0,0,0", "max": "9,9,9"},  # three values for one band
+    {"mode": "gray", "bands": "1", "min": "0,0", "max": "9,9"},
+    {"mode": "rgb", "bands": "1,2,3", "min": "0", "max": "9,9,9"},  # min and max differ in length
+    {"mode": "rgb", "bands": "1,2,3", "min": "0,0,0", "max": "9"},
+    {"mode": "rgb", "bands": "1,2,3", "min": "0,5,0", "max": "9,5,9"},  # one pair with min == max
+    {"mode": "rgb", "bands": "1,2,3", "min": "0,9,0", "max": "9,3,9"},  # one pair with min > max
+    {"mode": "rgb", "bands": "1,2,3", "min": "0,,0", "max": "9,9,9"},  # empty item
+    {"mode": "rgb", "bands": "1,2,3", "min": "0,a,0", "max": "9,9,9"},
+    {"mode": "rgb", "bands": "1,2,3", "min": "0,0,0,", "max": "9,9,9"},
+    {"mode": "rgb", "bands": "1,2,3", "min": "0,0,0", "max": "9,9,1e39"},
+])
+def test_invalid_per_band_ranges(client: TestClient, geo_three_band_tif: Path, params: dict[str, str]) -> None:
+    raster_id = upload_id(client, geo_three_band_tif)
+    z, x, y = center_tile(client, raster_id)
+    response = client.get(styled_url(raster_id, z, x, y, **params))
+    assert_error(response, 422, "INVALID_RENDER_PARAMS")
+    detail = response.json()["detail"]
+    assert ("min" in detail or "max" in detail) and "/app" not in detail and "Traceback" not in detail
+
+
+# TC-BE18-04: without min/max a combination other than the upload's is stretched band by band
+def test_fallback_stretch_is_p2_98_of_each_band(client: TestClient, storage: Storage, geo_three_band_tif: Path,
+                                                geotiff_rgb_tif: Path) -> None:
+    raster_id = upload_id(client, geo_three_band_tif)
+    col = 100
+    values = (5100, 1100, 200)  # bands 3, 2, 1 at this column
+    expected = []
+    for band, value in zip((3, 2, 1), values):
+        p = client.get(f"/api/rasters/{raster_id}/stats", params={"bands": str(band)}).json()["presets"]["p2_98"]
+        expected.append(round(min(max((value - p["min"]) / (p["max"] - p["min"]), 0), 1) * 255))
+    pixel = styled_pixel(client, raster_id, col, 128, mode="rgb", bands="3,2,1")
+    assert near(pixel, (*expected, 255), 3)
+    # the three ranges differ, so a pooled range would give other colours
+    assert len({tuple(client.get(f"/api/rasters/{raster_id}/stats", params={"bands": str(b)}).json()["presets"]["p2_98"].values())
+                for b in (1, 2, 3)}) == 3
+    # the combination of the upload (rgb, bands 1,2,3) keeps the stretch stored at upload
+    rgb_id = upload_id(client, geotiff_rgb_tif)
+    assert meta(client, rgb_id)["render"]["mode"] == "rgb"
+    metadata = storage.load_metadata(rgb_id)
+    bands = metadata["render"]["bands"]
+    metadata["render"]["stretch"] = [{"min": 0.0, "max": 510.0}] * 3  # not a P2-98 of anything
+    storage.save_metadata(rgb_id, metadata)
+    stored = styled_pixel(client, rgb_id, 300, 300, mode="rgb", bands=",".join(map(str, bands)))
+    plain = styled_pixel(client, rgb_id, 300, 300, mode="rgb", bands=",".join(map(str, bands)), min="0", max="510")
+    assert stored == plain

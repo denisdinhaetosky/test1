@@ -127,6 +127,13 @@ def multiband_undefined_tif(fixture_dir: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
+def two_band_tif(fixture_dir: Path) -> Path:
+    """2 bands without colour information: too few for an RGB composite, so it stays fallback-gray (CR-12)."""
+    data = np.arange(2 * 64 * 64, dtype=np.uint16).reshape(2, 64, 64)
+    return _write(fixture_dir / "two_band.tif", data, photometric="MINISBLACK", colorinterp=[ColorInterp.undefined] * 2)
+
+
+@pytest.fixture(scope="session")
 def rgba_tif(fixture_dir: Path) -> Path:
     width, height = 200, 100
     data = np.full((4, height, width), 180, dtype=np.uint8)

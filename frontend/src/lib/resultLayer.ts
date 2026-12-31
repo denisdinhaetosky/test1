@@ -172,6 +172,8 @@ export function resultProperties({ response, rasterName, regionLabel, computedAt
     p90: stats.p90,
     pixelsValid: pixels.valid,
     pixelsInRegion: pixels.inRegion,
+    pixelsNodata: pixels.nodata,
+    pixelsZeroDenominator: pixels.zeroDenominator,
     regionAreaM2: region.regionAreaM2,
     validAreaM2: region.validAreaM2,
     coverage: region.coverage,

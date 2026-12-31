@@ -1,6 +1,7 @@
 import type { GeoJSONSourceSpecification, Map as MapLibreMap } from 'maplibre-gl'
 import { getCurrentScope, onScopeDispose, ref, watch, type Ref, type ShallowRef } from 'vue'
 import type { AnalysisZones, Ramp, RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
+import { DEFAULT_CAMERA_MOTION, type CameraMotion } from '../lib/cameraMotion'
 import {
   addLayer,
   layerIdOf,
@@ -55,8 +56,8 @@ export type AddResult = 'added' | 'existed' | 'not-displayable'
 
 /** What a finished index computation gives the map (CR-10, spec §5). */
 export interface ResultLayerInput {
-  /** Inputs of the computation: the same key updates the layer already on the map. */
-  analysisKey: string
+  /** Raster and region of the computation (`resultLayerKey`): the same key updates the layer already on the map. */
+  layerKey: string
   index: string
   /** Name before the ` (n)` that keeps result layer names apart. */
   name: string
@@ -69,6 +70,8 @@ export interface ResultLayerInput {
 export interface UseLayersOptions {
   /** Colour ramps of the server, for the colours of result layers; empty while not loaded (RdYlGn copy of the code is used). */
   ramps?: Ref<Ramp[]>
+  /** How the camera moves to a layer (the Settings choice); read at each move. Default: `DEFAULT_CAMERA_MOTION`. */
+  motion?: Ref<CameraMotion>
 }
 
 /**
@@ -186,16 +189,18 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   }
 
   /**
-   * Adds the layer that shows a computed result, or updates the one made from the same inputs when it is still on the
-   * map (CR-10 spec §3 #5): the data and the result change, the place, visibility, opacity, style and name stay.
+   * Adds the layer that shows a computed result, or replaces the result of the layer made for the same raster and
+   * region when it is still on the map (CR-13, spec CR-10 §3 #5): the data, the result, the bounds and the geometry
+   * type change (the region may have moved), the place, visibility, opacity, style and name stay.
    * The data stays in memory (`definitions`), so a new basemap gets the latest data back.
    */
   function addResult(input: ResultLayerInput): 'added' | 'updated' {
     const data = resultFeatureCollection(input.zones, input.geometry, input.properties)
-    const result = { analysisKey: input.analysisKey, index: input.index, properties: input.properties }
-    const existing = layers.value.find((l) => l.result?.analysisKey === input.analysisKey)
+    const result = { layerKey: input.layerKey, index: input.index, properties: input.properties }
+    const existing = layers.value.find((l) => l.result?.layerKey === input.layerKey)
     if (existing) {
-      layers.value = layers.value.map((l) => (l.id === existing.id ? { ...l, result } : l))
+      const bounds = geometryBbox(input.geometry) ?? existing.bounds
+      layers.value = layers.value.map((l) => (l.id === existing.id ? { ...l, result, bounds, geometryTypes: [input.geometry.type] } : l))
       const definition = definitions.get(existing.id)
       if (definition) definitions.set(existing.id, { ...definition, source: { ...(definition.source as GeoJSONSourceSpecification), data } })
       const instance = liveMap()
@@ -361,7 +366,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   function zoomTo(id: string): void {
     const layer = find(id)
     const instance = map.value
-    if (layer && instance) zoomToLayer(instance, layer)
+    if (layer && instance) zoomToLayer(instance, layer, options.motion?.value ?? DEFAULT_CAMERA_MOTION)
   }
 
   // Synchronous: the overlays must be back in the same tick as the new style, also when the style changed twice quickly.

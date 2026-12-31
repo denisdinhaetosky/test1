@@ -18,6 +18,8 @@ import type { LayersApi } from './useLayers'
 export interface PopupItem {
   layerId: string
   state: PixelState
+  /** The result the layer had when the item was listed: a new computation for the same region replaces it (CR-13). */
+  result: LogicalLayer['result']
 }
 
 /** An item with its layer, as the popup shows it. */
@@ -59,7 +61,7 @@ export function usePickResult(map: ShallowRef<MapLibreMap | null>, ready: Ref<bo
   const layerOf = (id: string): LogicalLayer | undefined => layersApi.layers.value.find((l) => l.id === id)
 
   function setItem(layerId: string, state: PixelState): void {
-    items.value = items.value.map((item) => (item.layerId === layerId ? { layerId, state } : item))
+    items.value = items.value.map((item) => (item.layerId === layerId ? { ...item, state } : item))
   }
 
   function cancel(layerId?: string): void {
@@ -131,7 +133,7 @@ export function usePickResult(map: ShallowRef<MapLibreMap | null>, ready: Ref<bo
     cancel()
     // The longitude of the click can be outside −180…180 on a world copy; the anchor keeps it, the request wraps it.
     point.value = { lng: event.lngLat.lng, lat: event.lngLat.lat }
-    items.value = found.map((l) => ({ layerId: l.id, state: { status: 'loading' } }))
+    items.value = found.map((l) => ({ layerId: l.id, state: { status: 'loading' }, result: l.result }))
     placeAnchor()
     for (const l of found) void load(l.id)
   }
@@ -198,12 +200,14 @@ export function usePickResult(map: ShallowRef<MapLibreMap | null>, ready: Ref<bo
     cursorSet = false
   })
 
-  // A removed or hidden layer leaves the popup; with no item left it closes.
+  // A removed or hidden layer leaves the popup, and so does a layer whose result was replaced (the value shown would be
+  // the old one); with no item left it closes.
   watch(
     layersApi.layers,
     (layers) => {
       if (items.value.length === 0) return
-      const keep = stillShown(items.value.map((i) => i.layerId), layers)
+      const shown = stillShown(items.value.map((i) => i.layerId), layers)
+      const keep = shown.filter((id) => layers.find((l) => l.id === id)?.result === items.value.find((i) => i.layerId === id)?.result)
       if (keep.length === items.value.length) return
       for (const item of items.value) if (!keep.includes(item.layerId)) cancel(item.layerId)
       items.value = items.value.filter((i) => keep.includes(i.layerId))

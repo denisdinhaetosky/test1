@@ -16,7 +16,7 @@ from rasterio.windows import Window
 
 from app.services.raster import RenderSpec
 
-RENDER_VERSION = 1
+RENDER_VERSION = 2
 
 
 def fit_size(width: int, height: int, max_size: int) -> tuple[int, int]:
