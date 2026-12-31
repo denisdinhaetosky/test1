@@ -15,6 +15,7 @@ import {
   resultClassRows,
   resultSummary,
   subtitleOf,
+  zonesEstimated,
 } from './resultView'
 
 const RDYLGN: Ramp = { id: 'rdylgn', name: 'RdYlGn', stops: [[0, '#a50026'], [0.5, '#ffffbf'], [1, '#006837']] }
@@ -149,5 +150,24 @@ describe('resultSummary', () => {
     const v = resultSummary({})
     expect(v.stats.every((s) => s.value === '–')).toBe(true)
     expect(v.classes).toEqual([])
+  })
+})
+
+describe('zonesEstimated', () => {
+  it('is null when the band polygons come from the pixels of the file', () => {
+    expect(zonesEstimated({ zonesEstimated: false, zonesDecimation: 1 })).toBeNull()
+    expect(zonesEstimated({})).toBeNull()
+  })
+
+  it('has a badge and a sentence with the reduction when the grid is coarser than the file', () => {
+    expect(zonesEstimated({ zonesEstimated: true, zonesDecimation: 24 })).toEqual({
+      badge: 'Ước lượng',
+      note: 'Màu trên bản đồ vẽ từ ảnh đã giảm độ phân giải 24 lần. Giá trị pixel trong popup đọc từ file gốc.',
+    })
+  })
+
+  it('does not depend on the statistics being estimated', () => {
+    expect(subtitleOf({ indexName: 'NDVI', mean: 0.5, estimated: false, zonesEstimated: true, zonesDecimation: 4 })).not.toContain('ước lượng')
+    expect(zonesEstimated({ estimated: false, zonesEstimated: true, zonesDecimation: 4 })).not.toBeNull()
   })
 })

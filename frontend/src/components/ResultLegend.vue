@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiBadge from './ui/UiBadge.vue'
 /** Colour scale of a result layer (CR-10 spec §8.2): one cell for each value band of the map, drawn in its colour. */
 defineProps<{
   /** Colour of each cell, from the lowest band to the highest. */
@@ -7,6 +8,8 @@ defineProps<{
   label: string
   note: string
   ticks: string[]
+  /** Set when the band polygons come from a grid coarser than the file: a badge and a sentence under the scale. */
+  estimated?: { badge: string; note: string } | null
 }>()
 </script>
 
@@ -19,5 +22,9 @@ defineProps<{
       <span v-for="tick in ticks" :key="tick">{{ tick }}</span>
     </div>
     <p class="m-0 text-xs text-muted">{{ note }}</p>
+    <p v-if="estimated" class="m-0 flex items-start gap-1.5 text-xs text-muted">
+      <UiBadge variant="warning">{{ estimated.badge }}</UiBadge>
+      <span>{{ estimated.note }}</span>
+    </p>
   </div>
 </template>

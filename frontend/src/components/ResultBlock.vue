@@ -6,7 +6,7 @@ import { formatPercent } from '../lib/analysis'
 import type { LogicalLayer } from '../lib/layerStack'
 import { rampStops } from '../lib/resultLayer'
 import { legendLabel, legendNote, RESULT_BLOCK_TITLE, resultAriaLabels } from '../lib/resultMessages'
-import { gradientOf, legendCells, legendStep, rampName, rangeOf } from '../lib/resultView'
+import { gradientOf, legendCells, legendStep, rampName, rangeOf, zonesEstimated } from '../lib/resultView'
 import ResultLegend from './ResultLegend.vue'
 import ResultSummary from './ResultSummary.vue'
 
@@ -29,6 +29,7 @@ const indexName = computed(() => String(props.layer.result?.properties.indexName
       :label="legendLabel(indexName, name)"
       :note="legendNote(name, legendStep(range.min, range.max))"
       :ticks="[range.min, (range.min + range.max) / 2, range.max].map(formatPercent)"
+      :estimated="zonesEstimated(layer.result.properties)"
     />
     <ResultSummary :properties="layer.result.properties" :name="layer.name" :gradient="gradientOf(stops)" />
   </section>

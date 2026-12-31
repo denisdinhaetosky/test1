@@ -181,6 +181,7 @@ Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
 
 - Chú giải: thanh gradient của ramp từ −1 đến 1 với nhãn −1, 0, 1 (và tên ramp). Nhãn cho người đọc màn hình: "Thang màu NDVI từ −1 đến 1".
 - Số liệu: cùng nội dung popup (mục 8.3) trừ phần giá trị pixel: mean, median, min, max, pixel hợp lệ / trong vùng, diện tích, tỷ lệ theo lớp, nhãn "ước lượng", cảnh báo `outOfRange`, cảnh báo `coverage < 0,95` như thẻ kết quả CR-09. Định dạng số `vi-VN`, `tabular-nums`, dùng hàm của `lib/analysis.ts`.
+- Lưới dải thô hơn file (`zones.estimated`, mục 4.3): huy hiệu "Ước lượng" và một câu dưới chú giải ("Màu trên bản đồ vẽ từ ảnh đã giảm độ phân giải n lần. Giá trị pixel trong popup đọc từ file gốc."). Dòng phụ chỉ ghi "ước lượng" khi số liệu thống kê là ước lượng (`estimated`). Bổ sung ở INT-06, vì kết quả nghiệm thu #8 cần nhãn cho lưới dải.
 - Đây là đường bàn phím để đọc số liệu.
 
 ### 8.3. Popup

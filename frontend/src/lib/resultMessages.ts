@@ -7,6 +7,9 @@ export const RESULT_FIELD_LABELS = { ramp: 'Dải màu', fill: 'Tô vùng' }
 export const RESULT_STYLE_NOTE = 'Đổi dải màu hoặc độ đục chỉ đổi cách hiển thị, không tính lại.'
 export const RESULT_RESTORE_LABEL = 'Khôi phục mặc định'
 export const RESULT_ESTIMATED_BADGE = ESTIMATED_BADGE
+/** The band polygons were made on a grid coarser than the file (spec §4.3): the map colours are an estimate, the numbers may not be. */
+export const zonesEstimatedNote = (decimation: number): string =>
+  `Màu trên bản đồ vẽ từ ảnh đã giảm độ phân giải ${decimation} lần. Giá trị pixel trong popup đọc từ file gốc.`
 export const RESULT_ESTIMATED_NOTE = 'Tính trên ảnh đã giảm độ phân giải. Số liệu là ước lượng.'
 
 /** Under the legend: which ramp it shows and what one cell is. `step` is already formatted ("0,1"). */

@@ -2,7 +2,7 @@
 import type { Ramp } from './api'
 import { classRows, formatArea, formatCount, formatIndex, formatPercent, coverageWarningPercent, type ClassRow, type RampStops } from './analysis'
 import { coverageNotice, outOfRangeNotice, NDVI_CLASS_INFO } from './analysisMessages'
-import { BAND_LINE, resultSubtitle } from './resultMessages'
+import { BAND_LINE, RESULT_ESTIMATED_BADGE, resultSubtitle, zonesEstimatedNote } from './resultMessages'
 import { defaultResultStyle, displayOf, zoneColor, type ResultProperties, type ResultStyle } from './resultLayer'
 
 /** Cells of the legend: one for each value band of the map. */
@@ -99,6 +99,13 @@ export function resultSummary(p: ResultProperties): ResultSummaryView {
     outOfRange: outOfRange > 0 ? outOfRangeNotice(formatCount(outOfRange), formatPercent((outOfRange / Math.max(1, valid)) * 100)) : null,
     estimated: p.estimated === true,
   }
+}
+
+/** The label under the legend when the band polygons come from a grid coarser than the file; `null` otherwise (spec §10, §11 #8). */
+export function zonesEstimated(p: ResultProperties): { badge: string; note: string } | null {
+  if (p.zonesEstimated !== true) return null
+  const decimation = Number(p.zonesDecimation)
+  return { badge: RESULT_ESTIMATED_BADGE, note: zonesEstimatedNote(Number.isFinite(decimation) && decimation > 1 ? decimation : 2) }
 }
 
 /** Index range the ramp is mapped on, for the legend labels. */
