@@ -254,9 +254,14 @@ function setText(which: 'min' | 'max', event: Event): void {
   else maxText.value = text
 }
 
-/** Applied on Enter or when the box loses focus. Something that is not a number puts the old value back. */
+/**
+ * Applied on Enter or when the box loses focus. Something that is not a number puts the old value back. A box whose
+ * text is what it showed already was not edited: leaving it changes nothing (no "Tùy chỉnh", no reflow that would
+ * make the click that took the focus miss its button).
+ */
 function commitNumber(which: 'min' | 'max'): void {
   const text = (which === 'min' ? minText : maxText).value.trim()
+  if (text === (range.value ? format(range.value[which]) : '')) return
   const value = text === '' ? Number.NaN : Number(text)
   const base = withDisplayedRange(props.meta, style.value)
   const next = Number.isFinite(value)
