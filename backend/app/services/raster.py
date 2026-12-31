@@ -12,6 +12,7 @@ from rasterio.errors import NotGeoreferencedWarning, RasterioIOError
 
 from app.config import Settings
 from app.errors import AppError
+from app.services.bands import choose_rgb_bands, extract_band_info
 
 COMPLEX_DTYPES = {"complex64", "complex128", "complex_int16"}
 
@@ -20,6 +21,7 @@ COMPLEX_DTYPES = {"complex64", "complex128", "complex_int16"}
 class RenderSpec:
     mode: str  # rgb | rgba | gray | fallback-gray | palette
     bands: list[int]
+    source: str | None = None  # rgb/rgba only: colorInterp | description | wavelength | bandOrder (CR-12)
 
 
 def open_raster(path: Path, settings: Settings) -> rasterio.DatasetReader:
@@ -71,15 +73,12 @@ def extract_metadata(src: rasterio.DatasetReader) -> dict[str, Any]:
 
 
 def choose_render(src: rasterio.DatasetReader) -> RenderSpec:
+    """Default way to show the raster (CR-12: multi-band rasters are RGB when 3 bands can be told apart as colours)."""
+    chosen = choose_rgb_bands(extract_band_info(src))
+    if chosen:
+        mode, bands, source = chosen
+        return RenderSpec(mode, bands, source)
     interp = list(src.colorinterp)
-
-    def band_of(ci: ColorInterp) -> int | None:
-        return interp.index(ci) + 1 if ci in interp else None
-
-    rgb = [band_of(ColorInterp.red), band_of(ColorInterp.green), band_of(ColorInterp.blue)]
-    if all(rgb):
-        mode = "rgba" if ColorInterp.alpha in interp else "rgb"
-        return RenderSpec(mode, rgb)  # type: ignore[arg-type]
     if src.count == 1:
         if interp[0] == ColorInterp.palette and src.dtypes[0] in ("uint8", "uint16") and has_colormap(src):
             return RenderSpec("palette", [1])

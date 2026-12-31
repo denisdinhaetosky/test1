@@ -146,7 +146,7 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈
 - Raster cũ có `stretch` trong metadata tính theo quy tắc cũ, cần tính lại thumbnail và metadata. Có thể dùng một script nhỏ hoặc xoá raster rồi upload lại.
 - Thư mục `v1/` cũ không còn được dùng, có thể xoá thủ công. Dữ liệu gốc không bị ảnh hưởng.
 
-**Trong MVP:** version luôn là `1`. Mục này chỉ là chuẩn bị để đổi quy tắc render sau này không gây lỗi cache. Chi phí gần như bằng 0: thêm một tầng thư mục.
+**Trong MVP:** version luôn là `1` (CR-12 nâng lên `2`, xem §7.11). Mục này chỉ là chuẩn bị để đổi quy tắc render sau này không gây lỗi cache. Chi phí gần như bằng 0: thêm một tầng thư mục.
 
 ## 4. Definition of Done (áp dụng cho mọi task)
 

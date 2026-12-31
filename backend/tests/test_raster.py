@@ -31,12 +31,13 @@ def test_metadata_geotiff(geotiff_rgb_tif: Path, settings: Settings) -> None:
 @pytest.mark.parametrize(
     ("fixture", "expected"),
     [
-        ("rgb_nocrs_tif", RenderSpec("rgb", [1, 2, 3])),
-        ("rgba_tif", RenderSpec("rgba", [1, 2, 3])),
+        ("rgb_nocrs_tif", RenderSpec("rgb", [1, 2, 3], "colorInterp")),
+        ("rgba_tif", RenderSpec("rgba", [1, 2, 3], "colorInterp")),
         ("palette_tif", RenderSpec("palette", [1])),
         ("gray_uint16_nodata_tif", RenderSpec("gray", [1])),
         ("small_tif", RenderSpec("gray", [1])),
-        ("multiband_undefined_tif", RenderSpec("fallback-gray", [1])),
+        ("multiband_undefined_tif", RenderSpec("rgb", [1, 2, 3], "bandOrder")),  # CR-12: 4 bands, no information
+        ("two_band_tif", RenderSpec("fallback-gray", [1])),
     ],
 )
 def test_choose_render(request: pytest.FixtureRequest, settings: Settings, fixture: str,

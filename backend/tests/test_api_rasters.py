@@ -45,10 +45,12 @@ def test_upload_rgb_without_crs(client: TestClient, rgb_nocrs_tif: Path) -> None
     assert meta["crs"] is None and meta["transform"] is None
     assert (meta["tileSize"], meta["tileColumns"], meta["tileRows"]) == (512, 2, 2)
     assert meta["outputSizes"] == [128, 512]
-    assert meta["render"] == {"version": 1, "mode": "rgb", "bands": [1, 2, 3], "stretch": None}
+    assert meta["render"] == {
+        "version": 2, "mode": "rgb", "bands": [1, 2, 3], "source": "colorInterp", "stretch": None,
+    }
     assert meta["filename"] == "rgb_nocrs.tif"
     assert meta["sizeBytes"] == rgb_nocrs_tif.stat().st_size
-    assert meta["thumbnailUrl"] == f"/api/rasters/{meta['id']}/thumbnail.png"
+    assert meta["thumbnailUrl"] == f"/api/rasters/{meta['id']}/thumbnail.png?v=2"
     assert meta["createdAt"].endswith("Z")
 
 

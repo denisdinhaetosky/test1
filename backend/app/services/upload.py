@@ -85,9 +85,10 @@ def process_upload(
                 "version": RENDER_VERSION,
                 "mode": spec.mode,
                 "bands": spec.bands,
+                "source": spec.source,
                 "stretch": thumbnail.stretch,
             },
-            "thumbnailUrl": f"/api/rasters/{raster_id}/thumbnail.png",
+            "thumbnailUrl": f"/api/rasters/{raster_id}/thumbnail.png?v={RENDER_VERSION}",
             "thumbnailWidth": thumbnail.width,
             "thumbnailHeight": thumbnail.height,
         }

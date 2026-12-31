@@ -15,7 +15,7 @@ from tests.conftest import GEO_ORIGIN, GEO_RES, PALETTE
 from tests.test_api_rasters import assert_error, upload
 
 TMS = tms.get("WebMercatorQuad")
-V = "r1-m1"
+V = "r2-m1"
 
 
 def upload_id(client: TestClient, path: Path) -> str:

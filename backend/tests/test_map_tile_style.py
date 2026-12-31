@@ -42,6 +42,14 @@ def geo_three_band_tif(fixture_dir: Path) -> Path:
                   photometric="MINISBLACK", colorinterp=[ColorInterp.undefined] * 3, **_geo_profile())
 
 
+@pytest.fixture(scope="session")
+def geo_two_band_tif(fixture_dir: Path) -> Path:
+    """2 bands uint16 (no colour information, so fallback-gray) 256 x 256; band n holds col + 100, col + 1000."""
+    col = np.tile(np.arange(256, dtype=np.uint16), (256, 1))
+    return _write(fixture_dir / "geo_two_band.tif", np.stack([col + 100, col + 1000]),
+                  photometric="MINISBLACK", colorinterp=[ColorInterp.undefined] * 2, **_geo_profile())
+
+
 def styled_url(raster_id: str, z: int, x: int, y: int, v: str | None = V, **params: str) -> str:
     query = {**({"v": v} if v else {}), **params}
     return f"/api/rasters/{raster_id}/map-tiles/{z}/{x}/{y}.png?{urlencode(query)}"
@@ -160,8 +168,8 @@ def test_any_mode_on_any_raster(client: TestClient, geo_two_level_tif: Path, geo
 
 
 # TC-BE10-06
-def test_default_stretch_when_min_max_are_absent(client: TestClient, storage: Storage, geo_three_band_tif: Path) -> None:
-    raster_id = upload_id(client, geo_three_band_tif)
+def test_default_stretch_when_min_max_are_absent(client: TestClient, storage: Storage, geo_two_band_tif: Path) -> None:
+    raster_id = upload_id(client, geo_two_band_tif)
     assert meta(client, raster_id)["render"]["mode"] == "fallback-gray"
     metadata = storage.load_metadata(raster_id)
     metadata["render"]["stretch"] = [{"min": 0.0, "max": 1000.0}]  # distinguishable from any P2-98

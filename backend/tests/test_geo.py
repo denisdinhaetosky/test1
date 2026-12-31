@@ -35,10 +35,10 @@ def test_geotiff_4326_is_map_displayable(client: TestClient, geotiff_rgb_tif: Pa
     assert_close(body["geographicBounds"], [103.6, 1.47 - 0.1024, 103.6 + 0.1024, 1.47])
     assert set(body["map"]) == {"bounds", "tileMatrixSet", "scheme", "tileSize", "minZoom", "maxZoom",
                                 "renderVersion", "tileUrlTemplate"}
-    assert body["map"]["tileUrlTemplate"] == f"/api/rasters/{body['id']}/map-tiles/{{z}}/{{x}}/{{y}}.png?v=r1-m1"
+    assert body["map"]["tileUrlTemplate"] == f"/api/rasters/{body['id']}/map-tiles/{{z}}/{{x}}/{{y}}.png?v=r2-m1"
     assert (body["map"]["tileMatrixSet"], body["map"]["scheme"], body["map"]["tileSize"]) == ("WebMercatorQuad", "xyz", 256)
     assert body["map"]["minZoom"] == 0
-    assert body["map"]["renderVersion"] == "r1-m1"
+    assert body["map"]["renderVersion"] == "r2-m1"
     assert body["scales"] == [1.0, 1.0, 1.0]
     assert body["offsets"] == [0.0, 0.0, 0.0]
     assert body["maskFlags"] == [["all_valid"]] * 3
@@ -135,7 +135,7 @@ def test_old_metadata_is_backfilled_once(client: TestClient, settings: Settings,
     monkeypatch.setattr("app.services.geo.rasterio.open", lambda *a, **k: (opened.append(a), real_open(*a, **k))[1])
 
     first = client.get(f"/api/rasters/{raster_id}").json()
-    assert first["mapDisplayable"] is True and first["map"]["renderVersion"] == "r1-m1"
+    assert first["mapDisplayable"] is True and first["map"]["renderVersion"] == "r2-m1"
     assert first["overviewsExternal"] is False
     assert json.loads(path.read_text(encoding="utf-8"))["mapDisplayable"] is True  # saved to disk
     after_first = len(opened)
@@ -162,8 +162,8 @@ def test_map_render_version_change_recomputes_map(client: TestClient, geotiff_38
     raster_id = upload_ok(client, geotiff_3857_tif)["id"]
     monkeypatch.setattr("app.services.geo.MAP_RENDER_VERSION", 2)
     body = client.get(f"/api/rasters/{raster_id}").json()
-    assert body["map"]["renderVersion"] == "r1-m2"
-    assert body["map"]["tileUrlTemplate"].endswith("?v=r1-m2")
+    assert body["map"]["renderVersion"] == "r2-m2"
+    assert body["map"]["tileUrlTemplate"].endswith("?v=r2-m2")
 
 
 # TC-BE06-11

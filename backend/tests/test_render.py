@@ -11,8 +11,8 @@ from app.services.raster import choose_render, open_raster
 from app.services.render import RENDER_VERSION, compute_stretch, fit_size, read_data, to_png
 
 
-def test_render_version_is_one() -> None:
-    assert RENDER_VERSION == 1
+def test_render_version_is_two() -> None:  # CR-12: the default band choice changed
+    assert RENDER_VERSION == 2
 
 
 # TC-BE02-13
@@ -160,8 +160,8 @@ def test_uint8_rgb_keeps_pixel_values(rgb_nocrs_tif: Path, settings: Settings) -
     assert (pixels[..., 3] == 255).all()
 
 
-def test_fallback_gray_png_is_la(multiband_undefined_tif: Path, settings: Settings) -> None:
-    with open_raster(multiband_undefined_tif, settings) as src:
+def test_fallback_gray_png_is_la(two_band_tif: Path, settings: Settings) -> None:
+    with open_raster(two_band_tif, settings) as src:
         png, stretch = _render(src, None, (src.width, src.height), use_stretch=True)
     assert stretch is not None and len(stretch) == 1
     assert _png(png).mode == "LA"

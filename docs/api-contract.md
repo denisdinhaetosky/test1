@@ -38,12 +38,13 @@ Base prefix `/api`. JSON dùng camelCase.
   "tileRows": 8,
   "outputSizes": [128, 512],
   "render": {
-    "version": 1,
+    "version": 2,
     "mode": "rgb",
     "bands": [1, 2, 3],
+    "source": "colorInterp",
     "stretch": [{"min": 112, "max": 3051}, {"min": 98, "max": 2877}, {"min": 85, "max": 2650}]
   },
-  "thumbnailUrl": "/api/rasters/3f2b.../thumbnail.png",
+  "thumbnailUrl": "/api/rasters/3f2b.../thumbnail.png?v=2",
   "thumbnailWidth": 512,
   "thumbnailHeight": 512
 }
@@ -53,6 +54,14 @@ Base prefix `/api`. JSON dùng camelCase.
 - `crs`, `transform`, `nodata` có thể là `null` (TIFF thường).
 - `nodata`: số, hoặc chuỗi `"nan"` / `"inf"` / `"-inf"` khi giá trị NoData không hữu hạn (JSON không có NaN/Infinity).
 - `render.mode` ∈ `rgb | rgba | gray | fallback-gray | palette`.
+- `render.version` = 2 từ CR-12 (BE-19); raster upload trước đó giữ 1 cho đến khi chạy script tính lại (BE-20) và vẫn phục vụ bình thường theo quy tắc cũ (không có `render.source`). `thumbnailUrl` có `?v={render.version}` để thumbnail mới không bị trình duyệt dùng ảnh cũ; endpoint bỏ qua query.
+- `render.source` (CR-12): `colorInterp` | `description` | `wavelength` | `bandOrder` khi `mode` là `rgb`/`rgba`, `null` với mode khác. Quy tắc chọn R/G/B của ảnh nhiều band, theo thứ tự (spec [CR-12 §4.1](../specs/default-render-mode-spec.md)):
+  1. `colorInterp` của band là `red`/`green`/`blue`;
+  2. tên band (chữ thường, gộp khoảng trắng) đúng bằng `red`/`green`/`blue`;
+  3. `CENTRAL_WAVELENGTH_UM` (domain `IMAGERY`) trong blue 0,45–0,52, green 0,52–0,60, red 0,62–0,69 µm;
+  4. `bandOrder`: ≥ 3 band không phải alpha, lấy 3 band đầu tiên làm R, G, B (giao diện ghi nhãn "màu ghép theo thứ tự band").
+
+  Một mức chỉ được dùng khi chỉ ra **đúng một band cho mỗi màu** và 3 band khác nhau (một band nằm đúng biên 0,52 thuộc cả blue và green nên mức wavelength bị bỏ qua); không trộn kết quả của hai mức. Band `alpha` không bao giờ là màu và làm `mode` thành `rgba`. Còn lại (1 band: `palette`/`gray` như cũ; 2 band hoặc ít hơn 3 band không phải alpha: `fallback-gray` band 1). Không đoán theo mã band (`B4`…). `indexBandSuggestion` không đổi.
 - `render.stretch` là `null` khi không stretch (uint8 hoặc palette).
 
 ## Định dạng lỗi

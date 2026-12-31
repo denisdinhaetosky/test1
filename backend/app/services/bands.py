@@ -21,11 +21,20 @@ logger = logging.getLogger("app")
 
 RED_WAVELENGTH_UM = (0.62, 0.69)
 NIR_WAVELENGTH_UM = (0.76, 0.90)
-DESCRIPTIONS = {"red": ("red",), "nir": ("nir", "near infrared", "near-infrared")}
+GREEN_WAVELENGTH_UM = (0.52, 0.60)  # CR-12: only used to pick the default R/G/B, not for the index suggestion
+BLUE_WAVELENGTH_UM = (0.45, 0.52)
+DESCRIPTIONS = {
+    "red": ("red",), "green": ("green",), "blue": ("blue",), "nir": ("nir", "near infrared", "near-infrared"),
+}
 SOURCES = ("colorInterp", "description", "wavelength")
 ROLES = ("red", "nir")
-COLOR_INTERP = {"red": ColorInterp.red, "nir": ColorInterp.nir}
-WAVELENGTH_RANGES = {"red": RED_WAVELENGTH_UM, "nir": NIR_WAVELENGTH_UM}
+RGB_ROLES = ("red", "green", "blue")
+COLOR_INTERP = {
+    "red": ColorInterp.red, "green": ColorInterp.green, "blue": ColorInterp.blue, "nir": ColorInterp.nir,
+}
+WAVELENGTH_RANGES = {
+    "red": RED_WAVELENGTH_UM, "green": GREEN_WAVELENGTH_UM, "blue": BLUE_WAVELENGTH_UM, "nir": NIR_WAVELENGTH_UM,
+}
 
 
 def _wavelength_um(src: rasterio.DatasetReader, band: int) -> float | None:
@@ -83,6 +92,31 @@ def suggest_index_bands(band_info: list[dict[str, Any]]) -> dict[str, Any]:
                 suggestion["source"][role] = source
             break
     return suggestion
+
+
+def choose_rgb_bands(band_info: list[dict[str, Any]]) -> tuple[str, list[int], str] | None:
+    """`(mode, [red, green, blue], source)` for a multi-band raster, or None when it has fewer than 3 colour bands.
+
+    Spec CR-12 §4.1. The sources are tried in order (colour interpretation, band description, central wavelength,
+    band order). A source is used only when it names exactly one band for each colour and the three bands differ;
+    otherwise the next source is tried, and results of two sources are never mixed. Alpha bands are never a colour.
+    The mode is `rgba` when the file has an alpha band, `rgb` otherwise.
+    """
+    colour = [entry for entry in band_info if entry["colorInterp"] != "alpha"]
+    if len(colour) < 3:
+        return None
+    mode = "rgba" if len(colour) != len(band_info) else "rgb"
+    for source in SOURCES:
+        picked = []
+        for role in RGB_ROLES:
+            bands = [entry["band"] for entry in colour if _matches(role, source, entry)]
+            if len(bands) != 1:
+                break
+            picked.append(bands[0])
+        else:
+            if len(set(picked)) == 3:
+                return mode, picked, source
+    return mode, [entry["band"] for entry in colour[:3]], "bandOrder"
 
 
 def band_fields(src: rasterio.DatasetReader) -> dict[str, Any]:

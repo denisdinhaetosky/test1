@@ -34,12 +34,12 @@ Bối cảnh: `choose_render` (`backend/app/services/raster.py`) chỉ chọn RG
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mỗi mức đúng spec §4.1 với `bandInfo` giả: nhãn màu; tên band; bước sóng; thứ tự band; mức có tên trùng hoặc thiếu màu thì sang mức sau; không trộn mức.
-- [ ] AC2: Alpha ở mọi vị trí → `rgba` và không bị chọn làm màu; ≥ 3 band không phải alpha mới dùng `bandOrder`; 2 band → `fallback-gray`; 1 band, palette như cũ.
-- [ ] AC3: Upload các file của spec §4.3 (fixture tổng hợp + `sentinel2_small.tif` nếu có trong mẫu) cho đúng mode, band, `source`, `render.version = 2`, `thumbnailUrl` có `?v=2`.
-- [ ] AC4: `indexBandSuggestion` không đổi với mọi fixture.
-- [ ] AC5: Raster metadata version 1 vẫn trả thumbnail, tile legacy, map tile như trước; pytest toàn bộ pass.
-- [ ] AC6: API contract cập nhật.
+- [x] AC1: Mỗi mức đúng spec §4.1 với `bandInfo` giả: nhãn màu; tên band; bước sóng; thứ tự band; mức có tên trùng hoặc thiếu màu thì sang mức sau; không trộn mức.
+- [x] AC2: Alpha ở mọi vị trí → `rgba` và không bị chọn làm màu; ≥ 3 band không phải alpha mới dùng `bandOrder`; 2 band → `fallback-gray`; 1 band, palette như cũ.
+- [x] AC3: Upload các file của spec §4.3 (fixture tổng hợp + `sentinel2_small.tif` nếu có trong mẫu) cho đúng mode, band, `source`, `render.version = 2`, `thumbnailUrl` có `?v=2`.
+- [x] AC4: `indexBandSuggestion` không đổi với mọi fixture.
+- [x] AC5: Raster metadata version 1 vẫn trả thumbnail, tile legacy, map tile như trước; pytest toàn bộ pass.
+- [x] AC6: API contract cập nhật.
 
 ## Test cases
 
@@ -58,4 +58,19 @@ Bối cảnh: `choose_render` (`backend/app/services/raster.py`) chỉ chọn RG
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+2026-12-31. `docker compose run --rm backend pytest`: **580 passed** (trước BE-19: 564; thêm `tests/test_default_rgb.py` 15 ca).
+
+| TC | Kết quả |
+|---|---|
+| TC-BE19-01 | Pass: 8 ca đủ 4 mức (nhãn màu, tên không phân biệt hoa thường/khoảng trắng, bước sóng, thứ tự band); tên thắng bước sóng; mã `B2/B3/B4` không được đoán |
+| TC-BE19-02 | Pass: tên `Red` hai lần → bỏ mức tên, dùng bước sóng; thiếu blue ở mức bước sóng → `bandOrder`; mức nửa vời không trộn; band nằm đúng 0,52 thuộc cả blue và green → bỏ mức; 0,44 ngoài khoảng |
+| TC-BE19-03 | Pass: alpha ở band 1 và band 4 → `rgba` với 3 band không phải alpha; band alpha tên `Red` không là màu; 2 band, 1 band, rỗng → `None` (`fallback-gray`/`gray` như cũ) |
+| TC-BE19-04 | Pass: 4 band `Blue, Green, Red, NIR` → `rgb` 3,2,1 `description`; 4 band không thông tin → `rgb` 1,2,3 `bandOrder` (stretch 3 cặp); 3 band bước sóng → `wavelength`; `render.version` 2, `thumbnailUrl` `?v=2`, `map.renderVersion` `r2-m1`; rgba/palette/gray/2 band đúng mode và `source` |
+| TC-BE19-05 | Pass: `indexBandSuggestion` của 4 band có tên vẫn red 3, nir 4; 4 band không thông tin và mã `B2…B8` vẫn `null` dù mặc định là `bandOrder`; toàn bộ test BE-12 (`test_bands.py`) không sửa |
+| TC-BE19-06 | Pass: metadata version 1 ghi tay (không `source`, `thumbnailUrl` không `?v`, `r1-m1`) → thumbnail, tile legacy (cache `v1/`), map tile (cache `r1-m1/`) đều 200 |
+
+Test cũ phải sửa vì đổi quy tắc/version (không phải vì hồi quy): chuỗi `r1-m1` → `r2-m1`, thư mục cache `v1` → `v2`, `render` và `thumbnailUrl` trong `test_upload_rgb_without_crs`, `RenderSpec` có `source`, `multiband_undefined_tif` (4 band không thông tin) giờ là `rgb` `bandOrder`. Hai test cần raster `fallback-gray` dùng fixture mới 2 band (`two_band_tif`, `geo_two_band_tif`). Test byte của tile mặc định (BE-10 TC-01) không sửa nội dung và vẫn pass: ảnh RGB không đổi, chỉ đổi đường dẫn cache.
+
+Thay đổi: `backend/app/services/bands.py` (`choose_rgb_bands`, khoảng bước sóng green/blue), `raster.py` (`RenderSpec.source`, `choose_render`), `render.py` (`RENDER_VERSION` 2), `upload.py` (`render.source`, `thumbnailUrl` có `?v=`), `docs/api-contract.md`, `tasks/README.md` §3.1.
+
+Ghi chú: `sentinel2_small.tif` không có trong repo (không có trong `make_samples.py`); dùng fixture tổng hợp cùng tên band `Blue, Green, Red, NIR`. Raster đã có trong `storage/` của người dùng chưa bị đổi (BE-20 làm việc đó, chỉ chạy khi người dùng đồng ý).

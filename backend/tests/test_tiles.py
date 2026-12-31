@@ -89,7 +89,7 @@ def test_second_request_uses_cache(client: TestClient, settings: Settings, rgb_i
     first, second = tile(client, rgb_id, 0, 0, 128), tile(client, rgb_id, 0, 0, 128)
     assert len(calls) == 1
     assert first.content == second.content
-    cached = settings.storage_dir / rgb_id / "cache" / "tiles" / "v1" / "0_0" / "128.png"
+    cached = settings.storage_dir / rgb_id / "cache" / "tiles" / "v2" / "0_0" / "128.png"
     assert cached.is_file() and cached.read_bytes() == first.content
     assert tile(client, rgb_id, 0, 0, 512).status_code == 200 and len(calls) == 2  # other size = other key
 
