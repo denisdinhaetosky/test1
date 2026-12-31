@@ -244,12 +244,17 @@ export interface AnalysisRequest {
 
 export type NdviClassId = 'water' | 'bare' | 'sparse' | 'dense'
 
+/** The region that was computed, as the server echoes it (BE-15): WGS84, 2D, same type as the request. */
+export type RegionGeometry =
+  | { type: 'Polygon'; coordinates: number[][][] }
+  | { type: 'MultiPolygon'; coordinates: number[][][][] }
+
 export interface AnalysisResponse {
   index: 'ndvi'
   rasterId: string
   bands: { red: number; nir: number }
   scaling: { red: BandScaling & { source: 'file' | 'override' }; nir: BandScaling & { source: 'file' | 'override' } }
-  region: { type: 'geometry' | 'vectorFeature'; vectorId?: string; fid?: number; regionAreaM2: number; validAreaM2: number; coverage: number }
+  region: { type: 'geometry' | 'vectorFeature'; vectorId?: string; fid?: number; geometry: RegionGeometry; regionAreaM2: number; validAreaM2: number; coverage: number }
   pixels: { inRegion: number; valid: number; nodata: number; zeroDenominator: number }
   resolution: { pixelSizeX: number; pixelSizeY: number; unit: string; decimation: number; estimated: boolean }
   stats: { min: number; max: number; mean: number; median: number; std: number; p10: number; p90: number }

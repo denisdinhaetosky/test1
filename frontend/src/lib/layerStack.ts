@@ -9,6 +9,15 @@ import { VECTOR_PALETTE, withVectorStyle, type VectorStyle } from './vectorStyle
 export type LayerKind = 'raster' | 'vector'
 export type Bounds = [number, number, number, number]
 
+/** What a result layer (CR-10) knows about the computation it shows. */
+export interface ResultInfo {
+  /** Inputs of the computation (`analysisKey`): the same inputs update this layer instead of adding another. */
+  analysisKey: string
+  index: string
+  /** The flat properties of the feature (spec §5.3): the popup and the row read the result from here. */
+  properties: Record<string, string | number | boolean>
+}
+
 export interface LogicalLayer {
   id: string
   datasetId: string
@@ -34,6 +43,8 @@ export interface LogicalLayer {
   vectorStyle?: VectorStyle
   /** Raster only: display style chosen while viewing (session only, CR-07). */
   style?: RasterStyle
+  /** Vector only: set on the layers made from an index computation (CR-10); they have no dataset on the server. */
+  result?: ResultInfo
   /** Last load error of this overlay (tiles or data). */
   error?: string
 }

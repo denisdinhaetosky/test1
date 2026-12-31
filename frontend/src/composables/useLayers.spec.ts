@@ -1,10 +1,10 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef, watch } from 'vue'
-import type { RasterMetadata, RasterStats, VectorMetadata } from '../lib/api'
+import type { RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
 import type { RasterStyle } from '../lib/rasterStyle'
 import { RECOVERY_QUIET_MS } from '../lib/sourceHealth'
-import { LAYER_ERROR_MESSAGE, STYLE_DEBOUNCE_MS, useLayers } from './useLayers'
+import { LAYER_ERROR_MESSAGE, STYLE_DEBOUNCE_MS, useLayers, type ResultLayerInput } from './useLayers'
 
 type Handler = (event: Record<string, unknown>) => void
 
@@ -13,14 +13,27 @@ function fakeMap() {
   const sources = new Set<string>()
   const tileSources = new Map<string, { tiles: string[]; setTiles(tiles: string[]): void }>()
   const setTilesCalls: [string, string[]][] = []
+  // GeoJSON sources: the data they were added with, and every `setData` since.
+  const dataSources = new Map<string, { data: unknown; setData(data: unknown): void }>()
+  const setDataCalls: [string, unknown][] = []
   const layers: string[] = []
   const handlers: Record<string, Handler[]> = {}
   const flies: unknown[] = []
   const calls: unknown[][] = []
   const map = {
-    getSource: (id: string) => (sources.has(id) ? (tileSources.get(id) ?? {}) : undefined),
-    addSource: (id: string, spec: { type: string; tiles?: string[] }) => {
+    getSource: (id: string) => (sources.has(id) ? (tileSources.get(id) ?? dataSources.get(id) ?? {}) : undefined),
+    addSource: (id: string, spec: { type: string; tiles?: string[]; data?: unknown }) => {
       sources.add(id)
+      if (spec?.type === 'geojson') {
+        const source = {
+          data: spec.data,
+          setData(data: unknown) {
+            source.data = data
+            setDataCalls.push([id, data])
+          },
+        }
+        dataSources.set(id, source)
+      }
       if (spec?.type !== 'raster') return
       const source = {
         tiles: [...(spec.tiles ?? [])],
@@ -40,6 +53,7 @@ function fakeMap() {
     removeSource: (id: string) => {
       sources.delete(id)
       tileSources.delete(id)
+      dataSources.delete(id)
     },
     getLayer: (id: string) => (layers.includes(id) ? {} : undefined),
     setLayoutProperty: (...args: unknown[]) => calls.push(['setLayoutProperty', ...args]),
@@ -49,7 +63,7 @@ function fakeMap() {
     on: (type: string, handler: Handler) => (handlers[type] ??= []).push(handler),
   }
   const fire = (type: string, event: Record<string, unknown>) => handlers[type]?.forEach((h) => h(event))
-  return { map: map as unknown as MapLibreMap, sources, tileSources, setTilesCalls, layers, fire, flies, calls, listeners: handlers }
+  return { map: map as unknown as MapLibreMap, sources, tileSources, dataSources, setDataCalls, setTilesCalls, layers, fire, flies, calls, listeners: handlers }
 }
 
 const rasterMeta = (id: string, displayable = true) =>
@@ -350,6 +364,7 @@ describe('useLayers', () => {
     function replaceStyle(fake: ReturnType<typeof fakeMap>): void {
       fake.sources.clear()
       fake.tileSources.clear()
+      fake.dataSources.clear()
       fake.layers.length = 0
     }
 
@@ -585,6 +600,133 @@ describe('useLayers', () => {
       fake.layers.length = 0
       ready.value = true
       expect(fake.tileSources.get('src-raster-a')!.tiles).toEqual([grayUrl])
+    })
+  })
+
+  describe('result layer (CR-10, TC-FE34-02)', () => {
+    const SQUARE: RegionGeometry = { type: 'Polygon', coordinates: [[[10, 20], [12, 20], [12, 21], [10, 20]]] }
+    const MULTI: RegionGeometry = { type: 'MultiPolygon', coordinates: [[[[0, 0], [1, 0], [1, 1], [0, 0]]], [[[5, 5], [6, 5], [6, 6], [5, 5]]]] }
+    const input = (over: Partial<ResultLayerInput> = {}): ResultLayerInput => ({
+      analysisKey: 'k1', index: 'ndvi', name: 'NDVI · Vùng 1 · a.tif', geometry: SQUARE, properties: { mean: 0.5, computedAt: 't1' }, color: '#00ff00', ...over,
+    })
+
+    it('adds a layer on top of the other overlays: an in-memory source, the colour, bounds and no server dataset', () => {
+      const { fake, api } = setup(true)
+      api.addRaster(rasterMeta('r1'))
+      expect(api.addResult(input())).toBe('added')
+      const layer = api.layers.value[0]
+      expect(layer).toMatchObject({
+        id: 'layer-vector-result-1', datasetId: 'result-1', kind: 'vector', name: 'NDVI · Vùng 1 · a.tif', color: '#00ff00', defaultColor: '#00ff00',
+        bounds: [10, 20, 12, 21], geometryTypes: ['Polygon'], visible: true, opacity: 1,
+        result: { analysisKey: 'k1', index: 'ndvi', properties: { mean: 0.5, computedAt: 't1' } },
+      })
+      expect(api.layers.value[1].id).toBe('layer-raster-r1')
+      expect(fake.layers.at(-1)).toBe('layer-vector-result-1-circle')
+      expect(fake.dataSources.get('src-vector-result-1')!.data).toEqual({
+        type: 'FeatureCollection',
+        features: [{ type: 'Feature', id: 0, geometry: SQUARE, properties: { mean: 0.5, computedAt: 't1' } }],
+      })
+    })
+
+    it('keeps a MultiPolygon and takes the next palette colour when there is no ramp colour', () => {
+      const { api } = setup(true)
+      api.addVector(vectorMeta('v1'))
+      api.addResult(input({ geometry: MULTI, color: null }))
+      const layer = api.layers.value[0]
+      expect(layer.geometryTypes).toEqual(['MultiPolygon'])
+      expect(layer.bounds).toEqual([0, 0, 6, 6])
+      expect(layer.color).not.toBe(api.layers.value[1].color)
+      expect(layer.color).toBe(layer.defaultColor)
+    })
+
+    it('numbers ids and names the layers apart', () => {
+      const { api } = setup(true)
+      api.addResult(input())
+      api.addResult(input({ analysisKey: 'k2' }))
+      api.addResult(input({ analysisKey: 'k3' }))
+      expect(api.layers.value.map((l) => l.id)).toEqual(['layer-vector-result-3', 'layer-vector-result-2', 'layer-vector-result-1'])
+      expect(api.layers.value.map((l) => l.name)).toEqual(['NDVI · Vùng 1 · a.tif (3)', 'NDVI · Vùng 1 · a.tif (2)', 'NDVI · Vùng 1 · a.tif'])
+    })
+
+    it('does not reuse an id after a layer was removed', () => {
+      const { api } = setup(true)
+      api.addResult(input())
+      api.remove('layer-vector-result-1')
+      api.addResult(input({ analysisKey: 'k2' }))
+      expect(api.layers.value.map((l) => l.id)).toEqual(['layer-vector-result-2'])
+    })
+
+    it('updates the layer with the same inputs and keeps place, visibility, opacity and style', () => {
+      const { fake, api } = setup(true)
+      api.addResult(input())
+      api.addResult(input({ analysisKey: 'k2', name: 'other' }))
+      api.setVisible('layer-vector-result-1', false)
+      api.setOpacity('layer-vector-result-1', 0.4)
+      api.setVectorStyle('layer-vector-result-1', { color: '#123456', lineWidth: 4 })
+      const before = api.layers.value.map((l) => l.id)
+      expect(api.addResult(input({ properties: { mean: 0.7, computedAt: 't2' }, color: '#ff0000' }))).toBe('updated')
+      expect(api.layers.value.map((l) => l.id)).toEqual(before)
+      expect(api.layers.value).toHaveLength(2)
+      const layer = api.layers.value.find((l) => l.id === 'layer-vector-result-1')!
+      expect(layer).toMatchObject({ visible: false, opacity: 0.4, color: '#123456', defaultColor: '#00ff00' })
+      expect(layer.vectorStyle).toMatchObject({ color: '#123456', lineWidth: 4 })
+      expect(layer.result?.properties).toEqual({ mean: 0.7, computedAt: 't2' })
+      expect(fake.setDataCalls).toHaveLength(1)
+      expect(fake.setDataCalls[0][0]).toBe('src-vector-result-1')
+      expect((fake.dataSources.get('src-vector-result-1')!.data as GeoJSON.FeatureCollection).features[0].properties).toEqual({ mean: 0.7, computedAt: 't2' })
+    })
+
+    it('makes a new layer for other inputs, and for the same inputs once the old layer was removed', () => {
+      const { api } = setup(true)
+      expect(api.addResult(input())).toBe('added')
+      expect(api.addResult(input({ analysisKey: 'k2' }))).toBe('added')
+      api.remove('layer-vector-result-1')
+      expect(api.addResult(input())).toBe('added')
+      expect(api.layers.value).toHaveLength(2)
+    })
+
+    it('adds the layer to the map after the basemap is ready, with the latest data', async () => {
+      const { fake, ready, api } = setup(false)
+      api.addResult(input())
+      api.addResult(input({ properties: { mean: 0.9, computedAt: 't2' } }))
+      expect(fake.layers).toEqual([])
+      ready.value = true
+      await nextTick()
+      expect(fake.layers).toHaveLength(4)
+      expect((fake.dataSources.get('src-vector-result-1')!.data as GeoJSON.FeatureCollection).features[0].properties).toEqual({ mean: 0.9, computedAt: 't2' })
+    })
+
+    it('comes back after a basemap change with the data of the last update, order, visibility and opacity', () => {
+      const { fake, ready, api } = setup(true)
+      api.addResult(input())
+      api.addVector(vectorMeta('v1'))
+      api.setVisible('layer-vector-result-1', false)
+      api.setOpacity('layer-vector-result-1', 0.5)
+      api.addResult(input({ properties: { mean: 0.8, computedAt: 't2' } }))
+      const order = [...fake.layers]
+      ready.value = false
+      fake.sources.clear()
+      fake.dataSources.clear()
+      fake.layers.length = 0
+      fake.calls.length = 0
+      ready.value = true
+      expect(fake.layers).toEqual(order)
+      expect((fake.dataSources.get('src-vector-result-1')!.data as GeoJSON.FeatureCollection).features[0].properties).toEqual({ mean: 0.8, computedAt: 't2' })
+      expect(fake.calls).toContainEqual(['setLayoutProperty', 'layer-vector-result-1-fill', 'visibility', 'none'])
+      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-line', 'line-opacity', 0.5])
+    })
+
+    it('behaves like a vector layer: zoom to, move, remove', () => {
+      const { fake, api } = setup(true)
+      api.addResult(input())
+      api.addVector(vectorMeta('v1'))
+      api.zoomTo('layer-vector-result-1')
+      expect(fake.flies[0]).toEqual([[[10, 20], [12, 21]], { padding: 40, maxZoom: 16 }])
+      api.moveUp('layer-vector-result-1')
+      expect(api.layers.value[0].id).toBe('layer-vector-result-1')
+      api.remove('layer-vector-result-1')
+      expect(fake.sources.has('src-vector-result-1')).toBe(false)
+      expect(fake.layers.some((id) => id.startsWith('layer-vector-result-1'))).toBe(false)
     })
   })
 })

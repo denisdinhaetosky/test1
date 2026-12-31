@@ -1,6 +1,6 @@
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { GeoJSONSourceSpecification, Map as MapLibreMap } from 'maplibre-gl'
 import { getCurrentScope, onScopeDispose, ref, watch, type Ref, type ShallowRef } from 'vue'
-import type { RasterMetadata, RasterStats, VectorMetadata } from '../lib/api'
+import type { RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
 import {
   addLayer,
   layerIdOf,
@@ -17,6 +17,7 @@ import {
 } from '../lib/layerStack'
 import { defaultStyle, tileUrlFor, type RasterStyle } from '../lib/rasterStyle'
 import { defaultVectorStyle, type VectorStyle } from '../lib/vectorStyle'
+import { geometryBbox, resultFeatureCollection, uniqueResultName, type ResultProperties } from '../lib/resultLayer'
 import { createSourceHealth } from '../lib/sourceHealth'
 import { rasterDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
 import {
@@ -25,6 +26,7 @@ import {
   applyOrder,
   applyStyle,
   applyVectorStyle,
+  applySourceData,
   applyVisibility,
   removeFromMap,
   zoomToLayer,
@@ -37,6 +39,19 @@ export const LAYER_ERROR_MESSAGE = 'Không tải được dữ liệu của laye
 
 /** Why a dataset was not added as a layer. */
 export type AddResult = 'added' | 'existed' | 'not-displayable'
+
+/** What a finished index computation gives the map (CR-10, spec §5). */
+export interface ResultLayerInput {
+  /** Inputs of the computation: the same key updates the layer already on the map. */
+  analysisKey: string
+  index: string
+  /** Name before the ` (n)` that keeps result layer names apart. */
+  name: string
+  geometry: RegionGeometry
+  properties: ResultProperties
+  /** Fill colour from the index ramp; `null` takes the next colour of the vector palette. */
+  color: string | null
+}
 
 /**
  * Layer state (panel order, visibility, opacity) and its synchronisation with the map.
@@ -54,6 +69,8 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   const styleTimers = new Map<string, ReturnType<typeof setTimeout>>()
   // Raster layers whose tiles are loading after a style change (until the map is idle or the source fails).
   const updating = ref(new Set<string>())
+  // Numbers the result layers of the session (`result-1`…); never reused, so an id is never mistaken for another.
+  let resultCounter = 0
   let listening: MapLibreMap | null = null
   const health = createSourceHealth()
   let recheck: ReturnType<typeof setTimeout> | undefined
@@ -147,6 +164,40 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   function addVector(meta: VectorMetadata): AddResult {
     if (layers.value.some((l) => l.id === layerIdOf('vector', meta.id))) return 'existed'
     return insert(vectorDefinition(meta, nextVectorColor(layers.value)))
+  }
+
+  /**
+   * Adds the layer that shows a computed result, or updates the one made from the same inputs when it is still on the
+   * map (CR-10 spec §3 #5): the data and the result change, the place, visibility, opacity, style and name stay.
+   * The data stays in memory (`definitions`), so a new basemap gets the latest data back.
+   */
+  function addResult(input: ResultLayerInput): 'added' | 'updated' {
+    const data = resultFeatureCollection(input.geometry, input.properties)
+    const result = { analysisKey: input.analysisKey, index: input.index, properties: input.properties }
+    const existing = layers.value.find((l) => l.result?.analysisKey === input.analysisKey)
+    if (existing) {
+      layers.value = layers.value.map((l) => (l.id === existing.id ? { ...l, result } : l))
+      const definition = definitions.get(existing.id)
+      if (definition) definitions.set(existing.id, { ...definition, source: { ...(definition.source as GeoJSONSourceSpecification), data } })
+      const instance = liveMap()
+      if (instance) applySourceData(instance, existing, data)
+      return 'updated'
+    }
+    resultCounter++
+    const takenNames = layers.value.filter((l) => l.result).map((l) => l.name)
+    const meta: VectorMetadata = {
+      id: `result-${resultCounter}`,
+      filename: uniqueResultName(input.name, takenNames),
+      sizeBytes: 0,
+      createdAt: String(input.properties.computedAt ?? ''),
+      geometryTypes: [input.geometry.type],
+      featureCount: 1,
+      bounds: geometryBbox(input.geometry) ?? [0, 0, 0, 0],
+      dataUrl: '',
+    }
+    const definition = vectorDefinition(meta, input.color ?? nextVectorColor(layers.value), undefined, data)
+    insert({ ...definition, layer: { ...definition.layer, result } })
+    return 'added'
   }
 
   function remove(id: string): void {
@@ -268,6 +319,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     layers,
     addRaster,
     addVector,
+    addResult,
     remove,
     moveUp: (id: string) => reorder(moveUp(layers.value, id)),
     moveDown: (id: string) => reorder(moveDown(layers.value, id)),

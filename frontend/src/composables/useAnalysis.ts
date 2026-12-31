@@ -1,5 +1,5 @@
-import { computed, getCurrentScope, onScopeDispose, ref, watch } from 'vue'
-import { analyseIndex, ApiError, type AnalysisResponse } from '../lib/api'
+import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref } from 'vue'
+import { analyseIndex, ApiError, type AnalysisResponse, type Ramp } from '../lib/api'
 import {
   analysableRasters,
   analysisKey,
@@ -23,9 +23,11 @@ import {
 } from '../lib/analysis'
 import { analysisErrorText, rasterSwitchedNotice } from '../lib/analysisMessages'
 import { toWgs84Polygon } from '../lib/drawRegions'
+import { resultColor, resultName, resultProperties } from '../lib/resultLayer'
 import type { ToastsApi } from './useToasts'
 import type { DrawApi } from './useDraw'
 import type { LayersApi } from './useLayers'
+import { useRamps } from './useRamps'
 import type { PickApi } from './usePickFeature'
 
 export type RegionSource = 'drawn' | 'feature'
@@ -41,6 +43,9 @@ export interface AnalysisResult {
 
 export interface UseAnalysisOptions {
   analyse?: typeof analyseIndex
+  /** Colour ramps of the server, for the colour of the result layer (default: `useRamps()`). */
+  ramps?: Ref<Ramp[]>
+  now?: () => Date
 }
 
 /**
@@ -49,6 +54,8 @@ export interface UseAnalysisOptions {
  */
 export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, toasts: Pick<ToastsApi, 'show'>, options: UseAnalysisOptions = {}) {
   const analyse = options.analyse ?? analyseIndex
+  const ramps = options.ramps ?? useRamps()
+  const now = options.now ?? (() => new Date())
   const rasters = computed(() => analysableRasters(layersApi.layers.value, layersApi.metaOf))
   const rasterLayerId = ref<string | null>(null)
   const bands = ref<BandChoice>({ red: null, nir: null })
@@ -163,10 +170,23 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
     source.value = next
   }
 
+  /** Every successful computation shows its result on the map as a layer (CR-10); see `useLayers.addResult`. */
+  function addResultLayer(response: AnalysisResponse, key: string, label: string, rasterName: string): void {
+    layersApi.addResult({
+      analysisKey: key,
+      index: response.index,
+      name: resultName(response.index, label, rasterName),
+      geometry: response.region.geometry,
+      properties: resultProperties({ response, rasterName, regionLabel: label, computedAt: now().toISOString() }),
+      color: resultColor(response.index, response.stats.mean, ramps.value),
+    })
+  }
+
   async function compute(): Promise<void> {
     const request = buildRequest(inputs.value)
     const key = currentKey.value
     const rasterId = raster.value?.meta.id
+    const rasterName = raster.value?.layer.name ?? ''
     if (!request || !key || !rasterId || computing.value) return
     const label = regionLabel.value
     const mine = new AbortController()
@@ -177,6 +197,7 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
       const response = await analyse(rasterId, request, mine.signal)
       if (controller !== mine) return
       result.value = { response, key, regionLabel: label }
+      addResultLayer(response, key, label, rasterName)
       failedAfterResult.value = false
       announcement.value = resultAnnouncement(response)
     } catch (error) {

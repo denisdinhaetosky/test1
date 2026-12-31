@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { computed, effectScope, nextTick, ref } from 'vue'
-import type { AnalysisRequest, AnalysisResponse, RasterMetadata } from '../lib/api'
+import type { AnalysisRequest, AnalysisResponse, Ramp, RasterMetadata, RegionGeometry } from '../lib/api'
 import type { DrawRegion } from '../lib/drawRegions'
 import type { LogicalLayer } from '../lib/layerStack'
 import { ApiError } from '../lib/api'
@@ -35,9 +35,16 @@ const region = (id: string, name: string, x = 0): DrawRegion => ({
   geometry: { type: 'Polygon', coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 0]]] },
 })
 
+const SQUARE: RegionGeometry = { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] }
+
 const response = (over: Partial<AnalysisResponse> = {}): AnalysisResponse =>
   ({
     index: 'ndvi', rasterId: 'a', bands: { red: 3, nir: 4 },
+    scaling: { red: { scale: 1, offset: 0, source: 'file' }, nir: { scale: 0.0001, offset: -0.1, source: 'override' } },
+    region: { type: 'geometry', geometry: SQUARE, regionAreaM2: 1000, validAreaM2: 900, coverage: 1 },
+    resolution: { pixelSizeX: 10, pixelSizeY: 10, unit: 'metre', decimation: 1, estimated: false },
+    outOfRange: 0,
+    classes: [{ id: 'water', min: null, max: 0, count: 1, percent: 10 }, { id: 'dense', min: 0.5, max: null, count: 9, percent: 90 }],
     stats: { min: -0.1, max: 0.9, mean: 0.5, median: 0.55, std: 0.1, p10: 0.3, p90: 0.7 },
     pixels: { inRegion: 10, valid: 9, nodata: 1, zeroDenominator: 0 },
     ...over,
@@ -50,7 +57,9 @@ function setup(analyse = vi.fn().mockResolvedValue(response()), extra: LogicalLa
     'layer-raster-c': meta('c', { indexBandSuggestion: { red: 1, nir: 2, source: { red: 'description', nir: 'description' } } }),
   }
   const layers = ref<LogicalLayer[]>([rasterLayer('a'), rasterLayer('b'), vectorLayer('v1'), ...extra])
-  const layersApi = { layers, metaOf: (id: string) => metas[id] } as unknown as LayersApi
+  const addResult = vi.fn().mockReturnValue('added')
+  const ramps = ref<Ramp[]>([{ id: 'rdylgn', name: 'RdYlGn', stops: [[0, '#000000'], [1, '#ffffff']] }])
+  const layersApi = { layers, metaOf: (id: string) => metas[id], addResult } as unknown as LayersApi
   const regions = ref<DrawRegion[]>([region('r1', 'Vùng 1'), region('r2', 'Vùng 2', 5)])
   const selectedId = ref<string | null>('r2')
   const draw = { regions, selectedId, selected: computed(() => regions.value.find((r) => r.id === selectedId.value) ?? null) } as unknown as DrawApi
@@ -59,8 +68,8 @@ function setup(analyse = vi.fn().mockResolvedValue(response()), extra: LogicalLa
   const pick = { selection, selectedItem } as unknown as PickApi
   const toasts = { show: vi.fn() }
   const scope = effectScope()
-  const a = scope.run(() => useAnalysis(layersApi, draw, pick, toasts, { analyse }))!
-  return { a, analyse, layers, regions, selectedId, selection, selectedItem, toasts, scope }
+  const a = scope.run(() => useAnalysis(layersApi, draw, pick, toasts, { analyse, ramps, now: () => new Date('2026-12-31T03:00:00Z') }))!
+  return { a, analyse, addResult, ramps, layers, regions, selectedId, selection, selectedItem, toasts, scope }
 }
 
 describe('useAnalysis', () => {
@@ -196,6 +205,70 @@ describe('useAnalysis', () => {
       t.a.setBand('red', 2)
       await t.a.compute()
       expect(t.a.stale.value).toBe(false)
+    })
+  })
+
+  describe('result layer (CR-10, TC-FE34-03)', () => {
+    it('adds the layer of the result with the region, name, colour at the mean and properties', async () => {
+      const t = setup()
+      await t.a.compute()
+      expect(t.addResult).toHaveBeenCalledTimes(1)
+      const input = t.addResult.mock.calls[0][0]
+      expect(input.analysisKey).toBe(t.a.result.value?.key)
+      expect(input.index).toBe('ndvi')
+      expect(input.name).toBe('NDVI · Vùng 2 · a.tif')
+      expect(input.geometry).toEqual(SQUARE)
+      expect(input.color).toBe('#bfbfbf') // mean 0.5 on [-1, 1] is 0.75 of the ramp
+      expect(input.properties).toMatchObject({ mean: 0.5, regionLabel: 'Vùng 2', regionSource: 'drawn', rasterName: 'a.tif', computedAt: '2026-12-31T03:00:00.000Z' })
+    })
+
+    it('takes the feature label and fid for a picked feature', async () => {
+      const analyse = vi.fn().mockResolvedValue(response({ region: { type: 'vectorFeature', vectorId: 'v1', fid: 3, geometry: SQUARE, regionAreaM2: 1, validAreaM2: 1, coverage: 1 } }))
+      const t = setup(analyse)
+      t.a.setSource('feature')
+      t.selection.value = { layerId: 'layer-vector-v1', fid: 3 }
+      t.selectedItem.value = { label: 'Khối G' }
+      await t.a.compute()
+      expect(t.addResult.mock.calls[0][0].name).toBe('NDVI · Khối G · a.tif')
+      expect(t.addResult.mock.calls[0][0].properties).toMatchObject({ regionSource: 'feature', vectorId: 'v1', fid: 3 })
+    })
+
+    it('gives no colour while the ramp is not loaded, so the layer takes a palette colour', async () => {
+      const t = setup()
+      t.ramps.value = []
+      await t.a.compute()
+      expect(t.addResult.mock.calls[0][0].color).toBeNull()
+    })
+
+    it('adds a layer for every successful computation, with the key of its inputs', async () => {
+      const t = setup()
+      await t.a.compute()
+      t.a.setBand('red', 2)
+      await t.a.compute()
+      expect(t.addResult).toHaveBeenCalledTimes(2)
+      expect(t.addResult.mock.calls[0][0].analysisKey).not.toBe(t.addResult.mock.calls[1][0].analysisKey)
+    })
+
+    it('adds nothing when the computation fails', async () => {
+      const t = setup(vi.fn().mockRejectedValue(new ApiError(422, 'NO_VALID_PIXELS', 'x')))
+      await t.a.compute()
+      expect(t.addResult).not.toHaveBeenCalled()
+    })
+
+    it('adds nothing for a cancelled computation, and only the new one after a replacement', async () => {
+      const resolvers: ((r: AnalysisResponse) => void)[] = []
+      const analyse = vi.fn(() => new Promise<AnalysisResponse>((r) => resolvers.push(r)))
+      const t = setup(analyse)
+      const first = t.a.compute()
+      t.a.cancel()
+      expect(t.addResult).not.toHaveBeenCalled()
+      const second = t.a.compute()
+      resolvers[0](response())
+      await first
+      expect(t.addResult).not.toHaveBeenCalled()
+      resolvers[1](response())
+      await second
+      expect(t.addResult).toHaveBeenCalledTimes(1)
     })
   })
 

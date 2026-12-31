@@ -78,8 +78,16 @@ const POLYGON_FILTER = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'],
 const LINE_FILTER = ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false]
 const POINT_FILTER = ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false]
 
-/** `colorOrStyle`: the colour of a new layer (all other values are the defaults), or a full style. */
-export function vectorDefinition(meta: VectorMetadata, colorOrStyle: string | VectorStyle, origin?: string): LayerDefinition {
+/**
+ * `colorOrStyle`: the colour of a new layer (all other values are the defaults), or a full style.
+ * `data`: GeoJSON held in memory for the source instead of the dataset URL (a result layer, CR-10).
+ */
+export function vectorDefinition(
+  meta: VectorMetadata,
+  colorOrStyle: string | VectorStyle,
+  origin?: string,
+  data?: GeoJSON.FeatureCollection,
+): LayerDefinition {
   const style = typeof colorOrStyle === 'string' ? defaultVectorStyle(colorOrStyle) : colorOrStyle
   const color = style.color
   const id = layerIdOf('vector', meta.id)
@@ -139,7 +147,7 @@ export function vectorDefinition(meta: VectorMetadata, colorOrStyle: string | Ve
       geometryTypes: meta.geometryTypes,
       vectorStyle: style,
     },
-    source: { type: 'geojson', data: absoluteUrl(meta.dataUrl, origin) },
+    source: { type: 'geojson', data: data ?? absoluteUrl(meta.dataUrl, origin) },
     styleLayers,
   }
 }

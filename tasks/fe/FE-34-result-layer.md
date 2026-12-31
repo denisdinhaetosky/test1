@@ -44,12 +44,12 @@ Bối cảnh: CR-09 chỉ hiện số liệu trong tab Phân tích. Người dù
 
 ## Acceptance Criteria
 
-- [ ] AC1: Tính thành công (vùng vẽ, feature vector) → một layer kết quả trên cùng các overlay, dưới vùng vẽ; hình đúng vùng (lỗ, MultiPolygon); lỗi/huỷ/request bị thay không tạo layer.
-- [ ] AC2: Tên, màu theo mean, thuộc tính đúng spec §5.2, §5.3, §6; ramp chưa tải → màu bảng CR-08.
-- [ ] AC3: Cùng `analysisKey` và layer cũ còn trên map → cập nhật layer cũ, giữ thứ tự/hiện-ẩn/độ mờ/style; layer cũ đã gỡ hoặc đầu vào khác → layer mới.
-- [ ] AC4: Đổi basemap giữ layer kết quả với dữ liệu mới nhất; bật/tắt, độ mờ, thứ tự, style, phóng tới, gỡ chạy như vector thường.
-- [ ] AC5: Layer kết quả không có trong danh sách chọn feature; không có request nào tới `/api/vectors/result-…`.
-- [ ] AC6: Vitest, `vue-tsc`, build pass; build không có cảnh báo chunk mới.
+- [x] AC1: Tính thành công (vùng vẽ, feature vector) → một layer kết quả trên cùng các overlay, dưới vùng vẽ; hình đúng vùng (lỗ, MultiPolygon); lỗi/huỷ/request bị thay không tạo layer.
+- [x] AC2: Tên, màu theo mean, thuộc tính đúng spec §5.2, §5.3, §6; ramp chưa tải → màu bảng CR-08.
+- [x] AC3: Cùng `analysisKey` và layer cũ còn trên map → cập nhật layer cũ, giữ thứ tự/hiện-ẩn/độ mờ/style; layer cũ đã gỡ hoặc đầu vào khác → layer mới.
+- [x] AC4: Đổi basemap giữ layer kết quả với dữ liệu mới nhất; bật/tắt, độ mờ, thứ tự, style, phóng tới, gỡ chạy như vector thường.
+- [x] AC5: Layer kết quả không có trong danh sách chọn feature; không có request nào tới `/api/vectors/result-…`.
+- [x] AC6: Vitest, `vue-tsc`, build pass; build không có cảnh báo chunk mới.
 
 ## Test cases
 
@@ -67,4 +67,16 @@ Bối cảnh: CR-09 chỉ hiện số liệu trong tab Phân tích. Người dù
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**Ngày 2026-12-31. Đạt.** `npm run test`: **557 passed** (trước: 532); `vue-tsc --noEmit` sạch; `npm run build` pass, không có cảnh báo chunk mới (maplibre-gl 992 kB, dưới giới hạn 1024 kB).
+
+| TC | Kết quả | Test |
+|---|---|---|
+| TC-FE34-01 | Đạt | `lib/resultLayer.spec.ts`: màu tại mean −1/0/0,54/1, kẹp ngoài khoảng, không ramp/ramp rỗng/chỉ số lạ/NaN; tên và tên trùng; bbox Polygon (có lỗ) và MultiPolygon; thuộc tính phẳng đủ nhóm §5.3; FeatureCollection |
+| TC-FE34-02 | Đạt | `useLayers.spec.ts` › result layer (9 test): thêm trên cùng, MultiPolygon, màu dự phòng, đánh số và tên (n), không dùng lại id, cập nhật cùng key giữ thứ tự/hiện-ẩn/độ mờ/style, key khác hoặc đã gỡ thì layer mới, thêm sau khi map sẵn sàng, đổi basemap thêm lại dữ liệu mới nhất, phóng tới/đổi thứ tự/gỡ |
+| TC-FE34-03 | Đạt | `useAnalysis.spec.ts` › result layer (6 test): thành công tạo layer đúng tên/hình/màu/thuộc tính, feature vector, chưa có ramp, mỗi lần tính một layer, lỗi không tạo, huỷ và bị thay không tạo |
+| TC-FE34-04 | Đạt | `featurePick.spec.ts`: layer có `result` bị loại khỏi `pickableLayers` |
+| TC-FE34-05 | Đạt | Chrome thật (Playwright `launchPersistentContext`, profile cố định), backend 18000 với storage tạm, Vite 15173, mẫu `geotiff_4band_ndvi_known.tif` + `vector_fields_polygons.geojson`: 15/15 mục |
+
+Chi tiết TC-FE34-05 (dev build, dark, 1366×768): tính fid 0 → 1 layer, nằm trên layer dữ liệu, màu `#86cb67` (mean 0,5, xanh lá của ramp); fid 4 (MultiPolygon) → layer thứ hai giữ cả hai phần, nằm trên layer thứ nhất; tính lại fid 4 → vẫn 2 layer (cập nhật); danh sách "Layer vector" của form chọn feature chỉ có dataset; tab Layer liệt kê hai layer theo tên; đổi basemap giữ cả hai layer với dữ liệu đúng; vùng vẽ hình chữ nhật trên block hợp lệ → layer thứ ba; vùng vẽ trên block NoData → toast "Không có pixel hợp lệ" và **không** tạo layer; không có request nào tới `/api/vectors/result-…`; không có lỗi console ngoài 422 có chủ ý của ca NoData.
+
+Ghi chú: layer chọn feature (`pick-fill`) nằm trên layer kết quả nên feature đang chọn che màu kết quả cùng hình; đúng quy tắc thứ tự CR-09 §7.1 / spec §5.1. Dòng layer kết quả hiện như vector thường ("Vector"); dòng phụ và khối Kết quả là FE-35.

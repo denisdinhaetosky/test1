@@ -57,6 +57,12 @@ export function applyVectorStyle(map: MapLike, layer: LogicalLayer): void {
   }
 }
 
+/** Replaces the data of a GeoJSON source held in memory (a result layer computed again, CR-10). */
+export function applySourceData(map: MapLike, layer: LogicalLayer, data: GeoJSON.FeatureCollection): void {
+  const source = map.getSource(layer.sourceId) as { setData?(data: unknown): unknown } | undefined
+  if (source && typeof source.setData === 'function') source.setData(data)
+}
+
 /** Removes every style-layer first, then the source (a source in use cannot be removed). */
 export function removeFromMap(map: MapLike, layer: LogicalLayer): void {
   for (const id of layer.styleLayerIds) if (map.getLayer(id)) map.removeLayer(id)
