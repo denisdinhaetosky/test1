@@ -127,7 +127,7 @@ def test_response_shape(client: TestClient, raster_id: str) -> None:
     assert body["index"] == "ndvi" and body["rasterId"] == raster_id and body["bands"] == {"red": 3, "nir": 4}
     assert body["scaling"] == {"red": {"scale": 1.0, "offset": 0.0, "source": "file"},
                                "nir": {"scale": 1.0, "offset": 0.0, "source": "file"}}
-    assert body["region"].keys() == {"type", "regionAreaM2", "validAreaM2", "coverage"}
+    assert body["region"].keys() == {"type", "geometry", "regionAreaM2", "validAreaM2", "coverage"}
     assert body["resolution"] == {"pixelSizeX": 10.0, "pixelSizeY": 10.0, "unit": "metre", "decimation": 1, "estimated": False}
     histogram = body["histogram"]
     assert histogram["min"] == -1 and histogram["max"] == 1 and len(histogram["counts"]) == 100
@@ -296,6 +296,47 @@ def test_region_from_a_vector_feature(client: TestClient, settings: Settings, ra
     request["region"]["fid"] = 1
     again = client.post(f"/api/rasters/{raster_id}/analysis/index", json=request).json()
     assert again["stats"]["mean"] == pytest.approx(0.8, abs=1e-6)
+
+
+def with_height(geometry: dict, height: float = 12.5) -> dict:
+    """The same geometry with a third coordinate on every position."""
+    def lift(node):
+        return [*node, height] if node and isinstance(node[0], (int, float)) else [lift(child) for child in node]
+
+    return {"type": geometry["type"], "coordinates": lift(geometry["coordinates"])}
+
+
+def flat(geometry: dict) -> dict:
+    def drop(node):
+        return node[:2] if node and isinstance(node[0], (int, float)) else [drop(child) for child in node]
+
+    return {"type": geometry["type"], "coordinates": drop(geometry["coordinates"])}
+
+
+# TC-BE15-01 (CR-10)
+def test_region_geometry_is_echoed_for_a_drawn_region(client: TestClient, raster_id: str) -> None:
+    flat_polygon = utm_polygon(*block_rect(A, D), holes=[block_rect(B)])
+    body = ok(client, raster_id, with_height(flat_polygon))
+    assert body["region"]["geometry"] == flat_polygon  # same type, same vertices in the same order, 2D, hole kept
+    assert len(body["region"]["geometry"]["coordinates"]) == 2
+    multi = {"type": "MultiPolygon", "coordinates": [block_polygon(A)["coordinates"], block_polygon(D)["coordinates"]]}
+    assert ok(client, raster_id, multi)["region"]["geometry"] == multi
+
+
+# TC-BE15-02 (CR-10)
+def test_region_geometry_of_a_vector_feature_is_the_stored_one(client: TestClient, settings: Settings, raster_id: str) -> None:
+    holed = with_height(utm_polygon(*block_rect(A, D), holes=[block_rect(B)]))
+    multi = {"type": "MultiPolygon", "coordinates": [block_polygon(A)["coordinates"], block_polygon(D)["coordinates"]]}
+    vector = post(client, collection(feature(holed, name="holed"), feature(with_height(multi), name="multi"))).json()
+    stored = json.loads((settings.storage_dir / "vectors" / vector["id"] / "data.geojson").read_text(encoding="utf-8"))
+    for item in stored["features"]:
+        request = {"index": "ndvi", "bands": BANDS, "region": {"type": "vectorFeature", "vectorId": vector["id"], "fid": item["id"]}}
+        response = client.post(f"/api/rasters/{raster_id}/analysis/index", json=request)
+        assert response.status_code == 200, response.text
+        geometry = response.json()["region"]["geometry"]
+        assert geometry == flat(item["geometry"])
+        count = lambda g: sum(len(ring) for part in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]) for ring in part)
+        assert count(geometry) == count(item["geometry"])  # not densified
 
 
 # TC-BE13-08

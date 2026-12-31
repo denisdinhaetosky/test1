@@ -32,9 +32,9 @@ Bối cảnh: với nguồn vùng `vectorFeature`, frontend chỉ có `vectorId`
 
 ## Acceptance Criteria
 
-- [ ] AC1: Nguồn `geometry`: `region.geometry` bằng geometry đã gửi (cùng kiểu, cùng đỉnh, 2 chiều), kể cả polygon có lỗ.
-- [ ] AC2: Nguồn `vectorFeature`: `region.geometry` bằng geometry gốc của feature trong `data.geojson` (Polygon, MultiPolygon, có toạ độ 3 chiều → 2 chiều), không phải geometry đã densify.
-- [ ] AC3: Lỗi không đổi (không có `geometry` trong body lỗi); các trường khác của response không đổi; API contract cập nhật; pytest pass.
+- [x] AC1: Nguồn `geometry`: `region.geometry` bằng geometry đã gửi (cùng kiểu, cùng đỉnh, 2 chiều), kể cả polygon có lỗ.
+- [x] AC2: Nguồn `vectorFeature`: `region.geometry` bằng geometry gốc của feature trong `data.geojson` (Polygon, MultiPolygon, có toạ độ 3 chiều → 2 chiều), không phải geometry đã densify.
+- [x] AC3: Lỗi không đổi (không có `geometry` trong body lỗi); các trường khác của response không đổi; API contract cập nhật; pytest pass.
 
 ## Test cases
 
@@ -50,4 +50,12 @@ Bối cảnh: với nguồn vùng `vectorFeature`, frontend chỉ có `vectorId`
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**Ngày 2026-12-31. Đạt.** `docker compose run --rm backend pytest -q`: **459 passed** (trước: 457).
+
+| TC | Kết quả | Test |
+|---|---|---|
+| TC-BE15-01 | Đạt | `test_region_geometry_is_echoed_for_a_drawn_region` (Polygon có lỗ, toạ độ 3 chiều; MultiPolygon) |
+| TC-BE15-02 | Đạt | `test_region_geometry_of_a_vector_feature_is_the_stored_one` (Polygon có lỗ, MultiPolygon, 3 chiều; số đỉnh không tăng) |
+| TC-BE15-03 | Đạt | pytest toàn bộ; `test_response_shape` mong đợi thêm `geometry` |
+
+Tài liệu: `docs/api-contract.md` (BE-13: response), ví dụ ở `specs/region-index-analysis-spec.md` §6.1.

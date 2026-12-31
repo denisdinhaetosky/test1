@@ -18,7 +18,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 44 | [x] | [BE-12](BE-12-band-info-suggestion.md) | Thông tin band và gợi ý Red/NIR trong metadata (CR-09) | 75m | — |
 | 46 | [x] | [BE-13](BE-13-index-analysis-api.md) | Endpoint tính chỉ số trong vùng (NDVI) (CR-09) | 210m | BE-11, BE-12 |
 | 53 | [x] | [BE-14](BE-14-feature-bbox.md) | `bbox` của từng feature trong danh sách feature (CR-09) | 45m | BE-11 |
-| 58 | [ ] | [BE-15](BE-15-analysis-region-geometry.md) | Geometry của vùng trong response tính chỉ số (CR-10) | 45m | BE-13 |
+| 58 | [x] | [BE-15](BE-15-analysis-region-geometry.md) | Geometry của vùng trong response tính chỉ số (CR-10) | 45m | BE-13 |
 
 Tổng nhóm: ~1290 phút (MVP 195 + CR-04 435 + CR-07 210 + CR-09 450); CR-10 thêm 45 phút.
 
@@ -38,7 +38,7 @@ Tổng nhóm: ~1290 phút (MVP 195 + CR-04 435 + CR-07 210 + CR-09 450); CR-10 t
 - [x] **BE-12** — Thông tin band và gợi ý Red/NIR trong metadata (CR-09)
 - [x] **BE-13** — Endpoint tính chỉ số trong vùng (NDVI) (CR-09)
 - [x] **BE-14** — `bbox` của từng feature trong danh sách feature (CR-09)
-- [ ] **BE-15** — Geometry của vùng trong response tính chỉ số (CR-10)
+- [x] **BE-15** — Geometry của vùng trong response tính chỉ số (CR-10)
 
 Lệnh test chung: `docker compose run --rm backend pytest -q`
 
@@ -54,4 +54,5 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-30 — BE-12 xong: `bandInfo` và `indexBandSuggestion` (colorInterp > description > wavelength, không đoán theo mã band), bổ sung một lần cho raster cũ; pytest 365. `sentinel2_small.tif` thật có tên band nên gợi ý 3/4. Chi tiết trong [BE-12](BE-12-band-info-suggestion.md).
 - 2026-12-30 — BE-13 xong: `POST /api/rasters/{id}/analysis/index` (NDVI trong vùng từ giá trị gốc, scale/offset áp một lần, đọc thu nhỏ khi vượt `MAX_ANALYSIS_PIXELS`); pytest 456; vùng nhỏ < 80 ms, toàn raster 95 triệu pixel ≈ 1 s. Chi tiết và điểm cần biết trong [BE-13](BE-13-index-analysis-api.md).
 - 2026-12-30 — BE-14 xong (bổ sung cho FE-30): `bbox` của từng feature trong `GET /api/vectors/{id}/features`; pytest 457. Chi tiết trong [BE-14](BE-14-feature-bbox.md).
+- 2026-12-31 — BE-15 xong (CR-10): `region.geometry` trong response `analysis/index`; pytest 459. Chi tiết trong [BE-15](BE-15-analysis-region-geometry.md).
 - 2026-12-31 — CR-10 (layer kết quả phân tích): thêm BE-15 (`region.geometry` trong response tính chỉ số), làm song song SH-06. Xem [tasks/README.md §7.9](../README.md#79-cr-10--layer-kết-quả-phân-tích).

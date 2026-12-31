@@ -117,13 +117,21 @@ def _validate_geometry(geometry: Any, max_vertices: int) -> list[list[list[list[
     return result
 
 
+def _echo_geometry(source: dict[str, Any], polygons: list) -> dict[str, Any]:
+    """The validated region as GeoJSON of the same type as `source` (2D, not densified, CR-10)."""
+    if source["type"] == "Polygon":
+        return {"type": "Polygon", "coordinates": polygons[0]}
+    return {"type": "MultiPolygon", "coordinates": polygons}
+
+
 def _read_region(body: dict[str, Any], vectors: VectorStorage, settings: Settings) -> tuple[dict[str, Any], list]:
     """The region as echoed in the response and its validated polygons."""
     region = body.get("region")
     if not isinstance(region, dict):
         raise _params("region must be an object.")
     if region.get("type") == "geometry":
-        return {"type": "geometry"}, _validate_geometry(region.get("geometry"), settings.max_analysis_vertices)
+        polygons = _validate_geometry(region.get("geometry"), settings.max_analysis_vertices)
+        return {"type": "geometry", "geometry": _echo_geometry(region["geometry"], polygons)}, polygons
     if region.get("type") == "vectorFeature":
         vector_id, fid = region.get("vectorId"), region.get("fid")
         if not isinstance(vector_id, str) or not _is_int(fid) or fid < 0:
@@ -132,9 +140,10 @@ def _read_region(body: dict[str, Any], vectors: VectorStorage, settings: Setting
         geometry = feature.get("geometry")
         if not isinstance(geometry, dict) or geometry.get("type") not in ("Polygon", "MultiPolygon"):
             raise AppError("FEATURE_NOT_POLYGON", 422, f"Feature {fid} is not a Polygon or MultiPolygon.")
-        return {"type": "vectorFeature", "vectorId": vector_id, "fid": fid}, _validate_geometry(
-            geometry, settings.max_analysis_vertices
-        )
+        polygons = _validate_geometry(geometry, settings.max_analysis_vertices)
+        return {
+            "type": "vectorFeature", "vectorId": vector_id, "fid": fid, "geometry": _echo_geometry(geometry, polygons),
+        }, polygons
     raise _params('region.type must be "geometry" or "vectorFeature".')
 
 

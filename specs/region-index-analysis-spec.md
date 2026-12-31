@@ -136,7 +136,7 @@ Response 200 (rút gọn):
   "index": "ndvi", "rasterId": "…",
   "bands": { "red": 3, "nir": 4 },
   "scaling": { "red": { "scale": 1, "offset": 0, "source": "file" }, "nir": { "scale": 0.0001, "offset": -0.1, "source": "override" } },
-  "region": { "type": "vectorFeature", "vectorId": "…", "fid": 5, "regionAreaM2": 152340.2, "validAreaM2": 149900.0, "coverage": 1.0 },
+  "region": { "type": "vectorFeature", "vectorId": "…", "fid": 5, "geometry": { "type": "Polygon", "coordinates": ["…"] }, "regionAreaM2": 152340.2, "validAreaM2": 149900.0, "coverage": 1.0 },
   "pixels": { "inRegion": 1523, "valid": 1499, "nodata": 24, "zeroDenominator": 0 },
   "resolution": { "pixelSizeX": 10, "pixelSizeY": 10, "unit": "metre", "decimation": 1, "estimated": false },
   "stats": { "min": -0.12, "max": 0.86, "mean": 0.54, "median": 0.58, "std": 0.17, "p10": 0.29, "p90": 0.74 },
@@ -145,6 +145,8 @@ Response 200 (rút gọn):
   "classes": [ { "id": "water", "min": null, "max": 0, "count": 12, "percent": 0.8 }, "…" ]
 }
 ```
+
+> CR-10 (BE-15): `region.geometry` là vùng đã tính (Polygon | MultiPolygon, WGS84, 2 chiều, trước khi thêm đỉnh) để frontend vẽ layer kết quả. Xem [`analysis-result-layer-spec.md`](analysis-result-layer-spec.md).
 
 Lỗi (định dạng lỗi hiện có):
 

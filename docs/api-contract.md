@@ -372,7 +372,7 @@ Response 200:
   "index": "ndvi", "rasterId": "…",
   "bands": { "red": 3, "nir": 4 },
   "scaling": { "red": { "scale": 1.0, "offset": 0.0, "source": "file" }, "nir": { "scale": 0.0001, "offset": -0.1, "source": "override" } },
-  "region": { "type": "vectorFeature", "vectorId": "…", "fid": 5, "regionAreaM2": 152340.2, "validAreaM2": 149900.0, "coverage": 1.0 },
+  "region": { "type": "vectorFeature", "vectorId": "…", "fid": 5, "geometry": { "type": "Polygon", "coordinates": [[[13.40, 48.25], [13.42, 48.25], [13.42, 48.26], [13.40, 48.25]]] }, "regionAreaM2": 152340.2, "validAreaM2": 149900.0, "coverage": 1.0 },
   "pixels": { "inRegion": 1523, "valid": 1499, "nodata": 24, "zeroDenominator": 0 },
   "resolution": { "pixelSizeX": 10.0, "pixelSizeY": 10.0, "unit": "metre", "decimation": 1, "estimated": false },
   "stats": { "min": -0.12, "max": 0.86, "mean": 0.54, "median": 0.58, "std": 0.17, "p10": 0.29, "p90": 0.74 },
@@ -382,7 +382,7 @@ Response 200:
 }
 ```
 
-- `region`: với `geometry` chỉ có `type`; với `vectorFeature` có thêm `vectorId`, `fid`. `regionAreaM2`: diện tích geodesic WGS84 của vùng (trừ lỗ; cạnh là đường geodesic giữa các đỉnh). `validAreaM2`: tổng diện tích các pixel hợp lệ (CRS chiếu: diện tích pixel từ transform và đơn vị CRS; CRS địa lý: diện tích geodesic từng hàng pixel). `coverage` = diện tích các pixel thuộc vùng nằm trong raster (kể cả NoData) ÷ `regionAreaM2`, tối đa 1 (gần đúng).
+- `region`: luôn có `type` và `geometry`; với `vectorFeature` có thêm `vectorId`, `fid`. `geometry` (CR-10, BE-15) là GeoJSON `Polygon` | `MultiPolygon` cùng kiểu với vùng nhận được (nguồn `geometry`: geometry đã gửi; nguồn `vectorFeature`: geometry gốc của feature trong `data.geojson`), WGS84, toạ độ 2 chiều (toạ độ thứ ba bị bỏ), giữ thứ tự đỉnh và lỗ, **trước** khi thêm đỉnh. Payload tăng theo số đỉnh (tối đa `MAX_ANALYSIS_VERTICES`). `regionAreaM2`: diện tích geodesic WGS84 của vùng (trừ lỗ; cạnh là đường geodesic giữa các đỉnh). `validAreaM2`: tổng diện tích các pixel hợp lệ (CRS chiếu: diện tích pixel từ transform và đơn vị CRS; CRS địa lý: diện tích geodesic từng hàng pixel). `coverage` = diện tích các pixel thuộc vùng nằm trong raster (kể cả NoData) ÷ `regionAreaM2`, tối đa 1 (gần đúng).
 - `pixels`: `inRegion = valid + nodata + zeroDenominator`. `nodata` gồm pixel bị mask ở một trong hai band và pixel có giá trị không hữu hạn (NaN, hoặc tràn số khi scale ghi đè quá lớn).
 - `resolution`: `pixelSizeX`, `pixelSizeY` là kích thước pixel của **file** (đơn vị CRS; `unit` là `degree` hoặc tên đơn vị tuyến tính như `metre`), không đổi khi đọc thu nhỏ.
 - `stats`: trên pixel hợp lệ; `std` là độ lệch chuẩn tổng thể (ddof = 0); phân vị nội suy tuyến tính. Giá trị trung gian lưu `float32`, sai số ≤ 1e-7.
