@@ -8,6 +8,7 @@ import BasemapPicker from '../components/BasemapPicker.vue'
 import DatasetList from '../components/DatasetList.vue'
 import DrawToolbar from '../components/DrawToolbar.vue'
 import LayerPanel from '../components/LayerPanel.vue'
+import ResultPopup from '../components/ResultPopup.vue'
 import MapUploadPanel from '../components/MapUploadPanel.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiPanel from '../components/ui/UiPanel.vue'
@@ -19,6 +20,7 @@ import { layersKey } from '../composables/layersKey'
 import { toastsKey } from '../composables/toastsKey'
 import { useDraw } from '../composables/useDraw'
 import { usePickFeature } from '../composables/usePickFeature'
+import { usePickResult } from '../composables/usePickResult'
 import { useLayers } from '../composables/useLayers'
 import { useRamps } from '../composables/useRamps'
 import { useMapLibre } from '../composables/useMapLibre'
@@ -47,6 +49,8 @@ const draw = useDraw(map, ready, {
 provide(drawKey, draw)
 // After useLayers and useDraw: the picked feature is drawn above the overlays and below the drawn regions.
 provide(pickKey, usePickFeature(map, ready, layersApi, draw))
+// The popup of a click on a result layer (FE-35); it works only while no drawing or picking tool is on.
+const pickResult = usePickResult(map, ready, layersApi, draw)
 
 const datasets = ref<InstanceType<typeof DatasetList> | null>(null)
 const uploadPanel = ref<InstanceType<typeof MapUploadPanel> | null>(null)
@@ -208,6 +212,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
     <div class="absolute inset-0">
       <div ref="mapContainer" class="h-full w-full" aria-label="Bản đồ" />
     </div>
+
+    <ResultPopup :api="pickResult" />
 
     <!-- Centred in the map area to the right of the panel (the whole window when the panel is collapsed). -->
     <p

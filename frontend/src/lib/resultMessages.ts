@@ -32,3 +32,36 @@ export function resultAriaLabels(layerName: string) {
     restore: `Khôi phục mặc định cho ${layerName}`,
   }
 }
+
+/** The popup that opens on a click on a result layer (FE-35, spec §8.3). */
+export const POPUP_TITLE = 'Kết quả phân tích'
+export const popupTitle = (count: number): string => (count > 1 ? `${POPUP_TITLE} · ${count} layer` : POPUP_TITLE)
+export const POPUP_CLOSE_LABEL = 'Đóng popup kết quả'
+export const POPUP_LIST_LABEL = 'Danh sách kết quả'
+export const PIXEL_GROUP_LABEL = 'Giá trị pixel'
+export const pixelCaption = (indexName: string): string => `${indexName} tại điểm này`
+export const PIXEL_LOADING = 'Đang đọc giá trị…'
+export const PIXEL_RETRY_LABEL = 'Thử lại'
+export const PIXEL_ESTIMATED_NOTE = 'Màu dải vẽ từ bản đọc thu nhỏ; giá trị pixel đọc từ file gốc.'
+export const PIXEL_OUT_OF_RANGE = 'Giá trị ngoài khoảng −1 đến 1. Kiểm tra scale/offset.'
+
+/** "dải 0,5 đến 0,6"; `min` and `max` are already formatted. */
+export const zoneText = (min: string, max: string): string => `dải ${min} đến ${max}`
+
+export const PIXEL_STATUS_TEXT = {
+  nodata: { text: 'Pixel này không có dữ liệu', note: 'Một trong hai band là NoData tại pixel này.' },
+  zeroDenominator: { text: 'NIR + Red = 0, không tính được', note: 'Chỉ số không xác định khi tổng hai band bằng 0.' },
+  outsideRaster: { text: 'Điểm nằm ngoài raster', note: 'Phần vùng ra ngoài raster không có giá trị.' },
+} as const
+
+export const PIXEL_ERROR_TITLE = 'Không đọc được giá trị pixel'
+
+/** One sentence under the title, by error code of the pixel endpoint (docs/api-contract.md). */
+export const PIXEL_ERROR_TEXT: Record<string, string> = {
+  RASTER_NOT_FOUND: 'Raster này không còn trên máy chủ.',
+  INVALID_ANALYSIS_PARAMS: 'Thông số band hoặc scale/offset không hợp lệ.',
+  RASTER_NOT_GEOREFERENCED: 'Raster không có CRS hoặc bị xoay hoặc lật.',
+  FILE_TOO_LARGE: 'File raster quá lớn để đọc.',
+  NETWORK_ERROR: 'Không kết nối được máy chủ.',
+  INTERNAL_ERROR: 'Máy chủ gặp lỗi khi đọc file gốc.',
+}

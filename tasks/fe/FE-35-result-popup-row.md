@@ -38,12 +38,12 @@ As a map user looking at a result layer, I want to click a point and read the in
 
 ## Acceptance Criteria
 
-- [ ] AC1: Click vào layer kết quả mở popup với giá trị pixel đúng (mẫu có giá trị biết trước) và dải màu đúng; số liệu vùng đúng.
-- [ ] AC2: Các trạng thái đang đọc, không dữ liệu, ngoài raster, lỗi (Thử lại) hiển thị đúng; không còn request treo khi đóng popup.
-- [ ] AC3: Nhiều layer chồng → danh sách theo thứ tự trên xuống, mỗi mục giá trị riêng; click chỗ trống/× /Esc đóng.
-- [ ] AC4: Không mở popup khi đang vẽ, sửa vùng, chọn feature; bật các chế độ đó hoặc đổi basemap thì popup đóng.
-- [ ] AC5: Popup đi theo khi kéo/zoom, không tràn khung ở mép màn hình; gỡ/ẩn layer cập nhật popup.
-- [ ] AC6: 2 theme × 1366/1920: axe không lỗi `serious`/`critical` trên popup, không lỗi console; Vitest, `vue-tsc`, build pass.
+- [x] AC1: Click vào layer kết quả mở popup với giá trị pixel đúng (mẫu có giá trị biết trước) và dải màu đúng; số liệu vùng đúng.
+- [x] AC2: Các trạng thái đang đọc, không dữ liệu, ngoài raster, lỗi (Thử lại) hiển thị đúng; không còn request treo khi đóng popup.
+- [x] AC3: Nhiều layer chồng → danh sách theo thứ tự trên xuống, mỗi mục giá trị riêng; click chỗ trống/× /Esc đóng.
+- [x] AC4: Không mở popup khi đang vẽ, sửa vùng, chọn feature; bật các chế độ đó hoặc đổi basemap thì popup đóng.
+- [x] AC5: Popup đi theo khi kéo/zoom, không tràn khung ở mép màn hình; gỡ/ẩn layer cập nhật popup.
+- [x] AC6: 2 theme × 1366/1920: axe không lỗi `serious`/`critical` trên popup, không lỗi console; Vitest, `vue-tsc`, build pass.
 
 ## Test cases
 
@@ -62,4 +62,22 @@ As a map user looking at a result layer, I want to click a point and read the in
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**Ngày 2026-12-31. Đạt.**
+
+- `npx vitest run` (frontend): **619 passed (47 file)** (FE-37: 605). Thêm `lib/resultPopup.spec.ts` (14 test: `wrapLng`, `popupAllowed`, `layersAtClick` theo thứ tự layer và bỏ layer ẩn/layer thường, `stillShown`, `pixelRequest` chỉ gửi scaling của band ghi đè, `stateOfResponse`, `pixelView`, `zoneLabel`). `npx vue-tsc --noEmit -p tsconfig.app.json`: không lỗi. `npm run build`: thành công, không có cảnh báo chunk mới (maplibre 992,46 kB).
+- Chrome thật (profile cố định `%LOCALAPPDATA%\claude-chrome\test`; mẫu `geotiff_4band_ndvi_gradient.tif`, hai layer kết quả chồng một phần; backend cổng 18000, Vite 15173): **toàn bộ đạt** (xem bảng).
+
+| TC | Kết quả | Bằng chứng |
+|---|---|---|
+| TC-FE35-01 | Đạt | `resultPopup.spec.ts` |
+| TC-FE35-02 | Đạt | 5 click ở các dải khác nhau (pixel 60,20 → −0,14; 100,150 → 0,18; 250,60 → 0,33; 330,180 → 0,72; 210,100 → 0,32): pixel server trả về cách điểm click ≤ 2 pixel, `value` bằng mô hình NDVI của mẫu trong ±5e-4 (độ lượng tử của file), chữ hiện đúng `formatIndex(value)`, giá trị nằm trong `zone` trả về; popup có tên layer, "dải a đến b", ô màu, Mean/Median/Min/Max, pixel hợp lệ, tỷ lệ lớp; không lấy focus (`activeElement` là canvas). |
+| TC-FE35-03 | Đạt | Click ô NoData: "Pixel này không có dữ liệu". Click ngoài raster trong vùng phủ một phần: "Điểm nằm ngoài raster". Chặn request (`route.abort`): "Không đọc được giá trị pixel" + "Không kết nối được máy chủ." + nút Thử lại; bỏ chặn, Thử lại đọc được giá trị. Request chậm: "Đang đọc giá trị…" trong `role=status`; đóng bằng × thì request bị huỷ (`net::ERR_ABORTED`). |
+| TC-FE35-04 | Đạt | Click vùng chồng: 2 mục, layer trên cùng trước. `panBy` 30 × 20: popup dời đúng 30 × −20 theo bản đồ. Ẩn layer trên: còn 1 mục; ẩn layer cuối: popup đóng. Click gần mép phải: popup đổi sang bên trái; gần mép dưới: dịch lên; cả hai nằm trong cửa sổ. |
+| TC-FE35-05 | Đạt | Esc, click chỗ trống, bật công cụ hình chữ nhật, đổi basemap: popup đóng. Không mở khi đang vẽ polygon, khi click kết thúc hình chữ nhật trên layer kết quả, khi đang chọn feature. Sau khi đổi basemap, layer còn và popup mở lại. Con trỏ `pointer` trên layer, trả lại ngoài layer; không bị ép `pointer` khi có công cụ. |
+| TC-FE35-06 | Đạt | axe trên popup 2 nhóm (1 mục, 2 mục): 0 vi phạm ở dark/light × 1366 × 768 và 1920 × 1080; popup nằm trong cửa sổ; không lỗi console (chỉ lỗi mạng do chính script chặn request). |
+
+Phát hiện và sửa khi kiểm:
+- Click chọn feature (hoặc click thứ hai của hình chữ nhật) tắt công cụ ngay trong cùng sự kiện, nên `usePickResult` thấy `idle` và mở popup. Đã sửa: chỉ mở khi công cụ cũng tắt tại lúc nhấn chuột (`mousedown`/`touchstart`), có test Chrome cho cả hai trường hợp.
+
+Quyết định: không dùng `maplibregl.Popup` mà dùng component Vue `ResultPopup.vue` với `mv-float` để khớp design system và đặt vị trí bằng `placePopover` có sẵn; không thêm dependency.
+Giới hạn: popup chỉ mở bằng chuột/chạm; người dùng bàn phím đọc cùng số liệu ở khối Kết quả của dòng layer (FE-37). Chưa kiểm: vùng lớn có `zonesEstimated` (ghi chú "Màu dải vẽ từ bản đọc thu nhỏ…" được test ở `pixelView`), INT-06.

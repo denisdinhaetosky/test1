@@ -290,3 +290,32 @@ export function analyseIndex(rasterId: string, body: AnalysisRequest, signal?: A
     signal,
   })
 }
+
+/** Body of `POST /api/rasters/{id}/analysis/index/pixel` (BE-17): the inputs of the computation and the point. */
+export interface PixelRequest {
+  index: 'ndvi'
+  bands: { red: number; nir: number }
+  scaling?: { red?: BandScaling; nir?: BandScaling }
+  point: { lon: number; lat: number }
+}
+
+export type PixelStatus = 'ok' | 'nodata' | 'zeroDenominator' | 'outsideRaster'
+
+export interface PixelResponse {
+  index: 'ndvi'
+  status: PixelStatus
+  /** Present when `status` is `ok`; the float32 value of the file, full digits. */
+  value?: number | null
+  zone?: { zone: number; min: number; max: number; mid: number } | null
+  pixel?: { col: number; row: number }
+  outOfRange?: boolean
+}
+
+export function analysePixel(rasterId: string, body: PixelRequest, signal?: AbortSignal): Promise<PixelResponse> {
+  return request<PixelResponse>(`/api/rasters/${encodeURIComponent(rasterId)}/analysis/index/pixel`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
+}
