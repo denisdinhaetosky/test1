@@ -7,7 +7,7 @@ Nguồn yêu cầu:
 - Thiết kế lại giao diện Map Viewer (CR-06, SH-03, FE-15..FE-20, INT-04): [`../specs/map-viewer-redesign-spec.md`](../specs/map-viewer-redesign-spec.md). Ước lượng **~14,5 giờ** (xem §7.5).
 - Chỉnh hiển thị raster khi xem (CR-07, BE-09, BE-10, FE-21, FE-22; mở rộng SH-03, FE-16, INT-04): [`../specs/raster-style-control-spec.md`](../specs/raster-style-control-spec.md). Ước lượng **~9,25 giờ** (xem §7.6). Làm xen kẽ với CR-06.
 - Chọn vùng và tính NDVI (CR-09, SH-04, SH-05, BE-11..BE-14, FE-25..FE-33, INT-05): [`../specs/region-index-analysis-spec.md`](../specs/region-index-analysis-spec.md). Ước lượng **~26 giờ** (xem §7.8). Nhánh `sprint4`.
-- Layer kết quả phân tích (CR-10, BE-15, SH-06, FE-34, FE-35, INT-06): [`../specs/analysis-result-layer-spec.md`](../specs/analysis-result-layer-spec.md). Ước lượng **~8,5 giờ** (xem §7.9). Nhánh `sprint4`.
+- Layer kết quả phân tích theo dải giá trị (CR-10, BE-15..BE-17, SH-06, FE-34..FE-37, INT-06): [`../specs/analysis-result-layer-spec.md`](../specs/analysis-result-layer-spec.md) (bản 2, 31/12/2026). Ước lượng còn lại **~15,5 giờ** (xem §7.9). Nhánh `sprint4`.
 
 ## 1. Cấu trúc
 
@@ -85,12 +85,16 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 56 | [FE-32](fe/FE-32-missing-band-validation.md) | Đánh dấu band Red/NIR còn thiếu (CR-09, bổ sung sau INT-05) | fe | 45m | FE-28 |
 | 57 | [FE-33](fe/FE-33-split-map-chunks.md) | Tách maplibre-gl và terra-draw khỏi chunk Map Viewer (kỹ thuật) | fe | 15m | — |
 | 58 | [BE-15](be/BE-15-analysis-region-geometry.md) | Geometry của vùng trong response tính chỉ số (CR-10) | be | 45m | BE-13 |
-| 59 | [SH-06](shared/SH-06-result-layer-mockup.md) | Mockup layer kết quả và popup (CR-10) | shared | 75m | — |
-| 60 | [FE-34](fe/FE-34-result-layer.md) | Layer kết quả tự tạo sau mỗi lần tính (CR-10) | fe | 150m | BE-15 |
-| 61 | [FE-35](fe/FE-35-result-popup-row.md) | Popup kết quả và khối Kết quả trong dòng layer (CR-10) | fe | 150m | FE-34, mockup SH-06 duyệt |
-| 62 | [INT-06](integration/INT-06-result-layer-acceptance.md) | Regression, README, nghiệm thu (CR-10) | integration | 90m | BE-15, SH-06, FE-34, FE-35 |
+| 59 | [SH-06](shared/SH-06-result-layer-mockup.md) | Mockup layer kết quả theo dải và popup (CR-10, bản 2: làm lại) | shared | 90m | — |
+| 60 | [FE-34](fe/FE-34-result-layer.md) | Layer kết quả tự tạo sau mỗi lần tính (CR-10, bản 1 một polygon: xong, bị FE-36 thay một phần) | fe | 150m | BE-15 |
+| 61 | [FE-35](fe/FE-35-result-popup-row.md) | Popup giá trị pixel khi click layer kết quả (CR-10, bản 2) | fe | 180m | FE-36, BE-17, FE-37, mockup SH-06 duyệt |
+| 62 | [INT-06](integration/INT-06-result-layer-acceptance.md) | Regression, README, nghiệm thu (CR-10) | integration | 120m | BE-15..BE-17, SH-06, FE-34..FE-37 |
+| 63 | [BE-16](be/BE-16-analysis-zones.md) | Polygon theo dải giá trị trong response tính chỉ số, mẫu NDVI gradient (CR-10, bản 2) | be | 180m | BE-15 |
+| 64 | [BE-17](be/BE-17-analysis-pixel-value.md) | Endpoint giá trị pixel của chỉ số (CR-10, bản 2) | be | 90m | BE-13 |
+| 65 | [FE-36](fe/FE-36-result-layer-zones.md) | Layer kết quả theo dải giá trị, ramp, viền vùng (CR-10, bản 2, sửa FE-34) | fe | 150m | BE-16 |
+| 66 | [FE-37](fe/FE-37-result-style-legend.md) | Khối Kết quả, chú giải, Dải màu và Tô vùng trong dòng layer (CR-10, bản 2) | fe | 120m | FE-36, mockup SH-06 duyệt |
 
-Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~510 phút (≈ 8,5 giờ, chưa tính thời gian chờ duyệt mockup, xem §7.9). Chi tiết đến CR-09: CR-09 ~1440 phút (≈ 24 giờ, chưa tính thời gian chờ duyệt mockup) + phần trước CR-09 ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ) + CR-08 ~170 phút (≈ 2,8 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 080 phút (≈ 18 giờ: ~150 phút đã làm theo bản 1 gồm BE-15 45m + FE-34 phần dùng lại + mockup bản 1, và ~930 phút còn lại theo bản 2; chưa tính thời gian chờ duyệt mockup, xem §7.9). Chi tiết đến CR-09: CR-09 ~1440 phút (≈ 24 giờ, chưa tính thời gian chờ duyệt mockup) + phần trước CR-09 ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ) + CR-08 ~170 phút (≈ 2,8 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -111,7 +115,7 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~510 phút (≈ 8
 | Thiết kế lại giao diện (CR-06) | Quyết định ở [spec CR-06 §3](../specs/map-viewer-redesign-spec.md#3-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.5 |
 | Chỉnh hiển thị raster (CR-07) | Quyết định ở [spec CR-07 §3](../specs/raster-style-control-spec.md#3-quyết-định-đã-chốt-29122026); tóm tắt ở mục 7.6. Mặc định lúc upload (dòng Stretch, Chọn band ở trên) không đổi |
 | Chọn vùng và NDVI (CR-09) | Quyết định ở [spec CR-09 §3](../specs/region-index-analysis-spec.md#3-quyết-định-đã-chốt-30122026); tóm tắt ở mục 7.8. Thêm dependency `terra-draw`, `terra-draw-maplibre-gl-adapter` (sau khi SH-04 đạt) |
-| Layer kết quả phân tích (CR-10) | Quyết định ở [spec CR-10 §3](../specs/analysis-result-layer-spec.md#3-quyết-định-đã-chốt-31122026); tóm tắt ở mục 7.9. Không thêm dependency |
+| Layer kết quả phân tích (CR-10) | Quyết định ở [spec CR-10 §3](../specs/analysis-result-layer-spec.md#3-quyết-định-đã-chốt); tóm tắt ở mục 7.9. Không thêm dependency |
 
 ### 3.1. Render version trong cache
 
@@ -238,7 +242,7 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~510 phút (≈ 8
 - **CR-08 (chỉnh hiển thị vector):** chỉ frontend. `vectorStyle.ts` thuần test bằng Vitest (giá trị mặc định giống trước CR-08, kẹp giá trị, tương phản bảng màu), `useLayers.spec.ts` với map giả cho đổi paint và đổi basemap giữ style. Khối Style vector kiểm bằng script `playwright-core` + Chrome (đọc paint thật trên map). Nghiệm thu chung trong INT-04.
 - **CR-07 (chỉnh hiển thị raster):** backend test pixel từng mode trên fixture biết trước giá trị, test regression byte cho tile mặc định, test cache stats đồng thời. Frontend: `rasterStyle.ts` thuần test bằng Vitest (quy tắc preset, kẹp min/max, URL), `useLayers.spec.ts` với map giả cho debounce và đổi basemap giữ style. Khối Style kiểm bằng script `playwright-core` + Chrome (đếm request khi kéo slider, chặn `/stats` qua CDP). Nghiệm thu chung trong INT-04.
 - **CR-09 (chọn vùng và NDVI):** backend test NDVI trên raster tổng hợp biết trước giá trị (NoData, lỗ, vùng một phần ngoài raster, CRS khác WGS84, scale/offset từ file và ghi đè), bổ sung `fid` cho dataset cũ và request đồng thời. Frontend: logic vùng vẽ, chọn feature, dựng request, quy tắc "đã cũ", câu chữ là module thuần test bằng Vitest; `useDraw` với map giả cho đổi basemap. terra-draw, toolbar, tab Phân tích kiểm bằng script `playwright-core` + Chrome. INT-05 chạy lại kịch bản đổi basemap K1–K11 có vùng vẽ.
-- **CR-10 (layer kết quả):** backend test `region.geometry` cho hai nguồn vùng. Frontend: màu, tên, thuộc tính, bản tóm tắt, chọn mục popup là module thuần test bằng Vitest; `useLayers.spec.ts` với map giả cho tạo/cập nhật layer kết quả và đổi basemap; `useAnalysis.spec.ts` cho việc tạo layer sau khi tính. Popup, dòng layer, bàn phím, axe kiểm bằng script `playwright-core` + Chrome (profile cố định). INT-06 nghiệm thu trên bản demo build.
+- **CR-10 (layer kết quả):** backend test `region.geometry`, polygon theo dải (đúng dải, biên dải, lỗ, MultiPolygon, giới hạn pixel/đỉnh) và endpoint pixel với mẫu NDVI biết trước và mẫu gradient. Frontend: biểu thức màu theo ramp, tên, thuộc tính, chọn mục popup là module thuần test bằng Vitest; `useLayers.spec.ts` với map giả cho tạo/cập nhật layer kết quả và đổi basemap; `useAnalysis.spec.ts` cho việc tạo layer sau khi tính. Popup, giá trị pixel, Dải màu/Tô vùng, bàn phím, axe kiểm bằng script `playwright-core` + Chrome (profile cố định). INT-06 nghiệm thu trên bản demo build.
 
 ## 7. Change requests
 
@@ -253,7 +257,7 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~510 phút (≈ 8
 | CR-07 | 2026-12-29 | Chỉnh hiển thị raster khi xem trên Map Viewer: đổi mode (RGB, Gray, Gray đảo ngược, Palette, Color ramp) trên mọi raster, preset stretch hoặc kéo min/max chung, khôi phục mặc định; không đổi mặc định trên server | BE-09, BE-10, FE-21, FE-22; mở rộng SH-03, FE-16, INT-04 | BE-09, BE-10, FE-21, FE-22 xong (2026-12-29..30); INT-04 tạm dừng ~85% (2026-12-30), làm tiếp sau CR-09 |
 | CR-08 | 2026-12-30 | Chỉnh hiển thị vector khi xem: chọn màu (8 màu đã đo tương phản + màu tùy ý), độ dày nét, cỡ điểm, độ đục vùng tô theo từng layer, khôi phục mặc định; chỉ trong phiên | FE-23, FE-24; mở rộng INT-04 | FE-23, FE-24 xong (2026-12-30); INT-04 tạm dừng ~85% (2026-12-30), làm tiếp sau CR-09 |
 | CR-09 | 2026-12-30 | Chọn vùng (vẽ rectangle/polygon bằng terra-draw, hoặc chọn polygon của vector layer) và tính NDVI trong vùng từ giá trị gốc; chọn band Red/NIR, scale/offset; lưu vùng thành Dataset | SH-04, SH-05, BE-11..BE-14, FE-25..FE-33, INT-05 | Xong (SH-04, SH-05, BE-11..BE-14, FE-25..FE-28, FE-30, INT-05; 2026-12-30), đã nghiệm thu ở INT-05; FE-31, FE-32, FE-33 bổ sung sau nghiệm thu (kiểm tra riêng trên Chrome); FE-29 hoãn sang CR sau |
-| CR-10 | 2026-12-31 | Mỗi lần tính chỉ số tự tạo layer vector kết quả: polygon đúng vùng đã tính, thuộc tính là kết quả, màu theo mean trên ramp; chỉ trong phiên; popup khi click và khối Kết quả trong dòng layer | BE-15, SH-06, FE-34, FE-35, INT-06 | Đã tách task (2026-12-31), chưa làm |
+| CR-10 | 2026-12-31 | Mỗi lần tính chỉ số tự tạo layer vector kết quả: vùng chia thành polygon theo dải giá trị 0,1 tô theo color ramp (đổi được), viền vùng; chỉ trong phiên; click hiện giá trị pixel và số liệu vùng. Bản 2 (chiều 31/12) thay bản 1 (một polygon một màu theo mean) sau khi người dùng xem mockup | BE-15..BE-17, SH-06, FE-34..FE-37, INT-06 | BE-15, FE-34 (bản 1) xong; bản 2 chờ duyệt spec và mockup |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận
 
@@ -456,34 +460,39 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~510 phút (≈ 8
 
 ### 7.9. CR-10 — Layer kết quả phân tích
 
-**Yêu cầu:** [`specs/analysis-result-layer-spec.md`](../specs/analysis-result-layer-spec.md). Mỗi lần tính chỉ số (NDVI, chỉ số khác sau này), ngoài số liệu còn tạo một layer vector phủ vùng đã tính để thể hiện kết quả trên map. Plan CR-09 thiếu yêu cầu này (người dùng phát hiện 31/12/2026).
+**Yêu cầu:** [`specs/analysis-result-layer-spec.md`](../specs/analysis-result-layer-spec.md). Mỗi lần tính chỉ số (NDVI, chỉ số khác sau này), ngoài số liệu còn tạo một layer vector phủ lên vùng đã tính để thể hiện kết quả trên map. Plan CR-09 thiếu yêu cầu này (người dùng phát hiện 31/12/2026).
+
+**Bản 2 (chiều 31/12/2026):** bản 1 tô cả vùng một màu theo mean. Người dùng xem mockup và nói không đúng ý: cần thấy chỗ nào mạnh, chỗ nào yếu bên trong vùng, và click ra giá trị tại điểm đó. Spec, task và mockup làm lại; BE-15 và khung của FE-34 dùng lại (spec §12).
 
 **Quyết định đã chốt (2026-12-31):** đầy đủ ở spec §3. Tóm tắt:
-1. Một polygon đúng vùng đã tính; thuộc tính là kết quả; màu tô theo mean trên ramp của chỉ số. Không chia theo ngưỡng.
+1. Vùng chia thành polygon theo dải giá trị (NDVI: 20 dải đều 0,1 trên [−1, 1]), tô theo color ramp, kèm viền vùng; pixel NoData không tô.
 2. Chỉ trong phiên, không lưu lên server; giữ khi đổi basemap.
 3. Tự tạo sau mỗi lần tính thành công; không có nút riêng.
-4. Popup khi click, chỉ cho layer kết quả; khối Kết quả trong dòng layer cho bàn phím.
-5. Tính lại cùng đầu vào cập nhật layer cũ (nếu còn trên map); đầu vào khác tạo layer mới.
-6. Tương phản thấp của màu ramp là giới hạn đã chấp nhận.
-7. Backend trả geometry của vùng; frontend không dùng geometry của MapLibre.
+4. Click hiện giá trị pixel tại điểm (backend đọc từ file gốc) và số liệu vùng; khối Kết quả trong dòng layer cho bàn phím.
+5. Tính lại cùng đầu vào cập nhật layer cũ (nếu còn trên map, giữ ramp và độ đục); đầu vào khác tạo layer mới.
+6. Không có ô chọn một màu; có **Dải màu** (color ramp của server) và **Tô vùng** (độ đục, mặc định 0,65). Màu nhạt trên nền sáng là giới hạn đã chấp nhận.
+7. Vùng lớn: lưới lập dải giới hạn `MAX_ZONE_PIXELS`, `MAX_ZONE_VERTICES`; vượt thì đọc thô hơn và ghi "ước lượng".
+8. Backend trả `zones` và `region.geometry`; frontend không dùng geometry của MapLibre, không tự chia dải.
 
 **Ảnh hưởng:**
-- Backend: `services/analysis.py` (thêm `region.geometry` vào response). Không đổi storage.
-- Frontend: module mới cho layer kết quả (màu, tên, thuộc tính), component popup; sửa `api.ts`, `layerStack.ts`, `layerStyles.ts`, `useLayers.ts`, `useAnalysis.ts`, `featurePick.ts`, `LayerPanel.vue`, `MapView.vue`. Không thêm dependency.
-- Tài liệu: spec CR-10; `docs/api-contract.md` và ghi chú ở spec CR-09 §6.1 (BE-15); mockup (SH-06); `frontend/CLAUDE.md` (FE-34); `README.md` (INT-06).
+- Backend: `services/analysis.py` (hoặc `services/zones.py`): `region.geometry` (xong), `zones`, hàm chia dải dùng chung; endpoint `POST /api/rasters/{id}/analysis/index/pixel`; biến môi trường mới; mẫu `geotiff_4band_ndvi_gradient.tif`. Không đổi storage.
+- Frontend: `lib/resultLayer.ts`, `layerStyles.ts`, `layerStack.ts`, `vectorStyle.ts`, `useLayers.ts`, `useAnalysis.ts`, `api.ts`, `LayerPanel.vue`, `MapView.vue`; component mới: khối Style của layer kết quả, khối Kết quả/chú giải, popup. Không thêm dependency.
+- Tài liệu: spec CR-10; `docs/api-contract.md` và ghi chú ở spec CR-09 §6.1 (BE-15, BE-16, BE-17); mockup (SH-06); `frontend/CLAUDE.md` (FE-36, FE-37, FE-35); `README.md` (INT-06).
 
-**Thứ tự:** BE-15 song song SH-06 (mockup, chờ duyệt) → FE-34 (không chờ mockup) → (duyệt mockup) → FE-35 → INT-06. Ước lượng ~510 phút (≈ 8,5 giờ), chưa tính thời gian chờ duyệt. INT-04 (tạm dừng ~85%) vẫn làm sau.
+**Thứ tự:** BE-16 ∥ BE-17 ∥ SH-06 (mockup bản 2, chờ duyệt cùng spec) → FE-36 (sau BE-16, không chờ mockup) → (duyệt) → FE-37 → FE-35 (cần BE-17) → INT-06. Còn lại ~930 phút (≈ 15,5 giờ), chưa tính thời gian chờ duyệt. INT-04 (tạm dừng ~85%) vẫn làm sau.
 
-**Truy vết tiêu chí nghiệm thu (§10 của spec CR-10):**
+**Truy vết tiêu chí nghiệm thu (§11 của spec CR-10):**
 
-| # | Tiêu chí §10 | Task | Test case |
+| # | Tiêu chí §11 | Task | Test case |
 |---|---|---|---|
-| 1 | Tạo layer kết quả đúng hình, đúng thứ tự; lỗi/huỷ không tạo | BE-15, FE-34 | TC-BE15-01, TC-BE15-02, TC-FE34-02, TC-FE34-03, TC-FE34-05 |
-| 2 | Tên, màu theo mean, thuộc tính | FE-34 | TC-FE34-01 |
-| 3 | Tính lại cùng/khác đầu vào | FE-34 | TC-FE34-02 |
-| 4 | Thao tác layer, đổi basemap, tải lại trang | FE-34, INT-06 | TC-FE34-02, TC-FE34-05, TC-INT06-02 |
-| 5 | Không lọt vào chọn feature, không gọi API theo `datasetId` giả | FE-34 | TC-FE34-04, TC-FE34-05 |
-| 6 | Popup mở/đóng, nhiều kết quả, không mở khi đang ở chế độ khác | FE-35 | TC-FE35-01, TC-FE35-03, TC-FE35-04 |
-| 7 | Bàn phím, nhãn, focus, axe, theme, viewport | SH-06, FE-35, INT-06 | TC-FE35-02, TC-FE35-05, TC-INT06-02 |
-| 8 | pytest, Vitest, build; regression | tất cả, INT-06 | TC-INT06-01, TC-INT06-03 |
-| 9 | README | INT-06 | TC-INT06-04 |
+| 1 | Layer kết quả theo dải đúng hình, đúng dải, đúng thứ tự; NoData không tô; lỗi/huỷ không tạo | BE-15, BE-16, FE-36 | TC-BE15-01, TC-BE15-02, TC-BE16-01..03, TC-FE36-02, TC-FE36-03, TC-FE36-04 |
+| 2 | Màu theo ramp; đổi Dải màu/Tô vùng không gọi API; chú giải | FE-36, FE-37 | TC-FE36-01, TC-FE37-01, TC-FE37-03 |
+| 3 | Click hiện giá trị pixel đúng, đủ trạng thái | BE-17, FE-35 | TC-BE17-01..04, TC-FE35-02, TC-FE35-03 |
+| 4 | Tính lại cùng/khác đầu vào | FE-36 | TC-FE36-02 |
+| 5 | Thao tác layer, đổi basemap, tải lại trang | FE-36, INT-06 | TC-FE36-02, TC-FE36-04, TC-INT06-02 |
+| 6 | Không lọt vào chọn feature, không gọi API theo `datasetId` giả | FE-34, FE-36 | TC-FE34-04, TC-FE36-04 |
+| 7 | Popup mở/đóng, nhiều kết quả, không mở khi đang ở chế độ khác | FE-35 | TC-FE35-01, TC-FE35-04, TC-FE35-05 |
+| 8 | Vùng lớn: giới hạn, nhãn "ước lượng", số liệu CR-09 không đổi | BE-16, INT-06 | TC-BE16-04, TC-BE16-06, TC-INT06-02 |
+| 9 | Bàn phím, nhãn, focus, axe, theme, viewport | SH-06, FE-37, FE-35, INT-06 | TC-FE37-02, TC-FE37-04, TC-FE35-06, TC-INT06-02 |
+| 10 | pytest, Vitest, build; regression | tất cả, INT-06 | TC-INT06-01, TC-INT06-03 |
+| 11 | README | INT-06 | TC-INT06-04 |

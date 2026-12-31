@@ -8,6 +8,8 @@
 | Phụ thuộc | BE-13 |
 | Spec | `analysis-result-layer-spec.md` §3 #8; §4 |
 
+> Bản 2 của CR-10 (spec §4.4): giữ nguyên; `region.geometry` dùng làm viền vùng của layer kết quả theo dải (BE-16, FE-36).
+
 ## Mô tả
 
 As a map user who has just computed NDVI, I want the result to come back with the exact region it was computed on, so that the map can show a result layer with the right shape (FE-34).

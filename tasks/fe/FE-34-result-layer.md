@@ -1,5 +1,7 @@
 # FE-34: Layer kết quả tự tạo sau mỗi lần tính (CR-10)
 
+> **Bản 1 — xong 2026-12-31 (`9276af3`), bị thay một phần ở bản 2.** Spec bản 2 đổi layer từ một polygon một màu theo mean sang polygon theo dải giá trị (xem [FE-36](FE-36-result-layer-zones.md)). Khung của task này (source trong bộ nhớ, `addResult`, loại khỏi chọn feature, đổi basemap) được giữ; phần màu theo mean và một feature đơn bị FE-36 thay. Nội dung dưới đây là bản ghi của bản 1.
+
 | Trường | Giá trị |
 |---|---|
 | Type | Story |

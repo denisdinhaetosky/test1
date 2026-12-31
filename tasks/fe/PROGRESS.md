@@ -38,7 +38,9 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 56 | [x] | [FE-32](FE-32-missing-band-validation.md) | Đánh dấu band Red/NIR còn thiếu (CR-09) | 45m | FE-28 |
 | 57 | [x] | [FE-33](FE-33-split-map-chunks.md) | Tách maplibre-gl và terra-draw khỏi chunk Map Viewer (kỹ thuật) | 15m | — |
 | 60 | [x] | [FE-34](FE-34-result-layer.md) | Layer kết quả tự tạo sau mỗi lần tính (CR-10) | 150m | BE-15 |
-| 61 | [ ] | [FE-35](FE-35-result-popup-row.md) | Popup kết quả và khối Kết quả trong dòng layer (CR-10) | 150m | FE-34, mockup SH-06 duyệt |
+| 61 | [ ] | [FE-35](FE-35-result-popup-row.md) | Popup giá trị pixel khi click layer kết quả (CR-10, bản 2) | 180m | FE-36, BE-17, FE-37, mockup SH-06 duyệt |
+| 65 | [ ] | [FE-36](FE-36-result-layer-zones.md) | Layer kết quả theo dải giá trị, ramp, viền vùng (CR-10, bản 2, sửa FE-34) | 150m | BE-16 |
+| 66 | [ ] | [FE-37](FE-37-result-style-legend.md) | Khối Kết quả, chú giải, Dải màu và Tô vùng trong dòng layer (CR-10, bản 2) | 120m | FE-36, mockup SH-06 duyệt |
 
 Tổng nhóm: ~2975 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + CR-05 285 + CR-06 660 + CR-07 285 + CR-08 150 + CR-09 870 + kỹ thuật FE-33 15); CR-10 thêm 300 phút. CR-09 870 gồm FE-29 60 (hoãn).
 
@@ -78,7 +80,9 @@ Tổng nhóm: ~2975 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + C
 - [x] **FE-32** — Đánh dấu band Red/NIR còn thiếu (CR-09)
 - [x] **FE-33** — Tách maplibre-gl và terra-draw khỏi chunk Map Viewer (kỹ thuật)
 - [x] **FE-34** — Layer kết quả tự tạo sau mỗi lần tính (CR-10)
-- [ ] **FE-35** — Popup kết quả và khối Kết quả trong dòng layer (CR-10)
+- [ ] **FE-36** — Layer kết quả theo dải giá trị, ramp, viền vùng (CR-10, bản 2)
+- [ ] **FE-37** — Khối Kết quả, chú giải, Dải màu và Tô vùng (CR-10, bản 2)
+- [ ] **FE-35** — Popup giá trị pixel khi click layer kết quả (CR-10, bản 2)
 
 Lệnh test chung: `cd frontend && npm run test` (Vitest) + checklist thủ công trong từng task. Kiểm tra trên Chrome (bản mới nhất), viewport 1366×768 và 1920×1080.
 
@@ -112,3 +116,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-30 — FE-33 xong: `maplibre-gl` và `terra-draw` thành chunk riêng, giới hạn cảnh báo 1024 kB, build không còn cảnh báo. Chi tiết trong [FE-33](FE-33-split-map-chunks.md).
 - 2026-12-31 — FE-34 xong (CR-10): layer kết quả tự tạo sau mỗi lần tính (source trong bộ nhớ, màu theo mean, cập nhật khi cùng đầu vào, loại khỏi chọn feature); Vitest 557, Chrome 15/15. Chi tiết trong [FE-34](FE-34-result-layer.md).
 - 2026-12-31 — CR-10 (layer kết quả phân tích): thêm FE-34 (layer kết quả tự tạo, không chờ mockup) và FE-35 (popup, khối Kết quả; chờ duyệt mockup SH-06). Xem [tasks/README.md §7.9](../README.md#79-cr-10--layer-kết-quả-phân-tích).
+- 2026-12-31 — CR-10 bản 2: FE-34 (bản 1, một polygon một màu) bị thay một phần bởi FE-36 (polygon theo dải, ramp); thêm FE-37 (khối Kết quả, Dải màu, Tô vùng); FE-35 đổi thành popup giá trị pixel. Xem [tasks/README.md §7.9](../README.md#79-cr-10--layer-kết-quả-phân-tích).

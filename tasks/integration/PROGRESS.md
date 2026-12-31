@@ -9,7 +9,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 27 | [x] | [INT-03](INT-03-basemap-switch-stress-acceptance.md) | Kịch bản đổi basemap, README, nghiệm thu lại (CR-05) | 120m | FE-12..14 |
 | 41 | [ ] | [INT-04](INT-04-redesign-regression-acceptance.md) | Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08) | 185m | SH-03, FE-15..24, BE-09, BE-10 |
 | 52 | [x] | [INT-05](INT-05-region-ndvi-acceptance.md) | Regression, README, nghiệm thu (CR-09) | 150m | SH-04, SH-05, BE-11..14, FE-25..28, FE-30 (FE-29 hoãn) |
-| 62 | [ ] | [INT-06](INT-06-result-layer-acceptance.md) | Regression, README, nghiệm thu (CR-10) | 90m | BE-15, SH-06, FE-34, FE-35 |
+| 62 | [ ] | [INT-06](INT-06-result-layer-acceptance.md) | Regression, README, nghiệm thu (CR-10) | 120m | BE-15..BE-17, SH-06, FE-34..FE-37 |
 
 ## Checklist
 
@@ -140,3 +140,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
   - Còn lại: (1) chạy lại script UI trên code đã sửa (bản demo Docker cổng 18000, Vite 15173); (2) nút View của legacy không mở tab mới trong script (hover 1 request đạt; nghi do đường chuột của script), kiểm lại; (3) kiểm bản build có cấu hình riêng (cổng 18002); (4) README, `docs/design/design-system.md`, con trỏ trong `frontend/CLAUDE.md`; (5) đánh dấu tiêu chí đạt ở spec CR-06 §12, CR-07 §11, CR-08 §9; (6) cập nhật PROGRESS và `tasks/README.md` §7; (7) dọn container, image `claude-int04-*`, thư mục tạm, cổng; (8) commit. Ghi nhận khác biệt: mockup có phụ đề "Raster · RGB", app chỉ hiện "Raster".
 - 2026-12-30 — **INT-05 xong**: nghiệm thu CR-09 trên bản demo sạch (commit `36a40e8`), spec §10 đạt 10/10 (mục 8 hoãn cùng FE-29), Chrome 69/69, pytest 457, Vitest 528, README cập nhật. Sửa trong lúc nghiệm thu: dòng scale/offset của kết quả bị làm tròn. Chi tiết trong [INT-05](INT-05-region-ndvi-acceptance.md#kết-quả-test). INT-04 vẫn tạm dừng.
 - 2026-12-31 — CR-10 (layer kết quả phân tích): thêm INT-06 (nghiệm thu spec CR-10 §10). INT-04 vẫn tạm dừng, làm sau. Xem [tasks/README.md §7.9](../README.md#79-cr-10--layer-kết-quả-phân-tích).
+- 2026-12-31 — CR-10 bản 2: INT-06 nghiệm thu spec §11 (11 mục), 120m.
