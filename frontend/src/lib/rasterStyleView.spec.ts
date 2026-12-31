@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Ramp, RasterMetadata, RasterStats } from './api'
 import { defaultStyle, type RasterStyle } from './rasterStyle'
-import { displayRange, displayRanges, histogramView, rampGradient, sliderDomain, styleDtype, withDisplayedRange } from './rasterStyleView'
+import { channelRangeText, displayRange, displayRanges, histogramView, isEightBit, rampGradient, sliderDomain, styleDtype, withDisplayedRange } from './rasterStyleView'
 
 function meta(mode: string, bands: number[], stretch: { min: number; max: number }[] | null, dtype = 'uint16', bandCount = 4) {
   return { id: 'r', bandCount, dtypes: Array(bandCount).fill(dtype), render: { version: 1, mode, bands, stretch } } as unknown as RasterMetadata
@@ -127,5 +127,21 @@ describe('styleDtype', () => {
     const m = meta('gray', [1], null, 'int16')
     expect(styleDtype(m, 2, { dtype: 'float32' } as RasterStats)).toBe('float32')
     expect(styleDtype(m, 2, null)).toBe('int16')
+  })
+})
+
+describe('channelRangeText', () => {
+  it('formats the range by data type and shows "…" while it is not known', () => {
+    expect(channelRangeText({ min: 301.2, max: 2950.7 }, 'uint16')).toBe('301–2951')
+    expect(channelRangeText({ min: 0.12345, max: 0.98765 }, 'float32')).toBe('0.1235–0.9877')
+    expect(channelRangeText(null, 'uint16')).toBe('…')
+  })
+})
+
+describe('isEightBit', () => {
+  it('is true only when every band in use is uint8', () => {
+    const m = { ...meta('rgb', [1, 2, 3], null, 'uint8'), dtypes: ['uint8', 'uint8', 'uint16', 'uint8'] } as RasterMetadata
+    expect(isEightBit(m, { ...defaultStyle(m), bands: [1, 2, 4] })).toBe(true)
+    expect(isEightBit(m, { ...defaultStyle(m), bands: [1, 2, 3] })).toBe(false)
   })
 })

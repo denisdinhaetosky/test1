@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { MODE_LABELS, MODE_OPTIONS, PRESET_LABELS, bandLabel, presetDescription, styleAriaLabels } from './rasterStyleMessages'
+import {
+  CHANNEL_LEGEND,
+  CHANNEL_RANGE_LOADING,
+  MODE_LABELS,
+  MODE_OPTIONS,
+  PRESET_LABELS,
+  bandLabel,
+  channelAriaLabels,
+  channelGroupLabel,
+  channelOptionName,
+  presetDescription,
+  styleAriaLabels,
+} from './rasterStyleMessages'
 
 describe('raster style messages', () => {
   it('names every mode and preset', () => {
@@ -37,5 +49,25 @@ describe('raster style messages', () => {
 
   it('labels a band by its number', () => {
     expect(bandLabel(3)).toBe('Band 3')
+  })
+})
+
+describe('channel row (CR-11 spec §6.6)', () => {
+  it('names the group, the options and the range while loading', () => {
+    expect(CHANNEL_LEGEND).toBe('Chỉnh')
+    expect(channelGroupLabel('a.tif')).toBe('Kênh đang chỉnh của a.tif')
+    expect(channelOptionName('G', 2)).toBe('G · Band 2')
+    expect(CHANNEL_RANGE_LOADING).toBe('…')
+  })
+
+  it('puts the channel and its band in the names of the slider and boxes (TC-FE41-04)', () => {
+    expect(channelAriaLabels('a.tif', 'R', 3)).toEqual({
+      min: 'Min stretch kênh R (Band 3) của a.tif',
+      max: 'Max stretch kênh R (Band 3) của a.tif',
+      minNumber: 'Giá trị Min stretch kênh R (Band 3) của a.tif',
+      maxNumber: 'Giá trị Max stretch kênh R (Band 3) của a.tif',
+    })
+    const three = ['R', 'G', 'B'].flatMap((l, i) => Object.values(channelAriaLabels('a', l, i + 1)))
+    expect(new Set(three).size).toBe(12)
   })
 })

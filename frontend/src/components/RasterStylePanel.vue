@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { Check, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { layersKey } from '../composables/layersKey'
 import { useRamps } from '../composables/useRamps'
@@ -29,11 +29,16 @@ import {
 } from '../lib/rasterStyle'
 import {
   bandLabel,
+  CHANNEL_LEGEND,
+  channelAriaLabels,
+  channelGroupLabel,
+  channelOptionName,
   FIELD_LABELS,
   MODE_LABELS,
   MODE_OPTIONS,
   NO_COLORMAP_MESSAGE,
   NO_VALID_PIXELS_MESSAGE,
+  presetDescription,
   PRESET_LABELS,
   RESTORE_DEFAULT_LABEL,
   STATS_ERROR_MESSAGE,
@@ -45,8 +50,11 @@ import {
   styleAriaLabels,
 } from '../lib/rasterStyleMessages'
 import {
+  channelRangeText,
   displayRange,
+  displayRanges,
   histogramView,
+  isEightBit,
   rampGradient,
   sliderDomain,
   styleDtype,
@@ -64,7 +72,7 @@ if (!layersApi) throw new Error('RasterStylePanel needs the layer state provided
 const ramps = useRamps()
 
 const style = computed<RasterStyle>(() => props.layer.style ?? defaultStyle(props.meta))
-const labels = computed(() => styleAriaLabels(props.layer.name))
+const baseLabels = computed(() => styleAriaLabels(props.layer.name))
 
 // ---- Statistics of the bands in use (spec CR-11 §6.4): one request per band, all in parallel; a band that is
 // loaded stays in the cache, a request for a band the style no longer uses is cancelled.
@@ -171,6 +179,12 @@ watch(
 )
 const channelBand = computed(() => style.value.bands[channel.value] ?? style.value.bands[0] ?? 1)
 const channelStats = computed(() => bandStats.value[channelBand.value] ?? null)
+// In RGB the slider and boxes belong to one channel, and their accessible names say which (spec CR-11 §6.6).
+const labels = computed(() => {
+  if (style.value.mode !== 'rgb') return baseLabels.value
+  const box = rgbBoxes[channel.value] ?? rgbBoxes[0]
+  return { ...baseLabels.value, ...channelAriaLabels(props.layer.name, box.letter, channelBand.value) }
+})
 const range = computed(() => displayRange(props.meta, style.value, channel.value))
 const dtype = computed(() => styleDtype(props.meta, channelBand.value, channelStats.value))
 const domain = computed(() => (range.value ? sliderDomain(channelStats.value, range.value) : null))
@@ -257,10 +271,24 @@ function commitNumber(which: 'min' | 'max'): void {
   }
 }
 
+// Row "Chỉnh" (RGB): the three channels with the range each has now; "…" while the statistics load.
+const channelOptions = computed(() => {
+  const ranges = displayRanges(props.meta, style.value)
+  return rgbBoxes.map((box, i) => {
+    const band = style.value.bands[i] ?? 1
+    const dt = styleDtype(props.meta, band, bandStats.value[band] ?? null)
+    const known = statsStatus.value === 'loading' ? null : (ranges?.[i] ?? null)
+    return { ...box, index: i, name: channelOptionName(box.letter, band), range: channelRangeText(known, dt) }
+  })
+})
+const description = computed(() =>
+  presetDescription(displayPreset(style.value), style.value.mode === 'rgb', isEightBit(props.meta, style.value)),
+)
 const noteVisible = computed(
   () => style.value.mode !== 'palette' && statsBands(style.value).some((b) => bandStats.value[b]?.estimated),
 )
 const bodyId = computed(() => `style-${props.layer.id}`)
+const descriptionId = computed(() => `${bodyId.value}-stretch-note`)
 </script>
 
 <template>
@@ -315,9 +343,11 @@ const bodyId = computed(() => `style-${props.layer.id}`)
           :model-value="displayPreset(style)"
           :options="presetOptions"
           :label="labels.stretch"
+          :describedby="descriptionId"
           :disabled="statsStatus === 'loading' || statsStatus === 'error'"
           @update:model-value="onPreset"
         />
+        <p :id="descriptionId" class="col-start-2 text-xs text-muted">{{ description }}</p>
       </template>
     </div>
 
@@ -327,6 +357,33 @@ const bodyId = computed(() => `style-${props.layer.id}`)
     </p>
 
     <template v-if="style.mode !== 'palette'">
+      <fieldset v-if="style.mode === 'rgb' && statsStatus !== 'error'" :aria-label="channelGroupLabel(layer.name)" class="m-0 min-w-0 border-0 p-0">
+        <legend class="pb-1 text-[13px] text-muted">{{ CHANNEL_LEGEND }}</legend>
+        <div class="grid grid-cols-3 gap-1.5">
+          <label
+            v-for="option in channelOptions"
+            :key="option.letter"
+            class="relative flex min-h-11 cursor-pointer flex-col gap-px rounded-control border border-border-strong px-1.5 py-[5px] text-xs leading-tight hover:bg-surface-raised has-checked:border-2 has-checked:border-accent has-checked:bg-accent/15 has-checked:px-[5px] has-checked:py-1 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+          >
+            <input
+              v-model="channel"
+              type="radio"
+              :name="`${bodyId}-channel`"
+              :value="option.index"
+              class="absolute inset-0 m-0 cursor-pointer opacity-0"
+            />
+            <Check
+              v-if="channel === option.index"
+              :size="12"
+              aria-hidden="true"
+              class="absolute top-[3px] right-[3px] text-accent"
+            />
+            <span :class="['whitespace-nowrap text-text', channel === option.index ? 'font-bold' : 'font-medium']">{{ option.name }}</span>
+            <span class="whitespace-nowrap text-muted tabular-nums">{{ option.range }}</span>
+          </label>
+        </div>
+      </fieldset>
+
       <!-- Statistics are loading: a placeholder of the same size, so the row does not jump. -->
       <template v-if="statsStatus === 'loading'">
         <div class="h-11 animate-pulse rounded-control bg-surface-raised-strong motion-reduce:animate-none" aria-hidden="true" />

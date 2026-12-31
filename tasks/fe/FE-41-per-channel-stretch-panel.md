@@ -27,11 +27,11 @@ As a map user, I want to pick which RGB channel I am stretching and always see t
 
 ## Acceptance Criteria
 
-- [ ] AC1: RGB có hàng "Chỉnh", đổi kênh đổi histogram/slider/ô số và không gửi request; chỉnh tay chỉ đổi kênh đó, ô kênh hiện khoảng mới.
-- [ ] AC2: Mode 1 band không có hàng "Chỉnh", chạy như trước (chỉ thêm câu mô tả).
-- [ ] AC3: Danh sách preset và câu mô tả đúng spec §6.5.
-- [ ] AC4: Bàn phím (Tab vào nhóm radio, ←/→ đổi kênh, Tab tới slider), nhãn đúng, focus thấy rõ; axe không có lỗi `serious`/`critical`; 2 theme; 1024/1366/1920 không tràn.
-- [ ] AC5: Trạng thái tải, lỗi, không có pixel hợp lệ (CR-07 §8.3) vẫn đúng; khôi phục mặc định đặt lại mọi kênh; Vitest, build pass.
+- [x] AC1: RGB có hàng "Chỉnh", đổi kênh đổi histogram/slider/ô số và không gửi request; chỉnh tay chỉ đổi kênh đó, ô kênh hiện khoảng mới. — Chrome: đổi kênh R→G→B không gửi request nào; kéo Min R thả → 1 URL tile `min=1552,500,500&max=4000,501,501`; gõ Min G 400 → `min=1552,400,500`; ô kênh hiện khoảng mới (`1552–4000`, `400–501`); preset Tùy chỉnh.
+- [x] AC2: Mode 1 band không có hàng "Chỉnh", chạy như trước (chỉ thêm câu mô tả). — Chrome (Gray): không có `<fieldset>`, câu mô tả "…của band.", nhãn slider cũ.
+- [x] AC3: Danh sách preset và câu mô tả đúng spec §6.5. — Chrome + Vitest: danh sách `Mặc định, Min–Max, P2–98, Mean ± 2σ`, thêm `Tùy chỉnh` sau khi chỉnh tay; câu mô tả đổi theo preset và "của từng band"/"của band".
+- [x] AC4: Bàn phím (Tab vào nhóm radio, ←/→ đổi kênh, Tab tới slider), nhãn đúng, focus thấy rõ; axe không có lỗi `serious`/`critical`; 2 theme; 1024/1366/1920 không tràn. — Chrome: Tab vào nhóm radio, ←/→ đổi kênh, Tab tiếp tới slider kênh đang chọn; axe 0 lỗi ở 1024/1366/1920 × dark/light; không có phần tử tràn (trừ `sr-only`); khớp mockup.
+- [x] AC5: Trạng thái tải, lỗi, không có pixel hợp lệ (CR-07 §8.3) vẫn đúng; khôi phục mặc định đặt lại mọi kênh; Vitest, build pass. — Chrome: đang tải → ô kênh "…" và đổi kênh vẫn được; lỗi một band → không có hàng "Chỉnh", thông báo + "Thử lại", Thử lại xong hàng hiện đủ; Khôi phục mặc định → preset Mặc định, khoảng cả 3 kênh về upload; Vitest 641, build pass.
 
 ## Test cases
 
@@ -49,4 +49,11 @@ As a map user, I want to pick which RGB channel I am stretching and always see t
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**2026-12-31.**
+
+- `npm run test`: 48 file, **641 passed**; `vue-tsc` sạch; `npm run build` pass.
+- Vitest mới: `channelAriaLabels`, `channelGroupLabel`, `channelOptionName` (`rasterStyleMessages.spec.ts`), `channelRangeText`, `isEightBit` (`rasterStyleView.spec.ts`).
+- Chrome thật (`launchPersistentContext`, profile `%LOCALAPPDATA%\claude-chrome\test-fe41`, backend 18000 storage tạm, Vite 15173, `geotiff_4band_scaled.tif`, 1 band: `geotiff_uint16_nodata`): TC-FE41-01..05 đạt như bảng AC ở trên. Chụp 6 ảnh (3 viewport × 2 theme) khớp mockup: nhãn "Chỉnh" phía trên, ô đang chọn viền dày + dấu ✓ + chữ đậm.
+- Kéo thanh trượt trên G không thử được vì mẫu có G chỉ rộng 500–501 (miền slider 1 đơn vị); kiểm bằng kéo kênh R và gõ số ở kênh G.
+- **Nhãn truy cập đổi (cho INT-07 cập nhật script):** ở RGB, nhóm "Kênh đang chỉnh của {layer}" (mới), 3 radio tên "R · Band n 301–2950"; slider "Min/Max stretch kênh {R|G|B} (Band n) của {layer}" và ô số "Giá trị Min/Max stretch kênh … của {layer}" (trước là "Min stretch của {layer}"…). Mode 1 band không đổi. Ô Stretch có thêm `aria-describedby` tới câu mô tả.
+- Còn lại: nhãn "màu ghép theo thứ tự band" ở hàng Band (CR-12) là FE-42.

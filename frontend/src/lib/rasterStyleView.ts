@@ -1,6 +1,7 @@
 /** Pure helpers for drawing the Style block: ranges, slider domain, histogram and ramp preview. */
 import type { Ramp, RasterMetadata, RasterStats } from './api'
-import type { RasterStyle, StretchRange } from './rasterStyle'
+import { formatStretchValue, type RasterStyle, type StretchRange } from './rasterStyle'
+import { CHANNEL_RANGE_LOADING } from './rasterStyleMessages'
 
 export interface Range {
   min: number
@@ -78,6 +79,16 @@ export function rampGradient(ramp: Ramp | undefined): string {
   if (!ramp || ramp.stops.length === 0) return 'none'
   const stops = ramp.stops.map(([at, color]) => `${color} ${Math.round(at * 1000) / 10}%`)
   return `linear-gradient(to right, ${stops.join(', ')})`
+}
+
+/** The range text of a channel option ("301–2950"); "…" while the range is not known. */
+export function channelRangeText(range: Range | null, dtype: string): string {
+  return range ? `${formatStretchValue(dtype, range.min)}–${formatStretchValue(dtype, range.max)}` : CHANNEL_RANGE_LOADING
+}
+
+/** True when every band in use is 8-bit data (the "Mặc định" sentence differs, spec CR-11 §6.5). */
+export function isEightBit(meta: RasterMetadata, style: RasterStyle): boolean {
+  return style.bands.every((band) => meta.dtypes[band - 1] === 'uint8')
 }
 
 /** The data type of a band (the one of the channel being edited), for number formats. */

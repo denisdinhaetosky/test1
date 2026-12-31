@@ -44,6 +44,24 @@ export function presetDescription(preset: StretchPreset, rgb: boolean, eightBit:
   }
 }
 
+/** The "Chỉnh" row of RGB (spec CR-11 §6.6): which channel the histogram, slider and boxes belong to. */
+export const CHANNEL_LEGEND = 'Chỉnh'
+export const CHANNEL_RANGE_LOADING = '…'
+export const channelGroupLabel = (layerName: string) => `Kênh đang chỉnh của ${layerName}`
+/** Name of one option of the row, e.g. "R · Band 3". */
+export const channelOptionName = (letter: string, band: number) => `${letter} · ${bandLabel(band)}`
+
+/** Accessible names of the Min/Max slider and boxes while a channel of RGB is edited ("Min stretch kênh R (Band 3) của …"). */
+export function channelAriaLabels(layerName: string, letter: string, band: number) {
+  const who = `kênh ${letter} (${bandLabel(band)})`
+  return {
+    min: `Min stretch ${who} của ${layerName}`,
+    max: `Max stretch ${who} của ${layerName}`,
+    minNumber: `Giá trị Min stretch ${who} của ${layerName}`,
+    maxNumber: `Giá trị Max stretch ${who} của ${layerName}`,
+  }
+}
+
 export const FIELD_LABELS = {
   mode: 'Mode',
   band: 'Band',
