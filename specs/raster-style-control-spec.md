@@ -150,11 +150,11 @@ Cập nhật `docs/api-contract.md` theo mục này.
 |---|---|---|
 | `mode` | Có bất kỳ tham số style nào | `rgb`, `gray`, `gray-inverted`, `palette`, `ramp` |
 | `bands` | `mode` khác `palette` | `rgb`: đúng 3 số; còn lại: đúng 1 số; mỗi số trong `1..bandCount` |
-| `min`, `max` | Đi cùng nhau, không có với `palette` | Số hữu hạn, \|x\| ≤ 1e38, `min < max` |
+| `min`, `max` | Đi cùng nhau, không có với `palette` | Số hữu hạn, \|x\| ≤ 1e38, `min < max`. **Sửa bởi CR-11 (BE-18):** một số hoặc đúng bằng số band trong `bands`, từng cặp `min < max` (xem spec CR-11 §6.4) |
 | `ramp` | `mode=ramp` | Id trong mục 4.3 |
 
 - Không có tham số style → **giống hệt hiện tại** (byte, cache đĩa, header).
-- Có `mode` nhưng không có `min`/`max` → stretch mặc định: dùng `metadata.render.stretch` nếu mode/band trùng lúc upload, ngược lại P2–98 từ mục 6.1.
+- Có `mode` nhưng không có `min`/`max` → stretch mặc định: dùng `metadata.render.stretch` nếu mode/band trùng lúc upload, ngược lại P2–98 từ mục 6.1. **Sửa bởi CR-11:** P2–98 của từng band, không gộp.
 - `palette` khi file không có bảng màu → 422 `INVALID_RENDER_PARAMS` (frontend không gửi trường hợp này, xem mục 4.1).
 - Tham số sai → 422 `INVALID_RENDER_PARAMS`, `detail` nêu tham số sai, không lộ đường dẫn hay stack trace.
 - Resampling: `palette` dùng `nearest`; các mode khác như hiện tại (`average`/`bilinear`, kể cả quy tắc `MAX_AVERAGED_LEVELS`).

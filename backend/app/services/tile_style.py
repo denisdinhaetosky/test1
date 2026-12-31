@@ -25,8 +25,8 @@ _BAND = re.compile(r"[1-9][0-9]{0,6}")
 class TileStyle:
     mode: str
     bands: list[int]  # as requested, in order, repeats allowed (rgb: red, green, blue)
-    min: float | None = None
-    max: float | None = None
+    min: list[float] | None = None  # one value per band of `bands` (a single URL value is expanded)
+    max: list[float] | None = None
     ramp: str | None = None
 
 
@@ -37,6 +37,15 @@ def _number(name: str, raw: str) -> float:
     if not math.isfinite(value) or abs(value) > MAX_ABS_VALUE:
         raise invalid_params(f"{name} must be a finite number with an absolute value of at most 1e38.")
     return value
+
+
+def _numbers(name: str, raw: str, band_count: int, mode: str) -> list[float]:
+    """One number (applies to every band) or exactly one per band, as given in the URL."""
+    values = [_number(name, part) for part in raw.split(",")]
+    if len(values) not in (1, band_count):
+        expected = "1 value" if band_count == 1 else f"1 or {band_count} values"
+        raise invalid_params(f"{name} must have {expected} with mode={mode}.")
+    return values
 
 
 def parse_tile_style(
@@ -70,10 +79,14 @@ def parse_tile_style(
         raise invalid_params("min and max must be given together.")
     if min_ is None or max_ is None:
         return TileStyle(mode, band_list, ramp=ramp)
-    low, high = _number("min", min_), _number("max", max_)
-    if low >= high:
-        raise invalid_params("min must be less than max.")
-    return TileStyle(mode, band_list, low, high, ramp)
+    lows, highs = _numbers("min", min_, len(band_list), mode), _numbers("max", max_, len(band_list), mode)
+    if len(lows) != len(highs):
+        raise invalid_params("min and max must have the same number of values.")
+    if len(lows) == 1:  # one value for every band
+        lows, highs = lows * len(band_list), highs * len(band_list)
+    if any(low >= high for low, high in zip(lows, highs)):
+        raise invalid_params("min must be less than max for every band.")
+    return TileStyle(mode, band_list, lows, highs, ramp)
 
 
 def _matches_upload(style: TileStyle, render: dict[str, Any]) -> bool:
@@ -87,12 +100,15 @@ def resolve_stretch(
 ) -> list[dict[str, float]] | None:
     """Per-band stretch for ``to_png``; None means clip values to 0–255 (uint8 data stretched at upload).
 
-    Explicit min/max win and apply to every band (one shared range). Without them: the stretch stored at upload when
-    mode and bands are the upload's, otherwise the pooled P2–98 of the requested bands (statistics of BE-09).
+    Explicit min/max win: one pair per band, in the order of ``bands`` (CR-11). Without them: the stretch stored at
+    upload when mode and bands are the upload's, otherwise the P2–98 of each requested band on its own (statistics of
+    BE-09, one band per call so every band keeps its cache).
     """
     if style.min is not None and style.max is not None:
-        return [{"min": style.min, "max": style.max}] * len(style.bands)
+        return [{"min": low, "max": high} for low, high in zip(style.min, style.max)]
     if _matches_upload(style, metadata["render"]):
         return metadata["render"]["stretch"]
-    preset = load_stats(storage, metadata, sorted(set(style.bands)), settings)["presets"]["p2_98"]
-    return [{"min": preset["min"], "max": preset["max"]}] * len(style.bands)
+    presets = {
+        band: load_stats(storage, metadata, [band], settings)["presets"]["p2_98"] for band in sorted(set(style.bands))
+    }
+    return [{"min": presets[band]["min"], "max": presets[band]["max"]} for band in style.bands]

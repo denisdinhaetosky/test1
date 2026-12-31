@@ -21,7 +21,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 58 | [x] | [BE-15](BE-15-analysis-region-geometry.md) | Geometry của vùng trong response tính chỉ số (CR-10) | 45m | BE-13 |
 | 63 | [x] | [BE-16](BE-16-analysis-zones.md) | Polygon theo dải giá trị trong response tính chỉ số, mẫu NDVI gradient (CR-10, bản 2) | 180m | BE-15 |
 | 64 | [x] | [BE-17](BE-17-analysis-pixel-value.md) | Endpoint giá trị pixel của chỉ số (CR-10, bản 2) | 90m | BE-13 |
-| 68 | [ ] | [BE-18](BE-18-per-band-stretch-params.md) | `min`/`max` theo từng band trên URL map tile (CR-11) | 60m | — |
+| 68 | [x] | [BE-18](BE-18-per-band-stretch-params.md) | `min`/`max` theo từng band trên URL map tile (CR-11) | 60m | — |
 | 74 | [ ] | [BE-19](BE-19-default-rgb-detection.md) | Chọn R/G/B mặc định theo 4 mức, `render.source`, `RENDER_VERSION` 2 (CR-12) | 120m | — |
 | 75 | [ ] | [BE-20](BE-20-rerender-existing-rasters.md) | Script tính lại mặc định cho raster đã upload (CR-12) | 75m | BE-19 |
 
@@ -46,7 +46,7 @@ Tổng nhóm: ~1290 phút (MVP 195 + CR-04 435 + CR-07 210 + CR-09 450); CR-10 t
 - [x] **BE-15** — Geometry của vùng trong response tính chỉ số (CR-10)
 - [x] **BE-16** — Polygon theo dải giá trị trong response tính chỉ số (CR-10, bản 2)
 - [x] **BE-17** — Endpoint giá trị pixel của chỉ số (CR-10, bản 2)
-- [ ] **BE-18** — `min`/`max` theo từng band trên URL map tile (CR-11)
+- [x] **BE-18** — `min`/`max` theo từng band trên URL map tile (CR-11)
 - [ ] **BE-19** — Chọn R/G/B mặc định theo 4 mức, `render.source`, `RENDER_VERSION` 2 (CR-12)
 - [ ] **BE-20** — Script tính lại mặc định cho raster đã upload (CR-12)
 
@@ -71,3 +71,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-31 — BE-17 xong (CR-10 bản 2): `POST /api/rasters/{id}/analysis/index/pixel` (giá trị pixel từ file gốc, `zone` dùng chung hàm với BE-16, `outsideRaster` là 200); pytest 549. Chi tiết trong [BE-17](BE-17-analysis-pixel-value.md).
 - 2026-12-31 — CR-11 (chỉnh sửa sau nghiệm thu): thêm BE-18 (`min`/`max` theo từng band, stretch dự phòng theo từng band), không chờ mockup. Xem [tasks/README.md §7.10](../README.md#710-cr-11--chỉnh-sửa-sau-nghiệm-thu).
 - 2026-12-31 — CR-12 (hiển thị mặc định ảnh nhiều band): thêm BE-19 (R/G/B theo 4 mức, `RENDER_VERSION` 2) và BE-20 (script tính lại raster cũ, chạy thử mặc định, sao lưu); không chờ mockup. Xem [tasks/README.md §7.11](../README.md#711-cr-12--hiển-thị-mặc-định-cho-ảnh-nhiều-band).
+- 2026-12-31 — BE-18 xong (CR-11): `min`/`max` một số hoặc một số mỗi band trên URL map tile, stretch dự phòng theo từng band; pytest 564. Chi tiết trong [BE-18](BE-18-per-band-stretch-params.md#kết-quả-test).
