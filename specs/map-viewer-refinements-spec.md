@@ -157,11 +157,12 @@ Sửa bảng tham số ở CR-07 §6.3 và `docs/api-contract.md`:
 │   Band    R [3▾]  G [2▾]  B [1▾]        │
 │   Stretch [P2–98                  ▾]   │
 │           Bỏ 2% pixel tối nhất và 2% … │  ← câu mô tả
-│   Chỉnh   ┌──────────┬──────────┬──────────┐
-│           │R · Band 3│G · Band 2│B · Band 1│  ← radio, ô đang chọn nền accent
-│           │ 301–2950 │ 280–2700 │ 250–2400 │
-│           └──────────┴──────────┴──────────┘
-│           ▁▂▅█▇▅▃▂▁▁  (histogram của R · Band 3)
+│   Chỉnh                                  │  ← nhãn nằm trên hàng ô (vừa khung 1024)
+│   ┌──────────┬──────────┬──────────┐      │
+│   │R · Band 3│G · Band 2│B · Band 1│      │  ← radio, ô đang chọn nền accent, dấu ✓
+│   │ 301–2950 │ 280–2700 │ 250–2400 │      │
+│   └──────────┴──────────┴──────────┘      │
+│   ▁▂▅█▇▅▃▂▁▁  (histogram của R · Band 3)
 │   Min ━━○━━━━━━━━━━  [  301   ]          │
 │   Max ━━━━━━━━━━○━━  [ 2950   ]          │
 │   Thống kê ước lượng từ ảnh thu nhỏ      │
@@ -173,7 +174,7 @@ Sửa bảng tham số ở CR-07 §6.3 và `docs/api-contract.md`:
 - Nhãn truy cập của slider và ô số ghi kênh khi ở RGB: "Min stretch kênh R (Band 3) của {tên layer}", "Giá trị Max stretch kênh B (Band 1) của {tên layer}". Mode 1 band giữ nhãn cũ. Đổi nhãn → cập nhật script kiểm tra (quy ước `frontend/CLAUDE.md`).
 - Vạch min/max trên histogram là của kênh đang chọn.
 - Không có hàng "Chỉnh" ở Gray, Gray đảo ngược, Color ramp, Palette.
-- Chiều cao thêm so với hiện nay: khoảng 44 px ở RGB (hàng "Chỉnh" + câu mô tả), khoảng 16 px ở mode 1 band (câu mô tả).
+- Chiều cao thêm so với hiện nay: khoảng 100 px ở RGB (nhãn + hàng "Chỉnh" 44 px + câu mô tả 2–3 dòng), khoảng 36 px ở mode 1 band (câu mô tả). Mockup SH-07 (31/12/2026) đặt nhãn "Chỉnh" phía trên hàng ô vì ở khung 1024 (panel 320 px) ba ô chỉ còn ~72 px nếu nhãn nằm bên trái và bị tràn.
 
 ## 7. Không đổi
 

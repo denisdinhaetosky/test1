@@ -30,8 +30,8 @@ As the product owner, I want to approve the settings popover, the new area/pixel
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mockup có đủ màn ở mục Phạm vi 1, cả 2 theme × 2 khung, chụp kiểm bằng Chrome.
-- [ ] AC2: Số đo tương phản của hàng "Chỉnh" ghi trong task, đạt ngưỡng.
+- [x] AC1: Mockup có đủ màn ở mục Phạm vi 1, cả 2 theme × 2 khung, chụp kiểm bằng Chrome.
+- [x] AC2: Số đo tương phản của hàng "Chỉnh" ghi trong task, đạt ngưỡng.
 - [ ] AC3: Người dùng đã duyệt mockup và spec CR-11 (ghi ngày, điều chỉnh).
 
 ## Test cases
@@ -48,4 +48,10 @@ As the product owner, I want to approve the settings popover, the new area/pixel
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+2026-12-31. Mockup: `docs/design/map-viewer-mockup.html` (mở bằng `#screen=<id>&theme=dark|light&frame=1366|1024`). Thêm 20 màn ở 3 nhóm chip: **s** (Cài đặt: `s-set`, `s-set-fly`, `s-set-focus`), **p** (dòng diện tích/pixel: `p-card-none|nodata|both`, `p-block-none|both`, `p-pop-none|both`), **t** (Style: `t-rgb`, `t-rgb-list`, `t-rgb-custom`, `t-rgb-custom-list`, `t-rgb-loading`, `t-rgb-focus`, `t-rgb-8bit`, `t-gray`, `t-gray-list`, `t-order`). Các màn cũ j, k, n, x dùng chung hàm vẽ nên cũng đã đổi theo thiết kế mới.
+
+- **AC1:** chụp bằng Chrome (`playwright-core`, profile cố định `%LOCALAPPDATA%\claude-chrome\test-mockup`, thư mục công cụ ở `%TEMP%\sh07pw`): 26 màn (20 mới + 6 màn cũ đã đổi: j-rgb, k-loading, n-result, n-coverage, x-layers, x-popup-1) × 2 theme × 2 khung = **104 ảnh**; 0 lỗi/cảnh báo console; không phần tử nào tràn ngang trong panel, popover hoặc popup. Lần chụp đầu phát hiện hàng "Chỉnh" tràn ở khung 1024 khi nhãn nằm bên trái; đã đặt nhãn phía trên hàng ô (spec §6.6 đã sửa).
+- **AC2:** đo trên nền panel (`--mv-surface` trộn với nền map xấu nhất: Positron sáng nhất và Dark tối nhất), cả 2 theme. Nhỏ nhất: **chữ 4,84:1** (cần ≥ 4,5:1), **viền 4,18:1** (cần ≥ 3:1); bảng đầy đủ ở cuối trang mockup. Ô đang chọn còn có viền dày 2 px, chữ đậm và dấu ✓, nên không chỉ dựa vào màu.
+- **AC3:** **chờ người dùng duyệt** mockup và spec CR-11. FE-38, FE-39, FE-41, FE-42 chưa bắt đầu.
+
+Điểm lệch so với spec đã ghi vào spec §6.6 (nhãn "Chỉnh" phía trên hàng ô, chiều cao thêm ~100 px). Hộp danh sách preset trong mockup là hộp mô phỏng; hộp thật là `<select>` gốc. Nhãn ở Raster Viewer cũ (CR-12) không vẽ vì legacy chỉ thêm câu chữ vào cơ chế nhãn có sẵn.
