@@ -299,6 +299,26 @@ Upload và xử lý (gồm tạo `.ovr`): 7,9 giây cho raster 432 MB, 3,9 giây
 
 Kích thước image Docker: backend dev 542 MB → 604 MB (+62 MB) sau khi thêm rio-tiler (đo ở SH-02); image demo hiện 587 MB.
 
+## Raster cũ và quy tắc hiển thị mặc định mới (CR-12)
+
+Từ `RENDER_VERSION` 2, ảnh nhiều band mở bằng màu (RGB) thay cho xám band 1. R/G/B được tìm theo thứ tự: nhãn màu của band (`colorInterp`) → tên band (`Red`/`Green`/`Blue`) → bước sóng trung tâm (`CENTRAL_WAVELENGTH_UM`) → thứ tự band (3 band đầu, khi có ít nhất 3 band không phải alpha). Quy tắc chi tiết ở [`docs/api-contract.md`](docs/api-contract.md), trường `render.source` cho biết mức nào đã dùng. Ảnh 2 band, ảnh 1 band và ảnh palette không đổi.
+
+Raster upload mới dùng quy tắc mới ngay. Raster đã có trong `storage/` vẫn chạy bình thường theo quy tắc cũ cho đến khi chạy script tính lại:
+
+```bash
+# 1. Chạy thử (mặc định): in bảng id, tên file, trước → sau; không ghi gì
+docker compose run --rm backend python -m scripts.rerender_defaults
+# 2. Xem bảng, rồi ghi thay đổi
+docker compose run --rm backend python -m scripts.rerender_defaults --apply
+```
+
+- Chỉ xử lý raster có `render.version` < 2, nên chạy lại lần hai không làm gì. Lỗi ở một raster (ví dụ mất `original.tif`) chỉ làm raster đó bị bỏ qua và exit code là 1; các raster khác vẫn xong.
+- Với mỗi raster, `--apply` sao lưu `metadata.json` → `metadata.v1.json` và `thumbnail.png` → `thumbnail.v1.png` (không ghi đè bản sao lưu đã có), rồi dựng lại thumbnail và ghi `metadata.json` với `render.version` 2.
+- **Kiểm tra sau khi chạy:** `GET /api/health` trả 200; `GET /api/rasters` trả đủ số raster như trước; mở Raster Viewer và Map Viewer, thumbnail và tile của một raster RGB, một ảnh nhiều band và một ảnh 1 band hiện đúng; URL tile của Map Viewer có `v=r2-…`.
+- **Rollback một raster:** chép `metadata.v1.json` đè lên `metadata.json` và `thumbnail.v1.png` đè lên `thumbnail.png` trong `storage/{id}/`. Cache cũ (`cache/tiles/v1/`, `cache/map-tiles/r1-…`) không bị xoá nên dùng lại ngay.
+- Cache cũ không còn dùng sau khi tính lại; xoá tay được (`cache/tiles/v1/`, `cache/map-tiles/r1-*`), file gốc không bị ảnh hưởng.
+- Script này chỉ chạy khi người vận hành quyết định; không có gì tự chạy khi khởi động ứng dụng.
+
 ## Rollback và reset
 
 - Dừng demo: `docker compose --profile demo down`.
@@ -308,4 +328,5 @@ Kích thước image Docker: backend dev 542 MB → 604 MB (+62 MB) sau khi thê
 - Quay về bản trước Map Viewer (CR-04): `git checkout 29de76a` (commit cuối trước CR-04). Dữ liệu trong `storage/` vẫn dùng được với Raster Viewer cũ (các field metadata mới bị bỏ qua). Nếu muốn dọn dấu vết của CR-04: xóa `storage/vectors/`, `storage/*/cache/map-tiles/` và các file `storage/*/original.tif.ovr`.
 - Quay về bản trước chọn vùng và NDVI (CR-09): `git revert` các commit CR-09 trên nhánh `sprint4` (từ `30e108e` SH-04 đến INT-05). Dữ liệu không cần dọn: `data.geojson` của vector đã có `fid` trong `id` và `id` gốc trong `sourceId`, và metadata có thêm `featureIds`, `bandInfo`, `indexBandSuggestion`; code cũ bỏ qua các field này (file `original.*` không đổi).
 - Quay về bản trước layer kết quả (CR-10): `git revert` các commit CR-10 trên nhánh `sprint4` (từ `8e6f037` spec đến INT-06). Không có dữ liệu lưu trên server cho layer kết quả. Trường `zones`, `region.geometry` mới trong response bị client cũ bỏ qua; endpoint `analysis/index/pixel` là mới và không ảnh hưởng gì khác; `geotiff_4band_ndvi_gradient.tif` chỉ là file mẫu.
+- Quay về bản trước quy tắc hiển thị mặc định mới (CR-12): `git revert` các commit CR-12 trên nhánh `sp4-update1`. Raster upload trong thời gian đó (metadata version 2) vẫn đọc được: version chỉ là số trong đường dẫn cache, `render.source` bị bỏ qua, và ảnh vẫn hiện RGB theo `render.mode`/`bands` đã lưu. Raster đã chạy script tính lại: xem mục "Raster cũ và quy tắc hiển thị mặc định mới" ở trên để khôi phục từ bản sao lưu `*.v1.*`.
 - Khi đổi quy tắc render trong code, tăng `RENDER_VERSION` (`backend/app/services/render.py`); cache cũ sẽ không còn được dùng, xem [tasks/README.md §3.1](tasks/README.md#31-render-version-trong-cache).

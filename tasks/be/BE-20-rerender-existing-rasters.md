@@ -26,11 +26,11 @@ As an operator, I want one command that moves already uploaded rasters to the ne
 
 ## Acceptance Criteria
 
-- [ ] AC1: Chạy thử không đổi file nào trong `storage/` (so mtime/hash).
-- [ ] AC2: `--apply` tính lại đúng, có sao lưu; tile và thumbnail sau đó theo quy tắc mới, URL tile có `v=r2-…`.
-- [ ] AC3: Chạy lại lần hai không làm gì; raster version 2 (upload mới) bị bỏ qua.
-- [ ] AC4: Một raster lỗi (file gốc mất) không chặn raster khác; tổng kết và exit code đúng.
-- [ ] AC5: Rollback bằng bản sao lưu trả lại đúng hiển thị cũ (dùng lại cache v1).
+- [x] AC1: Chạy thử không đổi file nào trong `storage/` (so mtime/hash).
+- [x] AC2: `--apply` tính lại đúng, có sao lưu; tile và thumbnail sau đó theo quy tắc mới, URL tile có `v=r2-…`.
+- [x] AC3: Chạy lại lần hai không làm gì; raster version 2 (upload mới) bị bỏ qua.
+- [x] AC4: Một raster lỗi (file gốc mất) không chặn raster khác; tổng kết và exit code đúng.
+- [x] AC5: Rollback bằng bản sao lưu trả lại đúng hiển thị cũ (dùng lại cache v1).
 
 ## Test cases
 
@@ -44,4 +44,14 @@ As an operator, I want one command that moves already uploaded rasters to the ne
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+2026-12-31. `docker compose run --rm backend pytest`: **587 passed** (trước BE-20: 580; thêm `tests/test_rerender_defaults.py` 7 ca). `python -m scripts.rerender_defaults --help` chạy được trong container. Script **chưa chạy** trên `storage/` của người dùng (chỉ chạy trên storage tạm trong test).
+
+| TC | Kết quả |
+|---|---|
+| TC-BE20-01 | Pass: 3 raster version 1 (4 band có tên, 4 band không thông tin, RGB); chạy thử không đổi file nào (so hash toàn bộ `storage`); bảng có 3 dòng, đúng `fallback-gray 1 -> rgb 3,2,1 (description)`, `rgb 1,2,3 (bandOrder)`, dòng RGB là `SAME` |
+| TC-BE20-02 | Pass: metadata version 2 có `source`, `thumbnailUrl` `?v=2`, `map.renderVersion` `r2-m1`; thumbnail dựng lại (LA → RGBA); `metadata.v1.json` và `thumbnail.v1.png` đúng bằng bản trước; map tile `v=r2-m1` 200 và cache vào `map-tiles/r2-m1/`; tile legacy cache vào `tiles/v2/` |
+| TC-BE20-03 | Pass: `--apply` lần hai không đổi file nào (hash), 0 cập nhật, 4 bỏ qua (gồm 1 raster upload mới đã version 2); bản sao lưu đã có không bị ghi đè |
+| TC-BE20-04 | Pass: một raster mất `original.tif` → raster khác xong, raster lỗi không bị ghi gì (kể cả sao lưu), dòng `ERROR` không lộ đường dẫn, tổng kết `failed 1`, `main()` trả 1; không lỗi trả 0; mặc định (không `--apply`) là chạy thử |
+| TC-BE20-05 | Pass (tự động hoá): chép `*.v1.*` về → `GET /api/rasters/{id}` và thumbnail giống hệt trước khi chạy; cache `r1-m1` còn nguyên. Kiểm tra thủ công trên bản demo để ở INT-07 |
+
+Thay đổi: `backend/scripts/rerender_defaults.py` (mới), `backend/tests/test_rerender_defaults.py` (mới), `README.md` (mục "Raster cũ và quy tắc hiển thị mặc định mới", dòng rollback CR-12).
