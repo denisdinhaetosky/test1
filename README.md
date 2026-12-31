@@ -2,7 +2,7 @@
 
 Ứng dụng web gồm hai phần độc lập:
 
-- **Map Viewer** (trang chủ `/`): bản đồ MapLibre với basemap OpenFreeMap. Upload GeoTIFF có định vị (hiển thị đúng vị trí bằng tile XYZ 256 px sinh theo yêu cầu) và GeoJSON; quản lý layer (thứ tự, ẩn/hiện, độ đục, zoom tới, gỡ); chọn vùng và tính NDVI trong vùng (tab **Phân tích**).
+- **Map Viewer** (trang chủ `/`): bản đồ MapLibre với basemap OpenFreeMap. Upload GeoTIFF có định vị (hiển thị đúng vị trí bằng tile XYZ 256 px sinh theo yêu cầu) và GeoJSON; quản lý layer (thứ tự, ẩn/hiện, độ đục, zoom tới, gỡ); chọn vùng và tính NDVI trong vùng (tab **Phân tích**); kết quả hiện trên bản đồ thành layer tô màu theo giá trị, click xem giá trị từng pixel.
 - **Raster Viewer** (`/raster-viewer`, bản đầu tiên của dự án): upload TIFF/GeoTIFF, xem trước từng tile 128 px bằng cách di chuột lên thumbnail, và xem chi tiết tile ở độ phân giải gốc. Không phụ thuộc vào định vị, nên xem được cả TIFF không có CRS.
 
 - Yêu cầu: [specs/raster-viewer-spec.md](specs/raster-viewer-spec.md) (Raster Viewer), [specs/map-viewer-upgrade-spec.md](specs/map-viewer-upgrade-spec.md) (Map Viewer), [specs/region-index-analysis-spec.md](specs/region-index-analysis-spec.md) (chọn vùng và NDVI)
@@ -44,6 +44,17 @@ Hai loại tile độc lập, có cache riêng:
 6. **Kết quả:** tính từ giá trị gốc của file (không từ ảnh hiển thị), bỏ NoData và pixel có NIR + Red = 0. Hiện Mean, Median, Min, Max, Std, P10, P90, số pixel hợp lệ, diện tích, histogram và tỷ lệ theo ngưỡng NDVI tham khảo. Vùng chỉ nằm một phần trong raster có cảnh báo "Chỉ ≈ x % diện tích vùng nằm trong raster". Vùng lớn hơn `MAX_ANALYSIS_PIXELS` được đọc thu nhỏ và có nhãn "Ước lượng".
 7. **Đã cũ:** đổi raster, band, scale/offset hoặc vùng thì kết quả mờ biểu đồ và có nhãn "Đã cũ"; ứng dụng không tự tính lại, bấm **Tính lại NDVI**.
 8. Vùng vẽ và kết quả chỉ tồn tại trong phiên: tải lại trang là mất. Lưu vùng thành Dataset chưa có (hoãn sang CR sau).
+
+### Layer kết quả (CR-10)
+
+Mỗi lần **Tính NDVI** thành công, bản đồ tự có một layer kết quả tên "NDVI · {vùng} · {raster}" nằm trên các layer khác (dưới vùng vẽ), không cần bấm thêm nút nào.
+
+1. **Hiển thị:** vùng đã tính được chia theo giá trị NDVI thành 20 dải đều 0,1 từ −1 đến 1; mỗi dải là một polygon (gộp các pixel liền nhau cùng dải, giữ lỗ và MultiPolygon) tô theo dải màu, mặc định RdYlGn (đỏ yếu, xanh mạnh). Pixel NoData và pixel NIR + Red = 0 không được tô. Viền vùng đã tính là hai nét (trắng dưới, tối trên) để thấy trên mọi nền. Giá trị ngoài −1…1 (thường do scale sai) dồn vào dải đầu hoặc dải cuối và có cảnh báo.
+2. **Dòng layer:** ô màu là gradient của dải màu đang chọn; dòng phụ "Kết quả NDVI · mean 0,54". Bật/tắt, độ mờ, thứ tự, phóng tới và gỡ như layer vector thường. Mở rộng dòng có: Opacity, khối **Kết quả** (chú giải 20 ô, mỗi ô một dải 0,1, rồi Mean, Median, Min, Max, số pixel, tỷ lệ theo lớp, cảnh báo) và khối **Style**.
+3. **Style:** **Dải màu** (các ramp của server) và **Tô vùng** (độ đục vùng tô, mặc định 80 %); không có ô chọn một màu. Đổi chỉ đổi cách hiển thị, không tính lại và không gọi API. **Khôi phục mặc định** trả về RdYlGn và 80 %.
+4. **Click xem giá trị pixel:** click một điểm trên layer kết quả (khi không bật công cụ vẽ hay chọn feature) mở popup: giá trị NDVI của pixel dưới điểm click, đọc lại từ file gốc (cùng band, scale/offset như lúc tính), ô màu và dải của nó ("dải 0,5 đến 0,6"), rồi số liệu của vùng. Pixel không có dữ liệu, điểm ngoài raster và lỗi đọc đều có câu riêng (lỗi có nút Thử lại). Nhiều layer chồng nhau thì popup liệt kê từng layer. Đóng bằng ×, Esc, click chỗ trống, bật công cụ vẽ/chọn feature hoặc đổi basemap.
+5. **Tính lại:** cùng raster, band, scale/offset và vùng thì cập nhật layer đã có (giữ thứ tự, hiện/ẩn, độ mờ, dải màu, độ đục); đầu vào khác thì thêm layer mới. Lỗi hoặc huỷ không tạo layer. Layer kết quả không có trong danh sách chọn feature.
+6. API: `POST /api/rasters/{id}/analysis/index` trả thêm `region.geometry` và `zones`; `POST /api/rasters/{id}/analysis/index/pixel` trả giá trị một pixel (xem [docs/api-contract.md](docs/api-contract.md)). Đặc tả: [specs/analysis-result-layer-spec.md](specs/analysis-result-layer-spec.md).
 
 ### Raster Viewer
 1. **Upload:** backend lưu file gốc, đọc metadata, tạo thumbnail (cạnh dài nhất 512 px) và tính thang giá trị hiển thị (stretch P2–P98 từng band).
@@ -168,6 +179,8 @@ Giao diện được kiểm tra thủ công theo checklist trong từng task ở
 | `MAX_VECTOR_POSITIONS` | `1000000` | Số tọa độ tối đa của một GeoJSON |
 | `MAX_ANALYSIS_PIXELS` | `25000000` | Số pixel tối đa đọc cho một lần tính NDVI; vùng lớn hơn được đọc thu nhỏ và kết quả ghi "Ước lượng" |
 | `MAX_ANALYSIS_VERTICES` | `100000` | Số đỉnh tối đa của vùng gửi lên để tính |
+| `MAX_ZONE_PIXELS` | `1000000` | Số pixel tối đa của lưới dùng để lập polygon theo dải trong layer kết quả; lưới lớn hơn được lấy mẫu thưa và kết quả ghi "Ước lượng" (số liệu thống kê của vùng không đổi) |
+| `MAX_ZONE_VERTICES` | `150000` | Số đỉnh tối đa của mọi polygon theo dải; vượt thì lưới được làm thô thêm gấp đôi cho tới khi vừa |
 | `VITE_BASEMAP_STYLE_URL` | trống | **Lúc build frontend** (không phải lúc chạy): URL style MapLibre của mục "Nền cấu hình". Có giá trị thì mục này đứng đầu danh sách và là nền mặc định; trống thì mặc định là OpenFreeMap Positron. Đổi thì build lại. Với Docker demo là build arg cùng tên |
 | `FRONTEND_DIST_DIR` | trống | Thư mục bản build frontend. Có giá trị (và có `index.html`) thì FastAPI phục vụ frontend. Image demo đã đặt sẵn |
 
@@ -182,7 +195,7 @@ docker compose run --rm backend python scripts/make_samples.py
 ```
 
 - Raster: RGB không CRS, RGB có overview, uint16 có NoData, file khoảng 100 MB, file hỏng, và **GeoTIFF EPSG:3857** (`geotiff_rgb_3857_1024.tif`).
-- NDVI (CR-09): `geotiff_4band_ndvi_known.tif` (4 band tên blue/green/red/nir, các khối có NDVI biết trước, một khối NoData), `geotiff_4band_scaled.tif` (cùng NDVI khi áp scale 0,0001 và offset −0,1 của file đúng một lần), `geotiff_4band_no_names.tif` (không tên band: không có gợi ý), `vector_fields_polygons.geojson` (7 polygon trên các khối: `id` gốc trùng, chuỗi, thiếu; polygon có lỗ; MultiPolygon; khối chỉ có NoData). NDVI mong đợi theo `fid` ghi trong `backend/scripts/make_samples.py`.
+- NDVI (CR-09): `geotiff_4band_ndvi_known.tif` (4 band tên blue/green/red/nir, các khối có NDVI biết trước, một khối NoData), `geotiff_4band_scaled.tif` (cùng NDVI khi áp scale 0,0001 và offset −0,1 của file đúng một lần), `geotiff_4band_no_names.tif` (không tên band: không có gợi ý), `geotiff_4band_ndvi_gradient.tif` (CR-10: cùng vị trí và kích thước với file `known`, NDVI tăng mượt từ −0,3 góc trên trái đến 0,9 góc dưới phải, một ô NoData 40×40 pixel ở cột 150–189, hàng 80–119; cho nhiều dải 0,1 trong một vùng), `vector_fields_polygons.geojson` (7 polygon trên các khối: `id` gốc trùng, chuỗi, thiếu; polygon có lỗ; MultiPolygon; khối chỉ có NoData). NDVI mong đợi theo `fid` ghi trong `backend/scripts/make_samples.py`.
 - GeoJSON: `vector_mixed.geojson` (point, line, polygon và các kiểu Multi), `vector_polygon_legacy_crs84.geojson`, và các file lỗi (JSON cắt cụt, `GeometryCollection`, rỗng, CRS EPSG:3857, tọa độ UTM không có `crs`).
 - Mỗi tile 512 px của file mẫu RGB có màu riêng và viền tối 3 px ở cạnh trên/trái, để dễ kiểm tra vị trí tile.
 
@@ -254,6 +267,15 @@ Người dùng chọn bản đồ nền ở ô **Bản đồ nền** (cuối m�
 - Danh sách raster theo vùng chỉ so khung bao: vùng nằm trong khung bao nhưng ngoài dữ liệu của raster (raster nghiêng, vùng chữ L) vẫn được liệt kê, và server trả lỗi rõ ràng khi tính.
 - Diện tích hiển thị là gần đúng (theo pixel hợp lệ, hoặc công thức cầu cho vùng vẽ).
 
+### Giới hạn riêng của layer kết quả
+
+- Layer kết quả chỉ tồn tại trong phiên: tải lại trang là mất (cùng quy tắc với vùng vẽ). Chưa lưu được thành Dataset hay xuất.
+- Vùng lớn: polygon theo dải lập trên lưới tối đa `MAX_ZONE_PIXELS` pixel và `MAX_ZONE_VERTICES` đỉnh. Vượt thì lưới đọc thô hơn pixel của file (`zones.decimation` > 1), khối Kết quả có huy hiệu "Ước lượng" dưới chú giải và biên giữa các dải có dạng bậc thang to hơn. Giá trị trong popup luôn đọc từ pixel của file gốc nên có thể lệch dải so với màu ở sát biên dải khi lưới thô hơn file (popup ghi chú điều này).
+- Biên polygon đi theo biên pixel nên có dạng bậc thang; viền vùng tính chính xác theo hình đã vẽ hoặc feature gốc.
+- Màu nhạt (vàng, xanh nhạt ở giữa dải RdYlGn) khó tách khỏi nền sáng. Giá trị luôn có chữ trong popup và khối Kết quả; nếu cần nhìn rõ hơn thì tăng Tô vùng hoặc đổi Dải màu.
+- Popup mở bằng chuột hoặc chạm. Người dùng bàn phím đọc cùng số liệu của vùng ở khối Kết quả trong dòng layer; chưa có cách đọc giá trị một pixel bằng bàn phím.
+- Mỗi lần click gọi server một lần cho mỗi layer kết quả dưới điểm click (đọc một pixel, nhẹ).
+
 ## Hiệu năng
 
 Đo ngày 2026-12-29 trên bản demo Docker (máy cục bộ, Chrome/curl ở cùng máy, 3 tile mỗi mức zoom; ở zoom thấp chỉ tile chứa raster mới đọc dữ liệu, các tile còn lại trả PNG trong suốt ngay nên lấy giá trị lớn nhất của tile có dữ liệu). Raster có CRS, chưa có overview (backend tạo `.ovr` lúc upload), `maxZoom` = 14.
@@ -285,4 +307,5 @@ Kích thước image Docker: backend dev 542 MB → 604 MB (+62 MB) sau khi thê
 - Quay về bản trước đổi basemap (CR-05): `git revert` các commit `FE-12`..`INT-03` (CR-05 chỉ đổi frontend, backend và `storage/` không đổi); khi đó chỉ còn một nền cố định, đổi qua `VITE_BASEMAP_STYLE_URL`. Key `mapViewer.basemap` trong `localStorage` của trình duyệt bị bỏ qua, không cần dọn.
 - Quay về bản trước Map Viewer (CR-04): `git checkout 29de76a` (commit cuối trước CR-04). Dữ liệu trong `storage/` vẫn dùng được với Raster Viewer cũ (các field metadata mới bị bỏ qua). Nếu muốn dọn dấu vết của CR-04: xóa `storage/vectors/`, `storage/*/cache/map-tiles/` và các file `storage/*/original.tif.ovr`.
 - Quay về bản trước chọn vùng và NDVI (CR-09): `git revert` các commit CR-09 trên nhánh `sprint4` (từ `30e108e` SH-04 đến INT-05). Dữ liệu không cần dọn: `data.geojson` của vector đã có `fid` trong `id` và `id` gốc trong `sourceId`, và metadata có thêm `featureIds`, `bandInfo`, `indexBandSuggestion`; code cũ bỏ qua các field này (file `original.*` không đổi).
+- Quay về bản trước layer kết quả (CR-10): `git revert` các commit CR-10 trên nhánh `sprint4` (từ `8e6f037` spec đến INT-06). Không có dữ liệu lưu trên server cho layer kết quả. Trường `zones`, `region.geometry` mới trong response bị client cũ bỏ qua; endpoint `analysis/index/pixel` là mới và không ảnh hưởng gì khác; `geotiff_4band_ndvi_gradient.tif` chỉ là file mẫu.
 - Khi đổi quy tắc render trong code, tăng `RENDER_VERSION` (`backend/app/services/render.py`); cache cũ sẽ không còn được dùng, xem [tasks/README.md §3.1](tasks/README.md#31-render-version-trong-cache).

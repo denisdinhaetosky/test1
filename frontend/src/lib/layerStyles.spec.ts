@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RasterMetadata, VectorMetadata } from './api'
-import { absoluteUrl, opacityPaint, rasterDefinition, vectorDefinition, VECTOR_FILL_RATIO } from './layerStyles'
+import { absoluteUrl, opacityPaint, rasterDefinition, resultDefinition, vectorDefinition, VECTOR_FILL_RATIO } from './layerStyles'
 
 const ORIGIN = 'http://localhost:5173'
 
@@ -115,5 +115,44 @@ describe('layerStyles', () => {
     expect(v).toContainEqual({ styleLayerId: 'layer-vector-v1-line', property: 'line-opacity', value: 0.5 })
     expect(v).toContainEqual({ styleLayerId: 'layer-vector-v1-circle', property: 'circle-opacity', value: 0.5 })
     expect(v).toContainEqual({ styleLayerId: 'layer-vector-v1-circle', property: 'circle-stroke-opacity', value: 0.5 })
+  })
+
+  describe('result layer (CR-10, TC-FE36-01)', () => {
+    const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+    const definition = () =>
+      resultDefinition({
+        id: 'result-4', name: 'NDVI · Vùng 1 · a.tif', bounds: [1, 2, 3, 4], geometryType: 'MultiPolygon', data,
+        style: { rampId: 'rdylgn', fillOpacity: 0.8 }, fillColor: '#123456', swatchColor: '#ffffbf',
+        result: { analysisKey: 'k', index: 'ndvi', properties: { mean: 0.5 } },
+      })
+
+    it('is a vector layer on an in-memory source, with no dataset of the server and no vector style', () => {
+      const { layer, source } = definition()
+      expect(layer).toMatchObject({
+        id: 'layer-vector-result-4', datasetId: 'result-4', kind: 'vector', sourceId: 'src-vector-result-4', name: 'NDVI · Vùng 1 · a.tif',
+        visible: true, opacity: 1, bounds: [1, 2, 3, 4], color: '#ffffbf', geometryTypes: ['MultiPolygon'],
+        resultStyle: { rampId: 'rdylgn', fillOpacity: 0.8 }, result: { analysisKey: 'k', index: 'ndvi', properties: { mean: 0.5 } },
+      })
+      expect(layer.vectorStyle).toBeUndefined()
+      expect(layer.defaultColor).toBeUndefined()
+      expect(source).toEqual({ type: 'geojson', data })
+      expect(source.type === 'geojson' && source.data).toBe(data)
+    })
+
+    it('has hit, fill, casing and outline, bottom to top, and no line or circle', () => {
+      const { layer, styleLayers } = definition()
+      expect(styleLayers.map((l) => l.id)).toEqual(layer.styleLayerIds)
+      expect(styleLayers.map((l) => [l.id.replace('layer-vector-result-4', ''), l.type])).toEqual([['-hit', 'fill'], ['-fill', 'fill'], ['-casing', 'line'], ['-outline', 'line']])
+      expect(styleLayers.every((l) => 'source' in l && l.source === 'src-vector-result-4')).toBe(true)
+    })
+
+    it('opacity of the layer scales the fill opacity of the style, the casing and the outline', () => {
+      const changes = opacityPaint({ id: 'layer-vector-result-4', kind: 'vector', opacity: 0.5, resultStyle: { rampId: 'viridis', fillOpacity: 0.6 } })
+      expect(changes).toEqual([
+        { styleLayerId: 'layer-vector-result-4-fill', property: 'fill-opacity', value: 0.3 },
+        { styleLayerId: 'layer-vector-result-4-casing', property: 'line-opacity', value: 0.92 * 0.5 },
+        { styleLayerId: 'layer-vector-result-4-outline', property: 'line-opacity', value: 0.5 },
+      ])
+    })
   })
 })

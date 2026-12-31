@@ -23,6 +23,7 @@ import {
 } from '../lib/analysis'
 import { analysisErrorText, rasterSwitchedNotice } from '../lib/analysisMessages'
 import { toWgs84Polygon } from '../lib/drawRegions'
+import { resultName, resultProperties } from '../lib/resultLayer'
 import type { ToastsApi } from './useToasts'
 import type { DrawApi } from './useDraw'
 import type { LayersApi } from './useLayers'
@@ -41,6 +42,7 @@ export interface AnalysisResult {
 
 export interface UseAnalysisOptions {
   analyse?: typeof analyseIndex
+  now?: () => Date
 }
 
 /**
@@ -49,6 +51,7 @@ export interface UseAnalysisOptions {
  */
 export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, toasts: Pick<ToastsApi, 'show'>, options: UseAnalysisOptions = {}) {
   const analyse = options.analyse ?? analyseIndex
+  const now = options.now ?? (() => new Date())
   const rasters = computed(() => analysableRasters(layersApi.layers.value, layersApi.metaOf))
   const rasterLayerId = ref<string | null>(null)
   const bands = ref<BandChoice>({ red: null, nir: null })
@@ -163,10 +166,23 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
     source.value = next
   }
 
+  /** Every successful computation shows its result on the map as a layer (CR-10); see `useLayers.addResult`. */
+  function addResultLayer(response: AnalysisResponse, key: string, label: string, rasterName: string): void {
+    layersApi.addResult({
+      analysisKey: key,
+      index: response.index,
+      name: resultName(response.index, label, rasterName),
+      geometry: response.region.geometry,
+      properties: resultProperties({ response, rasterName, regionLabel: label, computedAt: now().toISOString() }),
+      zones: response.zones,
+    })
+  }
+
   async function compute(): Promise<void> {
     const request = buildRequest(inputs.value)
     const key = currentKey.value
     const rasterId = raster.value?.meta.id
+    const rasterName = raster.value?.layer.name ?? ''
     if (!request || !key || !rasterId || computing.value) return
     const label = regionLabel.value
     const mine = new AbortController()
@@ -177,6 +193,7 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
       const response = await analyse(rasterId, request, mine.signal)
       if (controller !== mine) return
       result.value = { response, key, regionLabel: label }
+      addResultLayer(response, key, label, rasterName)
       failedAfterResult.value = false
       announcement.value = resultAnnouncement(response)
     } catch (error) {

@@ -244,14 +244,38 @@ export interface AnalysisRequest {
 
 export type NdviClassId = 'water' | 'bare' | 'sparse' | 'dense'
 
+/** The region that was computed, as the server echoes it (BE-15): WGS84, 2D, same type as the request. */
+export type RegionGeometry =
+  | { type: 'Polygon'; coordinates: number[][][] }
+  | { type: 'MultiPolygon'; coordinates: number[][][][] }
+
+/** One value band of the result, as the polygon of the pixels in it (BE-16; docs/api-contract.md `zones`). */
+export interface ZoneFeature {
+  type: 'Feature'
+  id: number
+  geometry: GeoJSON.MultiPolygon
+  properties: { zone: number; min: number; max: number; mid: number; pixels: number }
+}
+
+export interface AnalysisZones {
+  min: number
+  max: number
+  step: number
+  /** Reduction of the zone grid against the pixels of the file (>= 1). */
+  decimation: number
+  estimated: boolean
+  geojson: { type: 'FeatureCollection'; features: ZoneFeature[] }
+}
+
 export interface AnalysisResponse {
   index: 'ndvi'
   rasterId: string
   bands: { red: number; nir: number }
   scaling: { red: BandScaling & { source: 'file' | 'override' }; nir: BandScaling & { source: 'file' | 'override' } }
-  region: { type: 'geometry' | 'vectorFeature'; vectorId?: string; fid?: number; regionAreaM2: number; validAreaM2: number; coverage: number }
+  region: { type: 'geometry' | 'vectorFeature'; vectorId?: string; fid?: number; geometry: RegionGeometry; regionAreaM2: number; validAreaM2: number; coverage: number }
   pixels: { inRegion: number; valid: number; nodata: number; zeroDenominator: number }
   resolution: { pixelSizeX: number; pixelSizeY: number; unit: string; decimation: number; estimated: boolean }
+  zones: AnalysisZones
   stats: { min: number; max: number; mean: number; median: number; std: number; p10: number; p90: number }
   outOfRange: number
   histogram: { min: number; max: number; counts: number[] }
@@ -260,6 +284,35 @@ export interface AnalysisResponse {
 
 export function analyseIndex(rasterId: string, body: AnalysisRequest, signal?: AbortSignal): Promise<AnalysisResponse> {
   return request<AnalysisResponse>(`/api/rasters/${encodeURIComponent(rasterId)}/analysis/index`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
+}
+
+/** Body of `POST /api/rasters/{id}/analysis/index/pixel` (BE-17): the inputs of the computation and the point. */
+export interface PixelRequest {
+  index: 'ndvi'
+  bands: { red: number; nir: number }
+  scaling?: { red?: BandScaling; nir?: BandScaling }
+  point: { lon: number; lat: number }
+}
+
+export type PixelStatus = 'ok' | 'nodata' | 'zeroDenominator' | 'outsideRaster'
+
+export interface PixelResponse {
+  index: 'ndvi'
+  status: PixelStatus
+  /** Present when `status` is `ok`; the float32 value of the file, full digits. */
+  value?: number | null
+  zone?: { zone: number; min: number; max: number; mid: number } | null
+  pixel?: { col: number; row: number }
+  outOfRange?: boolean
+}
+
+export function analysePixel(rasterId: string, body: PixelRequest, signal?: AbortSignal): Promise<PixelResponse> {
+  return request<PixelResponse>(`/api/rasters/${encodeURIComponent(rasterId)}/analysis/index/pixel`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

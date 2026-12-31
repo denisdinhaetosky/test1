@@ -10,9 +10,9 @@ export interface FeatureSelection {
   fid: number
 }
 
-/** Layers that can give a region: visible vector layers that hold a Polygon or MultiPolygon. */
+/** Layers that can give a region: visible vector layers that hold a Polygon or MultiPolygon. Result layers (CR-10) have no dataset on the server, so they are left out. */
 export function pickableLayers(layers: LogicalLayer[]): LogicalLayer[] {
-  return layers.filter((l) => l.kind === 'vector' && l.visible && (l.geometryTypes ?? []).some((t) => t === 'Polygon' || t === 'MultiPolygon'))
+  return layers.filter((l) => l.kind === 'vector' && !l.result && l.visible && (l.geometryTypes ?? []).some((t) => t === 'Polygon' || t === 'MultiPolygon'))
 }
 
 /** The selection is dropped when its layer was removed or hidden (spec §7.3). */

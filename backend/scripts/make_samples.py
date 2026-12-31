@@ -96,6 +96,25 @@ def write_4band(path: Path, blocks: list[list[tuple[int, int]]], names: bool = T
             dst.offsets = [offset] * 4
 
 
+def write_4band_gradient(path: Path) -> None:
+    """400 x 200 pixels (same place as geotiff_4band_ndvi_known.tif) whose NDVI rises smoothly from -0.3 (top left) to
+    0.9 (bottom right): many 0.1 value bands inside one region (CR-10). Red is 1000; a 40 x 40 pixel patch at columns
+    150-189, rows 80-119 is NoData (red = NIR = 0). NDVI = -0.3 + 1.2 * (0.7 * col / 399 + 0.3 * row / 199)."""
+    height, width = 2 * BLOCK_PX, 4 * BLOCK_PX
+    cols, rows = np.meshgrid(np.arange(width), np.arange(height))
+    ndvi = -0.3 + 1.2 * (0.7 * cols / (width - 1) + 0.3 * rows / (height - 1))
+    red = np.full((height, width), 1000, dtype=np.uint16)
+    nir = np.round(1000 * (1 + ndvi) / (1 - ndvi)).astype(np.uint16)
+    red[80:120, 150:190] = 0
+    nir[80:120, 150:190] = 0
+    other = np.full_like(red, 500)
+    with rasterio.open(path, "w", driver="GTiff", width=width, height=height, count=4, dtype="uint16", nodata=0,
+                       crs="EPSG:32648", transform=from_origin(*NDVI_ORIGIN, PIXEL_M, PIXEL_M)) as dst:
+        for number, data in enumerate([other, other, red, nir], start=1):
+            dst.write(data, number)
+            dst.set_band_description(number, ["Blue", "Green", "Red", "NIR"][number - 1])
+
+
 def write_region_vector(out: Path) -> None:
     """Polygons over the blocks of the CR-09 rasters (WGS84), for picking a feature by fid.
 
@@ -222,6 +241,7 @@ def main() -> None:
     write_4band(out / "geotiff_4band_ndvi_known.tif", KNOWN_BLOCKS)
     write_4band(out / "geotiff_4band_scaled.tif", SCALED_BLOCKS, scale=0.0001, offset=-0.1)
     write_4band(out / "geotiff_4band_no_names.tif", KNOWN_BLOCKS, names=False)
+    write_4band_gradient(out / "geotiff_4band_ndvi_gradient.tif")
     write_region_vector(out)
 
     (out / "corrupt.tif").write_bytes(np.random.default_rng(0).bytes(4096))

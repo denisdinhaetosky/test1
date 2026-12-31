@@ -9,6 +9,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 28 | [x] | [SH-03](SH-03-redesign-deps-mockup.md) | Dependency và HTML mockup để duyệt thiết kế (CR-06, CR-07) | 105m | — |
 | 42 | [x] | [SH-04](SH-04-terra-draw-spike.md) | Chạy thử terra-draw với MapLibre 6, dependency — điểm dừng (CR-09) | 90m | `sprint4` |
 | 45 | [x] | [SH-05](SH-05-analysis-mockup-samples.md) | Mockup toolbar vẽ + tab Phân tích, dữ liệu mẫu (CR-09) | 105m | SH-04 |
+| 59 | [x] | [SH-06](SH-06-result-layer-mockup.md) | Mockup layer kết quả theo dải và popup (CR-10, bản 2: làm lại; bản 1 đã chụp, người dùng không duyệt) | 90m | — |
 
 ## Checklist
 
@@ -17,6 +18,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 - [x] **SH-03** — Dependency và HTML mockup để duyệt thiết kế (CR-06, CR-07)
 - [x] **SH-04** — Chạy thử terra-draw với MapLibre 6, dependency — điểm dừng (CR-09)
 - [x] **SH-05** — Mockup toolbar vẽ + tab Phân tích, dữ liệu mẫu (CR-09)
+- [x] **SH-06** — Mockup layer kết quả theo dải và popup (CR-10, bản 2)
 
 ## Ghi chú
 
@@ -30,3 +32,5 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-30 — SH-04 xong: terra-draw 1.42.1 + adapter 1.5.0 chạy với maplibre-gl 6.23.1 (vẽ, sửa, xoá, chống tự cắt, giữ vùng qua 4 lần đổi basemap, cách giữ lớp vẽ trên cùng). Điểm dừng không kích hoạt. Giới hạn: polygon vẽ dở mất khi đổi basemap. Chi tiết và API trong [SH-04](SH-04-terra-draw-spike.md).
 - 2026-12-30 — SH-05 làm xong phần việc (AC1–AC3): mockup có toolbar vẽ, vùng vẽ, tab Phân tích (23 màn, 92 ảnh Chrome), màu vùng đo ≥ 4,10:1, 4 file mẫu trong `make_samples.py`. **AC4 chờ người dùng duyệt mockup**; FE-25..FE-29 chưa bắt đầu. Chi tiết và các điều chỉnh cần duyệt trong [SH-05](SH-05-analysis-mockup-samples.md).
 - 2026-12-30 — SH-05 xong (AC4): người dùng duyệt mockup, đồng ý cả 8 đề xuất; ghi ở spec §3 #14. FE-25 được bắt đầu.
+- 2026-12-31 — CR-10 (layer kết quả phân tích): thêm SH-06 (mockup dòng layer kết quả, popup, khối Kết quả; chờ duyệt trước FE-35). Xem [tasks/README.md §7.9](../README.md#79-cr-10--layer-kết-quả-phân-tích).
+- 2026-12-31 — CR-10 bản 2: mockup SH-06 bản 1 (một polygon một màu, `904e643`) bị người dùng bác; làm lại theo polygon theo dải, chú giải, Dải màu/Tô vùng, popup giá trị pixel. Chờ duyệt cùng spec bản 2.

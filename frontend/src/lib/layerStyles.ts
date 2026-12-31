@@ -1,7 +1,8 @@
 /** Pure builders of MapLibre sources and style-layers for rasters and vectors (CR-04). */
-import type { LayerSpecification, SourceSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification, LayerSpecification, SourceSpecification } from 'maplibre-gl'
 import type { RasterMetadata, VectorMetadata } from './api'
-import { layerIdOf, sourceIdOf, type LogicalLayer } from './layerStack'
+import { layerIdOf, sourceIdOf, type Bounds, type LogicalLayer, type ResultInfo } from './layerStack'
+import type { ResultStyle } from './resultLayer'
 import {
   defaultVectorStyle,
   POINT_STROKE_COLOR,
@@ -144,12 +145,101 @@ export function vectorDefinition(meta: VectorMetadata, colorOrStyle: string | Ve
   }
 }
 
+/** Outline of the region of a result layer (CR-10 spec §6.1): a dark line on a white casing, readable on any basemap. */
+export const RESULT_OUTLINE = { color: '#0f172a', width: 2, casingColor: '#ffffff', casingWidth: 5, casingOpacity: 0.92 }
+
+const ZONE_FILTER = ['==', ['get', 'kind'], 'zone']
+const REGION_FILTER = ['==', ['get', 'kind'], 'region']
+
+export interface ResultLayerSpec {
+  /** `result-{n}`: not a dataset of the server, never sent to the API. */
+  id: string
+  name: string
+  /** Bounding box of the region. */
+  bounds: Bounds
+  /** `Polygon` or `MultiPolygon`, the type of the region. */
+  geometryType: string
+  /** Band polygons and the region feature (`resultFeatureCollection`), held in memory as the source. */
+  data: GeoJSON.FeatureCollection
+  style: ResultStyle
+  /** `fill-color` of the bands, from the ramp of `style` (`zoneFillExpression`). */
+  fillColor: ExpressionSpecification | string
+  /** Colour of the swatch of the row until the row shows the ramp (FE-37): the middle of the ramp. */
+  swatchColor: string
+  result: ResultInfo
+}
+
+/**
+ * A result layer (CR-10 spec §6.1), a vector layer whose GeoJSON lives in memory. Style-layers, bottom to top:
+ * `-hit` (the region, invisible, takes the clicks also where there are no data), `-fill` (bands), `-casing`, `-outline`.
+ * No `vectorStyle`: the colour comes from the ramp.
+ */
+export function resultDefinition(spec: ResultLayerSpec): LayerDefinition {
+  const id = layerIdOf('vector', spec.id)
+  const sourceId = sourceIdOf('vector', spec.id)
+  const ids = { hit: `${id}-hit`, fill: `${id}-fill`, casing: `${id}-casing`, outline: `${id}-outline` }
+  const join = { 'line-join': 'round' }
+  const styleLayers = [
+    { id: ids.hit, type: 'fill', source: sourceId, filter: REGION_FILTER, paint: { 'fill-color': '#000000', 'fill-opacity': 0 } },
+    {
+      id: ids.fill,
+      type: 'fill',
+      source: sourceId,
+      filter: ZONE_FILTER,
+      // Anti-aliased edges of two touching bands leave a light seam between them; the region has its own outline.
+      paint: { 'fill-color': spec.fillColor, 'fill-opacity': spec.style.fillOpacity, 'fill-antialias': false },
+    },
+    {
+      id: ids.casing,
+      type: 'line',
+      source: sourceId,
+      filter: REGION_FILTER,
+      layout: join,
+      paint: { 'line-color': RESULT_OUTLINE.casingColor, 'line-width': RESULT_OUTLINE.casingWidth, 'line-opacity': RESULT_OUTLINE.casingOpacity },
+    },
+    {
+      id: ids.outline,
+      type: 'line',
+      source: sourceId,
+      filter: REGION_FILTER,
+      layout: join,
+      paint: { 'line-color': RESULT_OUTLINE.color, 'line-width': RESULT_OUTLINE.width, 'line-opacity': 1 },
+    },
+  ] as LayerSpecification[]
+  return {
+    layer: {
+      id,
+      datasetId: spec.id,
+      kind: 'vector',
+      name: spec.name,
+      sourceId,
+      styleLayerIds: styleLayers.map((l) => l.id),
+      visible: true,
+      opacity: 1,
+      bounds: spec.bounds,
+      color: spec.swatchColor,
+      geometryTypes: [spec.geometryType],
+      resultStyle: spec.style,
+      result: spec.result,
+    },
+    source: { type: 'geojson', data: spec.data },
+    styleLayers,
+  }
+}
+
 /** The paint properties that carry the opacity of a layer, with the value for `layer.opacity`. */
 export function opacityPaint(
-  layer: Pick<LogicalLayer, 'id' | 'kind' | 'opacity'> & { vectorStyle?: VectorStyle },
+  layer: Pick<LogicalLayer, 'id' | 'kind' | 'opacity'> & { vectorStyle?: VectorStyle; resultStyle?: ResultStyle },
 ): PaintChange[] {
   const o = layer.opacity
   if (layer.kind === 'raster') return [{ styleLayerId: `${layer.id}-raster`, property: 'raster-opacity', value: o }]
+  if (layer.resultStyle) {
+    return [
+      { styleLayerId: `${layer.id}-fill`, property: 'fill-opacity', value: layer.resultStyle.fillOpacity * o },
+      { styleLayerId: `${layer.id}-casing`, property: 'line-opacity', value: RESULT_OUTLINE.casingOpacity * o },
+      { styleLayerId: `${layer.id}-outline`, property: 'line-opacity', value: o },
+    ]
+  }
   return [
     { styleLayerId: `${layer.id}-fill`, property: 'fill-opacity', value: (layer.vectorStyle?.fillOpacity ?? VECTOR_FILL_RATIO) * o },
     { styleLayerId: `${layer.id}-outline`, property: 'line-opacity', value: o },

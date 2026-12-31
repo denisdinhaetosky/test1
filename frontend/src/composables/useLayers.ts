@@ -1,6 +1,6 @@
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { GeoJSONSourceSpecification, Map as MapLibreMap } from 'maplibre-gl'
 import { getCurrentScope, onScopeDispose, ref, watch, type Ref, type ShallowRef } from 'vue'
-import type { RasterMetadata, RasterStats, VectorMetadata } from '../lib/api'
+import type { AnalysisZones, Ramp, RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
 import {
   addLayer,
   layerIdOf,
@@ -10,6 +10,7 @@ import {
   removeLayer,
   setErrorBySource,
   setOpacity,
+  setResultStyle,
   setStyle,
   setVectorStyle,
   setVisible,
@@ -17,14 +18,28 @@ import {
 } from '../lib/layerStack'
 import { defaultStyle, tileUrlFor, type RasterStyle } from '../lib/rasterStyle'
 import { defaultVectorStyle, type VectorStyle } from '../lib/vectorStyle'
+import { colorAt } from '../lib/analysis'
+import {
+  defaultResultStyle,
+  displayOf,
+  geometryBbox,
+  rampStops,
+  resultFeatureCollection,
+  uniqueResultName,
+  zoneFillExpression,
+  type ResultProperties,
+  type ResultStyle,
+} from '../lib/resultLayer'
 import { createSourceHealth } from '../lib/sourceHealth'
-import { rasterDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
+import { rasterDefinition, resultDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
 import {
   addToMap,
   applyOpacity,
   applyOrder,
+  applyResultColor,
   applyStyle,
   applyVectorStyle,
+  applySourceData,
   applyVisibility,
   removeFromMap,
   zoomToLayer,
@@ -38,13 +53,32 @@ export const LAYER_ERROR_MESSAGE = 'Không tải được dữ liệu của laye
 /** Why a dataset was not added as a layer. */
 export type AddResult = 'added' | 'existed' | 'not-displayable'
 
+/** What a finished index computation gives the map (CR-10, spec §5). */
+export interface ResultLayerInput {
+  /** Inputs of the computation: the same key updates the layer already on the map. */
+  analysisKey: string
+  index: string
+  /** Name before the ` (n)` that keeps result layer names apart. */
+  name: string
+  geometry: RegionGeometry
+  /** Polygons by value band of the response (BE-16). */
+  zones: AnalysisZones
+  properties: ResultProperties
+}
+
+export interface UseLayersOptions {
+  /** Colour ramps of the server, for the colours of result layers; empty while not loaded (RdYlGn copy of the code is used). */
+  ramps?: Ref<Ramp[]>
+}
+
 /**
  * Layer state (panel order, visibility, opacity) and its synchronisation with the map.
  * The state changes at once; map calls wait until the style is loaded (`ready`). Every time `ready` turns true
  * again (a new basemap style replaced the old one together with all overlays) the whole state is added back.
  * Layers are never persisted: a reload starts with an empty list.
  */
-export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolean>) {
+export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolean>, options: UseLayersOptions = {}) {
+  const ramps = options.ramps ?? ref<Ramp[]>([])
   const layers = ref<LogicalLayer[]>([])
   // Definition of every layer in the list (by layer id), kept to add the overlays again after a basemap change.
   const definitions = new Map<string, LayerDefinition>()
@@ -54,6 +88,8 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   const styleTimers = new Map<string, ReturnType<typeof setTimeout>>()
   // Raster layers whose tiles are loading after a style change (until the map is idle or the source fails).
   const updating = ref(new Set<string>())
+  // Numbers the result layers of the session (`result-1`…); never reused, so an id is never mistaken for another.
+  let resultCounter = 0
   let listening: MapLibreMap | null = null
   const health = createSourceHealth()
   let recheck: ReturnType<typeof setTimeout> | undefined
@@ -147,6 +183,79 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
   function addVector(meta: VectorMetadata): AddResult {
     if (layers.value.some((l) => l.id === layerIdOf('vector', meta.id))) return 'existed'
     return insert(vectorDefinition(meta, nextVectorColor(layers.value)))
+  }
+
+  /**
+   * Adds the layer that shows a computed result, or updates the one made from the same inputs when it is still on the
+   * map (CR-10 spec §3 #5): the data and the result change, the place, visibility, opacity, style and name stay.
+   * The data stays in memory (`definitions`), so a new basemap gets the latest data back.
+   */
+  function addResult(input: ResultLayerInput): 'added' | 'updated' {
+    const data = resultFeatureCollection(input.zones, input.geometry, input.properties)
+    const result = { analysisKey: input.analysisKey, index: input.index, properties: input.properties }
+    const existing = layers.value.find((l) => l.result?.analysisKey === input.analysisKey)
+    if (existing) {
+      layers.value = layers.value.map((l) => (l.id === existing.id ? { ...l, result } : l))
+      const definition = definitions.get(existing.id)
+      if (definition) definitions.set(existing.id, { ...definition, source: { ...(definition.source as GeoJSONSourceSpecification), data } })
+      const instance = liveMap()
+      if (instance) applySourceData(instance, existing, data)
+      return 'updated'
+    }
+    resultCounter++
+    const takenNames = layers.value.filter((l) => l.result).map((l) => l.name)
+    const style = defaultResultStyle(input.index)
+    const stops = rampStops(style.rampId, ramps.value)
+    const { min, max } = displayOf(input.index)
+    insert(
+      resultDefinition({
+        id: `result-${resultCounter}`,
+        name: uniqueResultName(input.name, takenNames),
+        bounds: geometryBbox(input.geometry) ?? [0, 0, 0, 0],
+        geometryType: input.geometry.type,
+        data,
+        style,
+        fillColor: zoneFillExpression(stops, min, max),
+        swatchColor: colorAt(stops, 0.5),
+        result,
+      }),
+    )
+    return 'added'
+  }
+
+  /**
+   * Changes the colour ramp or the fill opacity of a result layer at once (spec §7): paint only, no request. The
+   * definition follows, so a new basemap gets the colours back.
+   */
+  function setLayerResultStyle(id: string, patch: Partial<ResultStyle>): void {
+    if (!find(id)?.resultStyle) return
+    layers.value = setResultStyle(layers.value, id, patch)
+    const layer = find(id)!
+    const style = layer.resultStyle!
+    const { min, max } = displayOf(layer.result?.index ?? '')
+    const stops = rampStops(style.rampId, ramps.value)
+    const fillColor = zoneFillExpression(stops, min, max)
+    layers.value = layers.value.map((l) => (l.id === id ? { ...l, color: colorAt(stops, 0.5) } : l))
+    const definition = definitions.get(id)
+    if (definition) {
+      definitions.set(id, {
+        ...definition,
+        styleLayers: definition.styleLayers.map((s) =>
+          s.id === `${id}-fill` && s.type === 'fill' ? { ...s, paint: { ...s.paint, 'fill-color': fillColor } } : s,
+        ),
+      } as LayerDefinition)
+    }
+    const instance = liveMap()
+    if (instance) {
+      applyResultColor(instance, layer, fillColor)
+      applyOpacity(instance, layer) // the fill opacity of the style is part of it
+    }
+  }
+
+  /** Back to the ramp of the index and the default fill opacity. */
+  function resetLayerResultStyle(id: string): void {
+    const index = find(id)?.result?.index
+    if (index !== undefined) setLayerResultStyle(id, defaultResultStyle(index))
   }
 
   function remove(id: string): void {
@@ -268,6 +377,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     layers,
     addRaster,
     addVector,
+    addResult,
     remove,
     moveUp: (id: string) => reorder(moveUp(layers.value, id)),
     moveDown: (id: string) => reorder(moveDown(layers.value, id)),
@@ -276,6 +386,8 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     setStyle: setLayerStyle,
     setVectorStyle: setLayerVectorStyle,
     resetVectorStyle: resetLayerVectorStyle,
+    setResultStyle: setLayerResultStyle,
+    resetResultStyle: resetLayerResultStyle,
     updating,
     metaOf: (id: string) => metas.get(id),
     commitStyle,

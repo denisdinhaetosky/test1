@@ -21,9 +21,10 @@ from rasterio.warp import transform_geom
 
 from app.config import Settings
 from app.errors import AppError
-from app.services.indices import COMPUTE, INDICES, IndexDefinition
+from app.services.indices import COMPUTE, INDICES, IndexDefinition, zone_bounds, zone_of
 from app.services.storage import Storage, VectorStorage
 from app.services.vector import load_feature
+from app.services.zones import NO_ZONE, build_zones
 
 HISTOGRAM_BINS = 100
 MAX_DENSIFY_ADDED_VERTICES = 10_000
@@ -117,13 +118,21 @@ def _validate_geometry(geometry: Any, max_vertices: int) -> list[list[list[list[
     return result
 
 
+def _echo_geometry(source: dict[str, Any], polygons: list) -> dict[str, Any]:
+    """The validated region as GeoJSON of the same type as `source` (2D, not densified, CR-10)."""
+    if source["type"] == "Polygon":
+        return {"type": "Polygon", "coordinates": polygons[0]}
+    return {"type": "MultiPolygon", "coordinates": polygons}
+
+
 def _read_region(body: dict[str, Any], vectors: VectorStorage, settings: Settings) -> tuple[dict[str, Any], list]:
     """The region as echoed in the response and its validated polygons."""
     region = body.get("region")
     if not isinstance(region, dict):
         raise _params("region must be an object.")
     if region.get("type") == "geometry":
-        return {"type": "geometry"}, _validate_geometry(region.get("geometry"), settings.max_analysis_vertices)
+        polygons = _validate_geometry(region.get("geometry"), settings.max_analysis_vertices)
+        return {"type": "geometry", "geometry": _echo_geometry(region["geometry"], polygons)}, polygons
     if region.get("type") == "vectorFeature":
         vector_id, fid = region.get("vectorId"), region.get("fid")
         if not isinstance(vector_id, str) or not _is_int(fid) or fid < 0:
@@ -132,9 +141,10 @@ def _read_region(body: dict[str, Any], vectors: VectorStorage, settings: Setting
         geometry = feature.get("geometry")
         if not isinstance(geometry, dict) or geometry.get("type") not in ("Polygon", "MultiPolygon"):
             raise AppError("FEATURE_NOT_POLYGON", 422, f"Feature {fid} is not a Polygon or MultiPolygon.")
-        return {"type": "vectorFeature", "vectorId": vector_id, "fid": fid}, _validate_geometry(
-            geometry, settings.max_analysis_vertices
-        )
+        polygons = _validate_geometry(geometry, settings.max_analysis_vertices)
+        return {
+            "type": "vectorFeature", "vectorId": vector_id, "fid": fid, "geometry": _echo_geometry(geometry, polygons),
+        }, polygons
     raise _params('region.type must be "geometry" or "vectorFeature".')
 
 
@@ -224,14 +234,33 @@ def _band_scaling(
     return scaling
 
 
-def _pixel_window(polygon_bounds: tuple[float, float, float, float], src: rasterio.DatasetReader) -> tuple[int, int, int, int]:
-    """`(col0, row0, width, height)` of the pixels that cover the region bounds, inside the raster."""
+def _open_original(storage: Storage, raster_id: str) -> rasterio.DatasetReader:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", NotGeoreferencedWarning)
+        try:
+            return rasterio.open(storage.original_path(raster_id))
+        except Exception:
+            raise AppError("INTERNAL_ERROR", 500, "The raster file could not be read.") from None
+
+
+def _require_georeferenced(src: rasterio.DatasetReader) -> None:
+    if src.crs is None or src.transform.is_identity:
+        raise AppError("RASTER_NOT_GEOREFERENCED", 422, "The raster has no coordinate reference system or geotransform.")
+
+
+def _require_north_up(src: rasterio.DatasetReader) -> None:
     transform = src.transform
     if not transform.is_rectilinear or transform.a <= 0 or transform.e >= 0:
         raise AppError(
             "RASTER_NOT_GEOREFERENCED", 422,
             "The raster is rotated, sheared or stored bottom-up, which is not supported for analysis.",
         )
+
+
+def _pixel_window(polygon_bounds: tuple[float, float, float, float], src: rasterio.DatasetReader) -> tuple[int, int, int, int]:
+    """`(col0, row0, width, height)` of the pixels that cover the region bounds, inside the raster."""
+    _require_north_up(src)
+    transform = src.transform
     left, bottom, right, top = polygon_bounds
     cmin, cmax = (left - transform.c) / transform.a, (right - transform.c) / transform.a
     rmin, rmax = (top - transform.f) / transform.e, (bottom - transform.f) / transform.e
@@ -300,15 +329,8 @@ def analyse_index(
     region_info, polygons = _read_region(body, vectors, settings)
 
     raster_id = metadata["id"]
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", NotGeoreferencedWarning)
-        try:
-            src = rasterio.open(storage.original_path(raster_id))
-        except Exception:
-            raise AppError("INTERNAL_ERROR", 500, "The raster file could not be read.") from None
-    with src:
-        if src.crs is None or src.transform.is_identity:
-            raise AppError("RASTER_NOT_GEOREFERENCED", 422, "The raster has no coordinate reference system or geotransform.")
+    with _open_original(storage, raster_id) as src:
+        _require_georeferenced(src)
         scaling = _band_scaling(src, bands, overrides)
         projected = _to_raster_crs(polygons, src.crs)
         bounds = geometry_bounds(projected)
@@ -334,10 +356,12 @@ def analyse_index(
             "unit": "degree" if src.crs.is_geographic else str(src.crs.linear_units),
             "decimation": decimation, "estimated": decimation > 1,
         }
+        raster_crs = src.crs
 
     pixels_in_region = int(in_region.sum())
     values = np.empty(pixels_in_region, dtype=np.float32)
     filled = nodata = zero_denominator = 0
+    zone_grid = np.full((out_height, out_width), NO_ZONE, dtype=np.uint8)
     valid_rows = np.zeros(out_height)
     rows_per_chunk = max(1, ROW_CHUNK_PIXELS // out_width)
     for start in range(0, out_height, rows_per_chunk):
@@ -355,6 +379,7 @@ def analyse_index(
         # NaN in float data (or an overflow with a huge override scale) gives a non-finite index: no data.
         nodata += int((usable & ~zero & ~good).sum())
         chunk = result[good]
+        zone_grid[rows][good] = zone_of(chunk, index)
         values[filled:filled + chunk.size] = chunk
         filled += chunk.size
         valid_rows[rows] = good.sum(axis=1)
@@ -362,6 +387,7 @@ def analyse_index(
     if filled == 0:
         raise AppError("NO_VALID_PIXELS", 422, "The region has no valid pixels: all are NoData, or it is smaller than a pixel.")
 
+    zones = build_zones(zone_grid, window_transform, raster_crs, index, decimation, settings)
     region_area = _region_area_m2(polygons)
     in_region_area = float((in_region.sum(axis=1) * row_area).sum())
     return {
@@ -377,5 +403,74 @@ def analyse_index(
         },
         "pixels": {"inRegion": pixels_in_region, "valid": int(filled), "nodata": nodata, "zeroDenominator": zero_denominator},
         "resolution": resolution,
+        "zones": zones,
         **_statistics(values, index),
     }
+
+
+# ---------------------------------------------------------------------------------------------- one pixel (CR-10, spec §5)
+
+def _parse_point(body: dict[str, Any]) -> tuple[float, float]:
+    point = body.get("point")
+    if not isinstance(point, dict) or set(point) != {"lon", "lat"}:
+        raise _params("point must be an object with lon and lat.")
+    lon, lat = point["lon"], point["lat"]
+    if not _is_finite(lon) or not -180 <= lon <= 180 or not _is_finite(lat) or not -90 <= lat <= 90:
+        raise _params("point.lon must be a number from -180 to 180 and point.lat a number from -90 to 90.")
+    return float(lon), float(lat)
+
+
+def _pixel_response(index: IndexDefinition, status: str, **extra: Any) -> dict[str, Any]:
+    return {"index": index.id, "status": status, "value": None, "zone": None, "outOfRange": False, **extra}
+
+
+def analyse_pixel(storage: Storage, metadata: dict[str, Any], body: Any) -> dict[str, Any]:
+    """The response of `POST /api/rasters/{id}/analysis/index/pixel`: the index value of the one pixel under a point."""
+    if not isinstance(body, dict):
+        raise _params("The request body must be a JSON object.")
+    index_id = body.get("index")
+    if not isinstance(index_id, str) or index_id not in INDICES:
+        raise _params(f"index must be one of: {', '.join(INDICES)}.")
+    index = INDICES[index_id]
+    bands = _parse_bands(body, index, metadata["bandCount"])
+    overrides = _parse_scaling(body, index)
+    lon, lat = _parse_point(body)
+
+    with _open_original(storage, metadata["id"]) as src:
+        _require_georeferenced(src)
+        _require_north_up(src)
+        scaling = _band_scaling(src, bands, overrides)
+        try:
+            projected = transform_geom("EPSG:4326", src.crs, {"type": "Point", "coordinates": [lon, lat]})
+            x, y = projected["coordinates"][:2]
+            if not (math.isfinite(x) and math.isfinite(y)):
+                raise ValueError("non-finite coordinate")
+        except Exception:
+            return _pixel_response(index, "outsideRaster")
+        transform = src.transform
+        # A point on the edge between two pixels belongs to the one below and to the right (floor).
+        col, row = math.floor((x - transform.c) / transform.a), math.floor((y - transform.f) / transform.e)
+        if not (0 <= col < src.width and 0 <= row < src.height):
+            return _pixel_response(index, "outsideRaster")
+        window = Window(col, row, 1, 1)
+        indexes = [bands[role] for role in index.roles]
+        raw = src.read(indexes, window=window)
+        valid_data = src.read_masks(indexes, window=window) > 0
+
+    pixel = {"col": col, "row": row}
+    if not valid_data.all():
+        return _pixel_response(index, "nodata", pixel=pixel)
+    physical = [to_physical(raw[i], scaling[role]["scale"], scaling[role]["offset"]) for i, role in enumerate(index.roles)]
+    result, zero = COMPUTE[index.id](*physical)
+    if zero.any():
+        return _pixel_response(index, "zeroDenominator", pixel=pixel)
+    if not np.isfinite(result).all():
+        return _pixel_response(index, "nodata", pixel=pixel)
+    value = result.astype(np.float32)  # as in the region computation, so the numbers agree
+    zone = int(zone_of(value, index)[0, 0])
+    low, high = zone_bounds(index, zone)
+    return _pixel_response(
+        index, "ok", pixel=pixel, value=float(value[0, 0]),
+        zone={"zone": zone, "min": low, "max": high, "mid": round((low + high) / 2, 10)},
+        outOfRange=bool(not index.value_range[0] <= value[0, 0] <= index.value_range[1]),
+    )

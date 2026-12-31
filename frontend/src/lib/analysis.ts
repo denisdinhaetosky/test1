@@ -249,7 +249,7 @@ export interface ClassRow {
   percent: number
 }
 
-export function classRows(classes: AnalysisResponse['classes']): ClassRow[] {
+export function classRows<T extends { id: string; percent: number }>(classes: T[]): ClassRow[] {
   return classes.map((c) => ({ id: c.id, ...pick(c.id), percent: c.percent }))
 }
 

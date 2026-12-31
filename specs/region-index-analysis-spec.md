@@ -136,7 +136,7 @@ Response 200 (rút gọn):
   "index": "ndvi", "rasterId": "…",
   "bands": { "red": 3, "nir": 4 },
   "scaling": { "red": { "scale": 1, "offset": 0, "source": "file" }, "nir": { "scale": 0.0001, "offset": -0.1, "source": "override" } },
-  "region": { "type": "vectorFeature", "vectorId": "…", "fid": 5, "regionAreaM2": 152340.2, "validAreaM2": 149900.0, "coverage": 1.0 },
+  "region": { "type": "vectorFeature", "vectorId": "…", "fid": 5, "geometry": { "type": "Polygon", "coordinates": ["…"] }, "regionAreaM2": 152340.2, "validAreaM2": 149900.0, "coverage": 1.0 },
   "pixels": { "inRegion": 1523, "valid": 1499, "nodata": 24, "zeroDenominator": 0 },
   "resolution": { "pixelSizeX": 10, "pixelSizeY": 10, "unit": "metre", "decimation": 1, "estimated": false },
   "stats": { "min": -0.12, "max": 0.86, "mean": 0.54, "median": 0.58, "std": 0.17, "p10": 0.29, "p90": 0.74 },
@@ -145,6 +145,8 @@ Response 200 (rút gọn):
   "classes": [ { "id": "water", "min": null, "max": 0, "count": 12, "percent": 0.8 }, "…" ]
 }
 ```
+
+> CR-10 (BE-15): `region.geometry` là vùng đã tính (Polygon | MultiPolygon, WGS84, 2 chiều, trước khi thêm đỉnh) để frontend vẽ layer kết quả. Xem [`analysis-result-layer-spec.md`](analysis-result-layer-spec.md). Cũng ở CR-10 (BE-16): `zones` (polygon theo dải giá trị 0,1) trong response, xem `docs/api-contract.md`.
 
 Lỗi (định dạng lỗi hiện có):
 
@@ -292,6 +294,7 @@ Nghiệm thu ở INT-05 ngày 30/12/2026: đạt 10/10 mục (mục 8 hoãn cùn
 ## 11. Để sau (ghi nhận)
 
 - Lưu vùng đã vẽ thành Dataset (FE-29, §7.5), hoãn ngày 30/12/2026.
+- **Layer vector kết quả** (một polygon đúng vùng đã tính, thuộc tính là kết quả, tự tạo mỗi lần tính): plan CR-09 thiếu yêu cầu này, bổ sung ở CR-10 ngày 31/12/2026, xem [`analysis-result-layer-spec.md`](analysis-result-layer-spec.md).
 - Lớp màu NDVI: thêm mode `index` vào tham số style map tile (CR-07), ví dụ `mode=index&index=ndvi&bands=3,4&ramp=rdylgn&min=-1&max=1`; lớp phủ cả raster, vùng hiện bằng đường viền (không đưa polygon vào URL tile).
 - Thống kê hàng loạt theo feature, xuất CSV.
 - Chỉ số khác (NDWI, SAVI, EVI) qua danh sách chỉ số ở `indices.py`.

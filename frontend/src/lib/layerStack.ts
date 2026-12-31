@@ -4,10 +4,20 @@
  */
 
 import type { RasterStyle } from './rasterStyle'
+import { withResultStyle, type ResultStyle } from './resultLayer'
 import { VECTOR_PALETTE, withVectorStyle, type VectorStyle } from './vectorStyle'
 
 export type LayerKind = 'raster' | 'vector'
 export type Bounds = [number, number, number, number]
+
+/** What a result layer (CR-10) knows about the computation it shows. */
+export interface ResultInfo {
+  /** Inputs of the computation (`analysisKey`): the same inputs update this layer instead of adding another. */
+  analysisKey: string
+  index: string
+  /** The flat properties of the feature (spec §5.3): the popup and the row read the result from here. */
+  properties: Record<string, string | number | boolean>
+}
 
 export interface LogicalLayer {
   id: string
@@ -34,6 +44,10 @@ export interface LogicalLayer {
   vectorStyle?: VectorStyle
   /** Raster only: display style chosen while viewing (session only, CR-07). */
   style?: RasterStyle
+  /** Vector only: set on the layers made from an index computation (CR-10); they have no dataset on the server. */
+  result?: ResultInfo
+  /** Result layer only: colour ramp and fill opacity, chosen while viewing; it has no `vectorStyle` (CR-10 spec §6.1). */
+  resultStyle?: ResultStyle
   /** Last load error of this overlay (tiles or data). */
   error?: string
 }
@@ -100,6 +114,13 @@ export function setVectorStyle(layers: LogicalLayer[], id: string, patch: Partia
   if (!target || target.kind !== 'vector' || !target.vectorStyle) return layers
   const vectorStyle = withVectorStyle(target.vectorStyle, patch)
   return update(layers, id, { vectorStyle, color: vectorStyle.color })
+}
+
+/** Changes the colour ramp or the fill opacity of a result layer (CR-10); values are rounded and kept in range. */
+export function setResultStyle(layers: LogicalLayer[], id: string, patch: Partial<ResultStyle>): LogicalLayer[] {
+  const target = layers.find((l) => l.id === id)
+  if (!target?.resultStyle) return layers
+  return update(layers, id, { resultStyle: withResultStyle(target.resultStyle, patch) })
 }
 
 /** Records or clears the load error of the layer that owns `sourceId`. */
