@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Map Viewer — Mockup CR-06 / CR-07 (SH-03)</title>
+<title>Map Viewer — Mockup CR-06 / CR-07 / CR-09 / CR-10 (SH-03, SH-05, SH-06)</title>
 <!--
   Mockup để duyệt thiết kế, không phải code của ứng dụng (spec CR-06 §3 #9).
   Tự chứa: CSS và JS inline, không tải gì từ mạng. Ảnh nền map là ảnh chụp tĩnh cạnh file này.
@@ -411,6 +411,51 @@ ul.ds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: 
 .legend-note { margin: 0; font-size: 12px; color: var(--mv-muted); }
 .notice.warn-block span b { font-weight: 600; }
 
+/* ===== CR-10: layer kết quả phân tích, popup (SH-06) ===== */
+.shapes .res { fill: var(--c); fill-opacity: var(--fo, .25); stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; }
+.shapes .res-casing { fill: none; stroke: #0f172a; stroke-width: 3.5; stroke-opacity: .85; stroke-linejoin: round; }
+.shapes .clickpt { fill: none; stroke: #fff; stroke-width: 3; }
+.shapes .clickpt.in { fill: #0f172a; stroke: #fff; stroke-width: 1.5; }
+.res-block { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--mv-border); }
+.res-item { display: flex; flex-direction: column; gap: 8px; }
+.res-item h4 { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.res-item h4 .swatch { margin-top: 3px; }
+.res-item h4 .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.res-item .ctx { margin: 0; font-size: 12px; color: var(--mv-muted); overflow-wrap: anywhere; }
+.res-item .notice { padding: 6px 8px; font-size: 12px; }
+.kv4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 8px; margin: 0; }
+.kv4 div { display: flex; flex-direction: column; }
+.kv4 dt { font-size: 12px; color: var(--mv-muted); }
+.kv4 dd { margin: 0; font-weight: 600; }
+.res-item .pix { font-size: 12px; }
+.res-item .clegend { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 12px; }
+.res-item .clegend li { grid-template-columns: 10px 1fr auto; gap: 6px; }
+.res-item .clegend .sw { width: 10px; height: 10px; }
+.colors { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.colors .c { position: relative; width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 1px solid rgb(255 255 255 / .35); display: grid; place-items: center; color: #fff; }
+.mv-root[data-theme="light"] .colors .c { border-color: rgb(15 23 42 / .3); }
+.colors .c.sel { box-shadow: 0 0 0 2px var(--mv-surface), 0 0 0 4px var(--mv-text); }
+.colors .c.custom { border-radius: 6px; }
+.colors .c svg { filter: drop-shadow(0 0 1px rgb(0 0 0 / .8)); }
+.vrow { display: grid; grid-template-columns: 68px 1fr 44px; gap: 8px; align-items: center; }
+.vrow .lbl { font-size: 13px; color: var(--mv-muted); }
+.vrow output { text-align: right; font-size: 13px; }
+.vrow.colorrow { grid-template-columns: 68px 1fr; align-items: start; }
+.vrow.colorrow .lbl { padding-top: 3px; }
+.rpop { position: absolute; z-index: 30; width: 320px; max-height: min(440px, calc(100% - 24px)); display: flex; flex-direction: column; border-radius: var(--r-panel); font-size: 13px; }
+.mv-root[data-frame="1024"] .rpop { width: 300px; }
+.rpop::before { content: ""; position: absolute; top: var(--ty, 24px); width: 10px; height: 10px; margin-top: -5px; background: var(--mv-surface); border: 1px solid var(--mv-border); transform: rotate(45deg); }
+.rpop[data-side="right"]::before { left: -6px; border-right: 0; border-top: 0; }
+.rpop[data-side="left"]::before { right: -6px; border-left: 0; border-bottom: 0; }
+.rpop header { display: flex; align-items: center; gap: 4px; padding: 8px 6px 6px 12px; border-bottom: 1px solid var(--mv-border); }
+.rpop header h3 { flex: 1; margin: 0; font-size: 13px; font-weight: 600; }
+.rp-list { overflow-y: auto; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: var(--mv-border-strong) transparent; }
+.rp-list .res-item + .res-item { padding-top: 12px; border-top: 1px solid var(--mv-border); }
+.hand { position: absolute; z-index: 12; pointer-events: none; }
+.hand .tag { position: absolute; left: 26px; top: 22px; white-space: nowrap; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--mv-text); color: var(--mv-surface); }
+.mv-root[data-theme="dark"] .hand .tag { color: #0f172a; }
+.mv-root[data-theme="light"] .hand .tag { color: #f8fafc; }
+
 /* Phần giải thích dưới mockup */
 .below table.t2 { width: 100%; border-collapse: collapse; background: #0f172a; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
 .below table.t2 th, .below table.t2 td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #1e293b; vertical-align: middle; font-size: 13px; }
@@ -448,6 +493,7 @@ body.nochrome .stagewrap { padding: 0; }
   <div class="row"><span class="grp">Khác (d–h)</span><span id="c-other"></span></div>
   <div class="row"><span class="grp">Vẽ vùng (r, CR-09)</span><span id="c-draw"></span></div>
   <div class="row"><span class="grp">Phân tích (n, CR-09)</span><span id="c-analysis"></span></div>
+  <div class="row"><span class="grp">Kết quả (x, CR-10)</span><span id="c-result"></span></div>
 </div>
 <div class="stagewrap"><div id="stage"></div></div>
 
@@ -551,15 +597,17 @@ function styleBlock(v, name) {
 /* ===== Dòng layer (CR-06 §7.3) ===== */
 function layerRow(L, i, total, anchor) {
   const icon = L.type === 'vector' ? `<span class="swatch" style="--c:${L.color}" aria-hidden="true"></span>` : ic('grid', 16)
-  const typ = L.type === 'vector' ? `Vector · ${L.geom}` : `Raster · ${L.sub}`
+  const typ = L.result ? `<span>Kết quả ${L.result.idx} · <span style="white-space:nowrap">mean ${fv(L.result.mean)}</span>${L.result.estimated ? ' · <span style="white-space:nowrap">ước lượng</span>' : ''}</span>`
+    : L.type === 'vector' ? `Vector · ${L.geom}` : `Raster · ${L.sub}`
   const body = L.open ? `<div class="layer-body">
       <div class="opacity-row"><span class="lbl">Opacity</span>${slider(`Opacity của ${L.name}`, L.op ?? 80)}<output>${L.op ?? 80}%</output></div>
+      ${L.result ? resultBlock(L.result) + resultStyleBlock(L.result) : ''}
       ${L.style ? styleBlock(L.style, L.name) : ''}</div>` : ''
   return `<li class="layer ${L.hidden ? 'hidden' : ''} ${L.open ? 'open' : ''}">
     <div class="layer-row">
       ${ibtn(`Hiện layer ${L.name}`, L.hidden ? 'eyeoff' : 'eye', { pressed: !L.hidden })}
       <span class="layer-icon">${icon}</span>
-      <button type="button" class="layer-name" aria-expanded="${!!L.open}"><span class="n">${L.name}</span><span class="t">${typ}</span></button>
+      <button type="button" class="layer-name" aria-expanded="${!!L.open}" title="${L.name}"><span class="n">${L.name}</span><span class="t">${typ}</span></button>
       ${ibtn(`Đưa layer ${L.name} lên trên`, 'up', { sm: true, disabled: i === 0 })}
       ${ibtn(`Đưa layer ${L.name} xuống dưới`, 'down', { sm: true, disabled: i === total - 1 })}
       ${ibtn(`Thêm thao tác cho layer ${L.name}`, 'more', { sm: true, id: anchor, expanded: anchor === 'menu' })}
@@ -691,7 +739,9 @@ function render() {
   if (m) { const a = root.querySelector('[data-anchor="menu"]').getBoundingClientRect(), r = root.getBoundingClientRect(); m.style.left = a.right - r.left - 220 + 'px'; m.style.top = a.bottom - r.top + 4 + 'px'; m.style.minWidth = '220px' }
   root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { state.screen = b.dataset.go; setHash(); render(); syncChrome() }))
   root.querySelector('[data-anchor="theme"]')?.addEventListener('click', () => { state.theme = dark ? 'light' : 'dark'; setHash(); render(); syncChrome() })
-  if (S.scroll) { const tp = root.querySelector('.tabpanel'), rb = root.querySelector(S.scroll === 'save' ? '.savebox' : '.resbox'); if (tp && rb) tp.scrollTop += rb.getBoundingClientRect().top - tp.getBoundingClientRect().top - 8 }
+  if (S.scroll === 'end') { const tp = root.querySelector('.tabpanel'); if (tp) tp.scrollTop = tp.scrollHeight }
+  else if (S.scroll) { const tp = root.querySelector('.tabpanel'), rb = root.querySelector(S.scroll === 'save' ? '.savebox' : '.resbox'); if (tp && rb) tp.scrollTop += rb.getBoundingClientRect().top - tp.getBoundingClientRect().top - 8 }
+  placePopup(root, S)
   root.querySelector('.open-panel')?.addEventListener('click', () => { state.screen = 'a'; setHash(); render(); syncChrome() })
   root.querySelector('[aria-label="Thu gọn panel"]')?.addEventListener('click', () => { state.screen = 'h'; setHash(); render(); syncChrome() })
 }
@@ -765,6 +815,7 @@ function mapShapes(M) {
   const X = (f) => (L + f * AW).toFixed(1), Y = (f) => (f * 768).toFixed(1)
   const ring = (pts) => 'M' + pts.map(([x, y]) => `${X(x)} ${Y(y)}`).join('L') + 'Z'
   const out = []
+  for (const r of [...(M.results || [])].reverse()) out.push(`${M.casing ? `<path class="res-casing" fill-rule="evenodd" d="${r.rings.map(ring).join('')}"/>` : ''}<path class="res" fill-rule="evenodd" style="--c:${r.color};--fo:${r.fo ?? .25}" d="${r.rings.map(ring).join('')}"/>`)
   for (const v of M.vec || []) out.push(`<path class="vec ${v.cls || ''}" fill-rule="evenodd" d="${v.rings.map(ring).join('')}"/>`)
   for (const r of M.regions || []) if (!r.sel) out.push(`<path class="rg" d="${ring(r.pts)}"/>`)
   for (const r of M.regions || []) if (r.sel) out.push(`<path class="rg sel" fill-rule="evenodd" d="${(r.rings || [r.pts]).map(ring).join('')}"/>`)
@@ -783,7 +834,9 @@ function mapShapes(M) {
     const [a, b] = M.rect
     out.push(`<path class="rg draft" d="${ring([a, [b[0], a[1]], b, [a[0], b[1]]])}"/><circle class="hd" cx="${X(a[0])}" cy="${Y(a[1])}" r="5"/><circle class="cursor" cx="${X(b[0])}" cy="${Y(b[1])}" r="4"/>`)
   }
-  return `<svg class="shapes" viewBox="0 0 ${W} 768" aria-hidden="true">${out.join('')}</svg>`
+  if (M.click) out.push(`<circle class="clickpt" cx="${X(M.click[0])}" cy="${Y(M.click[1])}" r="7"/><circle class="clickpt in" cx="${X(M.click[0])}" cy="${Y(M.click[1])}" r="3.5"/>`)
+  const hand = M.hand ? `<div class="hand" style="left:${X(M.hand[0])}px;top:${Y(M.hand[1])}px"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="transform:translate(-8px,-2px)" aria-hidden="true"><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15V4a2 2 0 0 1 4 0v5.5"/><path d="M11 9.5V9a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1"/></svg><span class="tag">cursor: pointer</span></div>` : ''
+  return `<svg class="shapes" viewBox="0 0 ${W} 768" aria-hidden="true">${out.join('')}</svg>${hand}`
 }
 
 /* Dữ liệu hình mẫu */
@@ -964,6 +1017,89 @@ Object.assign(OVERLAYS, {
 GROUPS['c-draw'] = ['r-idle', 'r-none', 'r-rect', 'r-poly', 'r-edit']
 GROUPS['c-analysis'] = ['n-noraster', 'n-noregion', 'n-ready', 'n-same', 'n-nohint', 'n-scale-file', 'n-scale-override', 'n-computing', 'n-result', 'n-estimated', 'n-outofrange', 'n-coverage', 'n-stale', 'n-error', 'n-save', 'n-feature', 'n-feature-sel', 'n-feature-many']
 
+/* ===== CR-10: layer kết quả phân tích, popup (SH-06) ===== */
+const resColor = (mean) => rampAt(RDYLGN, (mean + 1) / 2)   // spec CR-10 §6: ramp RdYlGn trên [−1, 1] tại mean
+const mkRes = (o) => ({ idx: 'NDVI', ...o, color: resColor(o.mean) })
+const RES = {
+  a: mkRes({ name: 'NDVI · Vùng 2 · geotiff_4band_ndvi_known.tif', raster: 'geotiff_4band_ndvi_known.tif', bands: 'Red 3 · NIR 4', mean: .54, median: .58, min: -.12, max: .86, valid: 1499, inRegion: 1523, area: '14,99 ha', classes: [0.8, 6.2, 31, 62], estimated: false, outOfRange: 0, coverage: 1 }),
+  b: mkRes({ name: 'NDVI · Vùng 1 · sentinel2_small.tif', raster: 'sentinel2_small.tif', bands: 'Red 4 · NIR 8', mean: .12, median: .10, min: -.31, max: .55, valid: 8214, inRegion: 8260, area: '82,1 ha', classes: [12.4, 51.3, 33.9, 2.4], estimated: true, outOfRange: 0, coverage: 1 }),
+  c: mkRes({ name: 'NDVI · Feature 5 · geotiff_4band_ndvi_known.tif', raster: 'geotiff_4band_ndvi_known.tif', bands: 'Red 3 · NIR 4', mean: .31, median: .33, min: -1.84, max: 1.32, valid: 931, inRegion: 944, area: '9,3 ha', classes: [3.1, 9.4, 37.5, 50], estimated: false, outOfRange: 38, coverage: .62 }),
+}
+const pct = (x) => fv(x, x % 1 ? 1 : 0) + ' %'
+
+/* Nội dung của một kết quả: dùng chung cho popup và khối Kết quả trong dòng layer (spec §7.2) */
+function resItem(R, o = {}) {
+  const head = o.head ? `<h4><span class="swatch" style="--c:${R.color}" aria-hidden="true"></span><span class="nm">${R.name}</span>${R.estimated ? '<span class="badge warning">Ước lượng</span>' : ''}</h4>` : ''
+  const cov = R.coverage < .95 ? `<div class="notice" role="status">${ic('alert', 14)}<span><b>Vùng ra ngoài raster một phần.</b> Chỉ ≈ ${fv(R.coverage * 100, 0)} % diện tích vùng nằm trong raster.</span></div>` : ''
+  const oor = R.outOfRange > 0 ? `<div class="notice" role="status">${ic('alert', 14)}<span><b>${fi(R.outOfRange)} pixel (${fv((R.outOfRange / R.valid) * 100, 1)} %) có NDVI ngoài −1 đến&nbsp;1.</b> Kiểm tra scale/offset.</span></div>` : ''
+  const est = R.estimated ? `<p class="note">Tính trên ảnh đã giảm độ phân giải. Số liệu là ước lượng.</p>` : ''
+  const dd = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`
+  const classes = NDVI_CLASSES.map((c, i) => `<li><span class="sw" style="background:${c.color}" aria-hidden="true"></span><span>${c.short}</span><span class="pc">${pct(R.classes[i])}</span></li>`).join('')
+  const cbar = NDVI_CLASSES.map((c, i) => `<i style="width:${R.classes[i]}%;background:${c.color}"></i>`).join('')
+  return `<div class="res-item">${head}
+    <p class="ctx">${R.idx} · ${R.raster}<br>Band ${R.bands}</p>
+    ${cov}${oor}${est}
+    <dl class="kv4">${dd('Mean', fv(R.mean))}${dd('Median', fv(R.median))}${dd('Min', fv(R.min))}${dd('Max', fv(R.max))}</dl>
+    <p class="pix"><span class="t">Pixel hợp lệ ${fi(R.valid)} / ${fi(R.inRegion)} · ${R.area}</span></p>
+    <div class="cbar" aria-hidden="true">${cbar}</div>
+    <ul class="clegend" aria-label="Tỷ lệ theo ngưỡng NDVI tham khảo">${classes}</ul></div>`
+}
+const resultBlock = (R) => `<section class="res-block" role="group" aria-label="Kết quả của ${R.name}"><div class="style-title">Kết quả</div>${resItem(R, { head: true })}</section>`
+
+/* Khối Style của vector (CR-08 §6.2) cho polygon: Màu, Độ dày nét, Tô vùng; màu theo ramp nằm ngoài 8 ô nên ô thứ 9 được đánh dấu */
+function resultStyleBlock(R) {
+  const palette = [['#d62728', 'Đỏ'], ['#1f77b4', 'Xanh dương'], ['#2e8b2e', 'Xanh lá'], ['#9467bd', 'Tím'], ['#e65100', 'Cam'], ['#00897b', 'Xanh ngọc'], ['#d81b60', 'Hồng'], ['#ad7a00', 'Vàng đất']]
+  const swatches = palette.map(([c, n]) => `<span class="c" style="--c:${c}" role="img" aria-label="${n}"></span>`).join('')
+    + `<span class="c custom sel" style="--c:${R.color}" role="img" aria-label="Màu tùy ý (đang dùng ${R.color})">${ic('check', 12)}</span>`
+  return `<div class="style-block" role="group" aria-label="Style của ${R.name}">
+    <div class="style-title">Style</div>
+    <div class="vrow colorrow"><span class="lbl">Màu</span><div class="colors">${swatches}</div></div>
+    <div class="vrow"><span class="lbl">Độ dày nét</span>${slider(`Độ dày nét của ${R.name}`, 20)}<output>2 px</output></div>
+    <div class="vrow"><span class="lbl">Tô vùng</span>${slider(`Độ đục vùng tô của ${R.name}`, 25)}<output>25%</output></div>
+    <p class="note">Màu mặc định lấy từ ramp RdYlGn tại mean (${fv(R.mean)}).</p>
+    <div>${btn('Khôi phục mặc định', 'secondary', 'reset', { sm: true, disabled: true })}</div></div>`
+}
+
+/* Popup (spec §7.2) */
+const popupHtml = (ids) => `<div class="rpop float" role="dialog" aria-labelledby="rp-title">
+  <header><h3 id="rp-title">Kết quả phân tích${ids.length > 1 ? ` · ${ids.length} layer` : ''}</h3>${ibtn('Đóng popup kết quả', 'x', { sm: true })}</header>
+  <div class="rp-list" tabindex="0" role="region" aria-label="Danh sách kết quả">${ids.map((k) => resItem(RES[k], { head: true })).join('')}</div></div>`
+OVERLAYS.rpop = () => popupHtml(SCREENS[state.screen].popup.ids)
+/* Đặt popup cạnh điểm click: đổi phía khi gần mép phải, dịch lên khi gần mép dưới (ở app: popoverPlacement) */
+function placePopup(root, S) {
+  const p = root.querySelector('.rpop'); if (!p) return
+  const W = +state.frame, L = (W === 1024 ? 320 : 360) + 24, AW = W - L - 80
+  const x = L + S.popup.at[0] * AW, y = S.popup.at[1] * 768
+  const rw = p.offsetWidth, rh = p.offsetHeight, gap = 14, M = 12
+  const side = x + gap + rw <= W - M ? 'right' : 'left'
+  const top = Math.min(Math.max(y - 28, M), 768 - M - rh)
+  p.style.left = (side === 'right' ? x + gap : x - gap - rw) + 'px'; p.style.top = top + 'px'
+  p.dataset.side = side; p.style.setProperty('--ty', y - top + 'px')
+}
+
+/* Hình vùng (toạ độ theo tỷ lệ vùng map) */
+const PA = REG2, PB = REG1
+const PC = [[.44, .32], [.68, .32], [.68, .60], [.44, .60]], PC_HOLE = [[.52, .40], [.60, .40], [.60, .52], [.52, .52]]
+const PB_OVER = [[.40, .22], [.66, .22], [.66, .48], [.40, .48]]     // chồng lên A và C (màn popup nhiều kết quả)
+const PC_EDGE = [[.82, .54], [.98, .54], [.98, .86], [.82, .86]]     // sát mép phải (màn popup đổi phía)
+const resMap = (list, extra = {}) => ({ results: list.map(([k, rings, fo]) => ({ rings, color: RES[k].color, fo })), regions: regionsMap(1), ...extra })
+const rl = (k, o = {}) => ({ name: RES[k].name, type: 'vector', geom: 'Polygon', color: RES[k].color, result: RES[k], op: 100, ...o })
+const RES_LAYERS = [
+  rl('b', { open: true }), rl('c'), rl('a'),
+  { name: 'vector_fields_polygons.geojson', type: 'vector', geom: 'Polygon', color: '#e65100' },
+  { name: 'geotiff_4band_ndvi_known.tif', type: 'raster', sub: '4 band' },
+]
+const MAP_X = () => resMap([['b', [PB]], ['c', [PC, PC_HOLE]], ['a', [PA]]])
+Object.assign(SCREENS, {
+  'x-layers': { label: 'x · Tab Layer: 3 layer kết quả', tab: 'layer', count: 5, body: () => layerTab(RES_LAYERS), map: { ...MAP_X(), hand: [.64, .50] } },
+  'x-layers-end': { label: 'x · Tab Layer: cuộn tới khối Style', tab: 'layer', count: 5, body: () => layerTab(RES_LAYERS), map: MAP_X(), scroll: 'end' },
+  'x-popup-1': { label: 'x · Popup: 1 kết quả', tab: 'layer', count: 5, body: () => layerTab(RES_LAYERS.map((L) => ({ ...L, open: false }))), map: { ...MAP_X(), click: [.50, .22] }, popup: { at: [.50, .22], ids: ['a'] }, overlays: ['rpop'] },
+  'x-popup-n': { label: 'x · Popup: 3 kết quả chồng nhau', tab: 'layer', count: 5, body: () => layerTab(RES_LAYERS.map((L) => ({ ...L, open: false }))), map: { ...resMap([['b', [PB_OVER]], ['c', [PC, PC_HOLE]], ['a', [PA]]]), click: [.47, .38] }, popup: { at: [.47, .38], ids: ['b', 'c', 'a'] }, overlays: ['rpop'] },
+  'x-popup-edge': { label: 'x · Popup: gần mép (đổi phía)', tab: 'layer', count: 5, body: () => layerTab(RES_LAYERS.map((L) => ({ ...L, open: false }))), map: { ...resMap([['c', [PC_EDGE]], ['a', [PA]]]), click: [.93, .74] }, popup: { at: [.93, .74], ids: ['c'] }, overlays: ['rpop'] },
+})
+SCREENS['x-casing'] = { label: 'x · Phương án: viền tối quanh nét (đề xuất, cần duyệt)', tab: 'layer', count: 5, body: () => layerTab(RES_LAYERS), map: { ...MAP_X(), casing: true } }
+GROUPS['c-result'] = ['x-layers', 'x-layers-end', 'x-popup-1', 'x-popup-n', 'x-popup-edge', 'x-casing']
+
 /* ===== Phần giải thích dưới mockup: màu vùng vẽ, ngưỡng NDVI, điểm cần duyệt ===== */
 const lum = (h) => { const lin = (c) => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4 }; const [r, g, b] = hex2rgb(h); return .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b) }
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05) }
@@ -993,6 +1129,36 @@ document.getElementById('below').insertAdjacentHTML('beforeend', `
     <li>Câu cảnh báo vùng ra ngoài raster: "Chỉ ≈ x % diện tích vùng nằm trong raster" (spec ghi "≈ x %" chưa nói rõ phần nào).</li>
     <li>Chọn vùng đã vẽ để tính bằng danh sách radio (một vùng mỗi lần); xoá vùng bằng nút "Xoá vùng đang chọn" của toolbar.</li>
     <li>Khối scale/offset thu gọn mặc định và hiện giá trị của file ngay trên dòng tiêu đề.</li>
+  </ol>`)
+
+/* ===== CR-10 (SH-06): đo tương phản màu theo ramp, điểm cần duyệt ===== */
+const rgbHex = (a) => '#' + a.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
+const blend = (fg, bg, a) => { const f = hex2rgb(fg), b = hex2rgb(bg); return rgbHex(f.map((v, i) => v * a + b[i] * (1 - a))) }
+const LIGHT_BG = BASEMAP_REF.filter(([n]) => n !== 'Dark'), DARK_BG = BASEMAP_REF.filter(([n]) => n === 'Dark')
+const minContrast = (fg, list, a = 1) => Math.min(...list.map(([, bg]) => contrast(a === 1 ? fg : blend(fg, bg, a), bg)))
+const MEANS = [-1, -.6, -.2, 0, .12, .2, .31, .54, .8, 1]
+const cc = (r, min = 3) => `<td class="${r >= min ? 'ok' : ''}" style="${r >= min ? '' : 'color:#fbbf24;font-weight:600'}">${r.toFixed(2).replace('.', ',')} : 1</td>`
+document.getElementById('below').insertAdjacentHTML('beforeend', `
+  <h2>Layer kết quả (CR-10): đo tương phản màu theo ramp, cần duyệt</h2>
+  <p class="lead">Màu của layer kết quả là màu RdYlGn tại giá trị mean (spec CR-10 §6). Đo như CR-08 §4.1: tương phản <b>nét viền</b> (1,5 px, màu đặc) với nền sáng nhất trong 4 nền sáng (<code>#f2f3f0</code> Positron, <code>#f8f4f0</code> Liberty, <code>#f2efe9</code> OSM, <code>#f3f4f6</code> Không nền, lấy số nhỏ nhất) và với nền tối nhất (<code>#0c0c0c</code> Dark). Cột "Tô 25 %" là tương phản giữa nền và màu tô ở độ đục mặc định 25 % của vùng tô (đọc như độ đậm của mảng màu, không phải đồ họa cần 3:1). Tính ngay trong trang này.</p>
+  <table class="t2"><tr><th>Mean</th><th>Màu</th><th>Mẫu (nét + tô 25 %, nền sáng / tối)</th><th>Nét · nền sáng</th><th>Nét · nền tối</th><th>Tô 25 % · nền sáng</th><th>Tô 25 % · nền tối</th><th>Mẫu với viền tối (đề xuất)</th></tr>
+  ${MEANS.map((m) => { const c = resColor(m); const sample = (bg) => `<svg width="64" height="26" style="background:${bg};border-radius:4px;vertical-align:middle;margin-right:4px" aria-hidden="true"><rect x="6" y="5" width="52" height="16" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="1.5"/></svg>`
+    return `<tr><td>${fv(m)}</td><td><span class="sw2" style="background:${c}"></span><code>${c}</code></td><td>${sample('#f2f3f0')}${sample('#0c0c0c')}</td>${cc(minContrast(c, LIGHT_BG))}${cc(minContrast(c, DARK_BG))}${cc(minContrast(c, LIGHT_BG, .25), 1.5)}${cc(minContrast(c, DARK_BG, .25), 1.5)}<td>${[['#f2f3f0'], ['#0c0c0c']].map(([bg]) => `<svg width="64" height="26" style="background:${bg};border-radius:4px;vertical-align:middle;margin-right:4px" aria-hidden="true"><rect x="6" y="5" width="52" height="16" rx="2" fill="none" stroke="#0f172a" stroke-opacity=".85" stroke-width="3.5"/><rect x="6" y="5" width="52" height="16" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="1.5"/></svg>`).join('')}</td></tr>` }).join('')}
+  </table>
+  <p class="lead">Số liệu dưới ngưỡng (nét 3:1, tô 1,5:1) có màu vàng. <b>Giới hạn đã chấp nhận (spec CR-10 §3 #7), nay có số đo:</b> trên nền sáng chỉ mean ≤ −0,66 hoặc ≥ 0,77 đạt 3:1; dải −0,65 đến 0,76 (gồm NDVI thực vật thường gặp 0,2–0,7: 1,10–2,54:1) không đạt, thấp nhất 1,00:1 ở mean khoảng −0,05 (vàng nhạt, nét gần như không thấy). Trên nền tối chỉ hai đầu mút của ramp không đạt (mean ≤ −0,92: 2,45:1 ở −1; mean ≥ 0,99: 2,83:1 ở 1), còn lại đạt ≥ 3:1. Mảng tô 25 % luôn nhạt (1,0–2,1:1) trên mọi nền; layer đọc được chủ yếu nhờ nét. Người dùng đổi màu và độ đục vùng tô ở khối Style; giá trị mean luôn có chữ ở dòng layer, khối Kết quả và popup, nên màu không là cách duy nhất để đọc kết quả.</p>
+  <p class="lead">Cột cuối và màn <b>x · Phương án viền tối</b> minh hoạ một cách giảm giới hạn: vẽ thêm nét tối 3,5 px dưới nét màu (tương phản nét tối với nền sáng ≈ 16:1; trên nền tối nét màu đã đạt). Đây là <b>đề xuất ngoài spec</b> (spec §2 loại trừ viền riêng khác màu tô cho vector style), chỉ làm nếu bạn chọn.</p>
+
+  <h2>Điểm cần người dùng duyệt (CR-10)</h2>
+  <ol class="lead" style="line-height:1.6">
+    <li>Dòng layer kết quả: tên đầy đủ <code>NDVI · {vùng} · {raster}</code> dễ bị cắt "…" trong panel; tên đầy đủ có ở tooltip của dòng, đầu khối Kết quả và đầu mỗi mục trong popup.</li>
+    <li>Dòng phụ <b>"Kết quả NDVI · mean 0,54"</b>, thêm "· ước lượng" khi tính trên ảnh giảm độ phân giải. Ô màu trước tên là màu tô của layer.</li>
+    <li>Dòng mở rộng: khối <b>Kết quả</b> (cùng nội dung với popup) nằm trên khối <b>Style</b>. Khối Style dùng control vector của CR-08 (Màu, Độ dày nét, Tô vùng; không có Cỡ điểm vì chỉ có polygon). Màu theo ramp không thuộc 8 ô nên ô tùy ý (thứ 9) được đánh dấu.</li>
+    <li>Màn <b>x · Tab Layer</b>: layer kết quả mới nằm trên cùng các overlay, vùng vẽ (nét đứt tím hồng) nằm trên layer kết quả. Con trỏ <code>pointer</code> hiện khi rê trên layer kết quả (và không hiện khi đang ở chế độ vẽ, sửa vùng, chọn feature).</li>
+    <li>Popup neo vào điểm click bằng mũi nhỏ, đổi phía trái/phải khi gần mép phải và dịch lên khi gần mép dưới. Cao tối đa 440 px, phần danh sách cuộn được (có thể focus bằng Tab), tiêu đề và nút × cố định.</li>
+    <li>Nhiều layer chồng nhau: popup liệt kê theo thứ tự layer từ trên xuống, mỗi mục có tên, ô màu, "Ước lượng" và cảnh báo riêng.</li>
+    <li><b>Mức đọc được của màu ramp (cần chọn):</b> với nền sáng, layer mean 0,2–0,7 hầu như không thấy (xem bảng đo). Hai hướng: (A) giữ như spec, người dùng tự đổi màu ở khối Style; (B) thêm nét tối 3,5 px dưới nét màu của layer kết quả (màn x · Phương án viền tối), tăng việc ở FE-34. Mockup mặc định theo (A).</li>
+    <li><b>Độ đục vùng tô mặc định 25 %</b> (mặc định của vector CR-08) làm màu ramp nhạt, rõ nhất ở nét viền. Mockup giữ 25 %; nếu muốn mảng màu đậm hơn thì cần đổi mặc định riêng cho layer kết quả (ví dụ 45 %). Đề xuất: giữ 25 %, người dùng kéo Tô vùng khi cần. Cần bạn chọn.</li>
+    <li>Cảnh báo trong popup và khối Kết quả: ước lượng (chip + một dòng), <code>outOfRange</code> và độ phủ &lt; 95 % (khung cảnh báo như thẻ kết quả CR-09). Tỷ lệ lớp ngưỡng NDVI hiện dạng thanh + 4 dòng chú giải hai cột.</li>
   </ol>`)
 
 parseHash(); if (!SCREENS[state.screen]) state.screen = 'a'; syncChrome(); render()
