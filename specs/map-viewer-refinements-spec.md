@@ -201,17 +201,17 @@ Sửa bảng tham số ở CR-07 §6.3 và `docs/api-contract.md`:
 
 ## 9. Tiêu chí nghiệm thu CR-11
 
-- [ ] 1. Mặc định (chưa từng chọn): cả 5 chỗ phóng tới chuyển ngay, không có hiệu ứng; khung giống trước.
-- [ ] 2. Cài đặt → "Bay": cả 5 chỗ bay như trước; lựa chọn giữ sau khi tải lại trang; storage bị chặn hoặc giá trị lạ → "Chuyển ngay".
-- [ ] 3. Popover Cài đặt dùng được bằng bàn phím (mở, chọn bằng phím mũi tên, Esc trả focus về nút), có nhãn, hai theme.
-- [ ] 4. Dòng "Diện tích tính …" giống nhau ở tab Phân tích, khối Kết quả, popup; dòng "Bỏ qua …" chỉ hiện khi có pixel bị loại và nêu đúng số theo lý do (mẫu có NoData và mẫu có NIR + Red = 0).
-- [ ] 5. RGB: preset cho mỗi kênh khoảng theo thống kê band của kênh đó; URL tile có 3 số `min`/`max`; trên tổ hợp lúc upload, P2–98 cho khoảng gần bằng "Mặc định" của từng band (lệch nhỏ vì hai cách đọc thu nhỏ; ghi số đo ở FE-40).
-- [ ] 6. RGB: chỉnh tay chỉ đổi kênh đang chọn, preset thành "Tùy chỉnh", hàng "Chỉnh" hiện khoảng mới của kênh đó; mode 1 band không có hàng "Chỉnh" và chạy như trước.
-- [ ] 7. Danh sách preset không có "Không stretch"; "Tùy chỉnh" chỉ có khi đang chỉnh tay; câu mô tả đúng preset và đúng số band.
-- [ ] 8. API: `min`/`max` một số vẫn chạy như trước; ba số áp đúng từng band (test pixel); sai số lượng hoặc một cặp `min ≥ max` → 422; tile mặc định không đổi byte.
-- [ ] 9. Bàn phím và nhãn của hàng "Chỉnh", slider, ô số; axe không có lỗi `serious`/`critical` ở khối Style và popover Cài đặt; hai theme; viewport 1366×768 và 1920×1080.
-- [ ] 10. pytest, Vitest, build pass; CR-07 (mode, ramp, palette, khôi phục, giữ style khi đổi basemap), CR-09, CR-10 không đổi.
-- [ ] 11. README và `docs/api-contract.md` cập nhật (Cài đặt, stretch từng band, ý nghĩa preset, giới hạn).
+- [x] 1. Mặc định (chưa từng chọn): cả 5 chỗ phóng tới chuyển ngay, không có hiệu ứng; khung giống trước.
+- [x] 2. Cài đặt → "Bay": cả 5 chỗ bay như trước; lựa chọn giữ sau khi tải lại trang; storage bị chặn hoặc giá trị lạ → "Chuyển ngay".
+- [x] 3. Popover Cài đặt dùng được bằng bàn phím (mở, chọn bằng phím mũi tên, Esc trả focus về nút), có nhãn, hai theme.
+- [x] 4. Dòng "Diện tích tính …" giống nhau ở tab Phân tích, khối Kết quả, popup; dòng "Bỏ qua …" chỉ hiện khi có pixel bị loại và nêu đúng số theo lý do (mẫu có NoData và mẫu có NIR + Red = 0).
+- [x] 5. RGB: preset cho mỗi kênh khoảng theo thống kê band của kênh đó; URL tile có 3 số `min`/`max`; trên tổ hợp lúc upload, P2–98 cho khoảng gần bằng "Mặc định" của từng band (lệch nhỏ vì hai cách đọc thu nhỏ; ghi số đo ở FE-40).
+- [x] 6. RGB: chỉnh tay chỉ đổi kênh đang chọn, preset thành "Tùy chỉnh", hàng "Chỉnh" hiện khoảng mới của kênh đó; mode 1 band không có hàng "Chỉnh" và chạy như trước.
+- [x] 7. Danh sách preset không có "Không stretch"; "Tùy chỉnh" chỉ có khi đang chỉnh tay; câu mô tả đúng preset và đúng số band.
+- [x] 8. API: `min`/`max` một số vẫn chạy như trước; ba số áp đúng từng band (test pixel); sai số lượng hoặc một cặp `min ≥ max` → 422; tile mặc định không đổi byte.
+- [x] 9. Bàn phím và nhãn của hàng "Chỉnh", slider, ô số; axe không có lỗi `serious`/`critical` ở khối Style và popover Cài đặt; hai theme; viewport 1366×768 và 1920×1080.
+- [x] 10. pytest, Vitest, build pass; CR-07 (mode, ramp, palette, khôi phục, giữ style khi đổi basemap), CR-09, CR-10 không đổi.
+- [x] 11. README và `docs/api-contract.md` cập nhật (Cài đặt, stretch từng band, ý nghĩa preset, giới hạn).
 
 ## 10. Task (thứ tự chung ở `tasks/README.md` §2 và §7.10)
 

@@ -10,7 +10,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 41 | [ ] | [INT-04](INT-04-redesign-regression-acceptance.md) | Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08) | 185m | SH-03, FE-15..24, BE-09, BE-10 |
 | 52 | [x] | [INT-05](INT-05-region-ndvi-acceptance.md) | Regression, README, nghiệm thu (CR-09) | 150m | SH-04, SH-05, BE-11..14, FE-25..28, FE-30 (FE-29 hoãn) |
 | 62 | [x] | [INT-06](INT-06-result-layer-acceptance.md) | Regression, README, nghiệm thu (CR-10) | 120m | BE-15..BE-17, SH-06, FE-34..FE-37 |
-| 73 | [ ] | [INT-07](INT-07-refinements-acceptance.md) | Regression, README, nghiệm thu (CR-11, CR-12) | 135m | SH-07, BE-18..BE-20, FE-38..FE-42 |
+| 73 | [x] | [INT-07](INT-07-refinements-acceptance.md) | Regression, README, nghiệm thu (CR-11, CR-12) | 135m | SH-07, BE-18..BE-20, FE-38..FE-42 |
 
 ## Checklist
 
@@ -20,7 +20,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 - [ ] **INT-04** — Regression, kiểm tra giao diện, README, nghiệm thu (CR-06, CR-07, CR-08)
 - [x] **INT-05** — Regression, README, nghiệm thu (CR-09)
 - [x] **INT-06** — Regression, README, nghiệm thu (CR-10)
-- [ ] **INT-07** — Regression, README, nghiệm thu (CR-11, CR-12)
+- [x] **INT-07** — Regression, README, nghiệm thu (CR-11, CR-12)
 
 ## Nghiệm thu cuối (§10 của spec)
 
@@ -146,3 +146,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-31 — INT-06 xong: nghiệm thu CR-10 đạt 11/11 trên bản demo build sạch (Docker, cổng 18080) và Chrome thật; pytest 549, Vitest 622, build pass. Phát hiện khi nghiệm thu: lưới dải thô hơn file chưa có nhãn "ước lượng" trên layer, đã thêm huy hiệu dưới chú giải (spec §8.2). Chi tiết trong [INT-06](INT-06-result-layer-acceptance.md).
 - 2026-12-31 — CR-11 (chỉnh sửa sau nghiệm thu): thêm INT-07 (nghiệm thu spec CR-11 §9, 11 mục). INT-04 vẫn tạm dừng; khi làm tiếp kiểm CR-07 §11 #3 theo bản sửa của CR-11. Xem [tasks/README.md §7.10](../README.md#710-cr-11--chỉnh-sửa-sau-nghiệm-thu).
 - 2026-12-31 — CR-12: INT-07 nghiệm thu chung CR-11 + CR-12 (thêm spec CR-12 §9, 8 mục; chạy script trên bản demo), 135m. Xem [tasks/README.md §7.11](../README.md#711-cr-12--hiển-thị-mặc-định-cho-ảnh-nhiều-band).
+- 2026-12-31 — **INT-07 xong**: nghiệm thu CR-11 (§9 11/11) và CR-12 (§9 8/8) trên bản demo build từ `b76b6c5`; pytest 587, Vitest 671. Tìm và sửa một lỗi (blur của ô Min/Max làm trượt click "Khôi phục mặc định"). Palette chưa kiểm trên Chrome; script tính lại chưa chạy trên `storage/` thật. Còn lại: INT-04 (tạm dừng) và FE-29 (hoãn).

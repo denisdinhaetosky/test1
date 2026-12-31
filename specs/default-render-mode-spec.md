@@ -133,14 +133,14 @@ Script `backend/scripts/rerender_defaults.py`, chạy trong container: `docker c
 
 ## 9. Tiêu chí nghiệm thu CR-12
 
-- [ ] 1. Upload mới: ví dụ mục 4.3 cho đúng mode, band, `source`, `render.version = 2`.
-- [ ] 2. Mỗi mức chỉ dùng khi đủ 3 band duy nhất; không trộn mức; alpha → `rgba`; ảnh 2 band và 1 band như cũ (test thuần).
-- [ ] 3. Gợi ý band NDVI không đổi với mọi file mẫu.
-- [ ] 4. Script: chạy thử không ghi gì; `--apply` tính lại, có sao lưu, chạy lần hai không làm gì; raster lỗi bị bỏ qua và báo; kiểm tra mục 5.1 đạt; rollback mục 5.2 thử được trên một raster.
-- [ ] 5. Nhãn "màu ghép" hiện đúng chỗ ở legacy và Map Viewer, chỉ khi `source = bandOrder` (và với Map Viewer, khi đang ở tổ hợp lúc upload).
-- [ ] 6. "Mặc định" của khối Style khớp quy tắc mới; khôi phục mặc định về đúng.
-- [ ] 7. pytest, Vitest, build pass; tile/thumbnail không trả ảnh theo quy tắc cũ sau khi tính lại.
-- [ ] 8. README (quy tắc mặc định, nhãn, script, xoá cache cũ, rollback) và `docs/api-contract.md` cập nhật.
+- [x] 1. Upload mới: ví dụ mục 4.3 cho đúng mode, band, `source`, `render.version = 2`.
+- [x] 2. Mỗi mức chỉ dùng khi đủ 3 band duy nhất; không trộn mức; alpha → `rgba`; ảnh 2 band và 1 band như cũ (test thuần).
+- [x] 3. Gợi ý band NDVI không đổi với mọi file mẫu.
+- [x] 4. Script: chạy thử không ghi gì; `--apply` tính lại, có sao lưu, chạy lần hai không làm gì; raster lỗi bị bỏ qua và báo; kiểm tra mục 5.1 đạt; rollback mục 5.2 thử được trên một raster.
+- [x] 5. Nhãn "màu ghép" hiện đúng chỗ ở legacy và Map Viewer, chỉ khi `source = bandOrder` (và với Map Viewer, khi đang ở tổ hợp lúc upload).
+- [x] 6. "Mặc định" của khối Style khớp quy tắc mới; khôi phục mặc định về đúng.
+- [x] 7. pytest, Vitest, build pass; tile/thumbnail không trả ảnh theo quy tắc cũ sau khi tính lại.
+- [x] 8. README (quy tắc mặc định, nhãn, script, xoá cache cũ, rollback) và `docs/api-contract.md` cập nhật.
 
 ## 10. Task
 
