@@ -224,17 +224,19 @@ Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
 
 ## 11. Tiêu chí nghiệm thu CR-10
 
-- [ ] 1. Tính thành công (vùng vẽ và feature vector) → có layer kết quả trên cùng các overlay, dưới vùng vẽ; vùng được chia thành polygon theo dải 0,1, đúng dải với mẫu NDVI biết trước (kể cả lỗ, MultiPolygon); pixel NoData không bị tô; có viền vùng; lỗi/huỷ không tạo layer.
-- [ ] 2. Màu theo ramp tại dải; đổi Dải màu và Tô vùng đổi màu ngay, không gọi API; "Khôi phục mặc định"; chú giải đúng; ô màu của dòng là gradient của ramp.
-- [ ] 3. Click một điểm hiện giá trị pixel đúng (so với giá trị biết trước của mẫu) và dải của nó, kèm số liệu vùng; có đủ trạng thái đang đọc, không dữ liệu, ngoài raster, lỗi.
-- [ ] 4. Tính lại cùng đầu vào cập nhật layer cũ (giữ thứ tự, hiện/ẩn, độ mờ, ramp, độ đục); đầu vào khác tạo layer mới.
-- [ ] 5. Bật/tắt, độ mờ, thứ tự, phóng tới, gỡ chạy như layer vector; đổi basemap qua mọi nền giữ layer kết quả; tải lại trang thì mất.
-- [ ] 6. Layer kết quả không có trong danh sách chọn feature, không gây request API theo `datasetId` giả.
-- [ ] 7. Popup mở, liệt kê nhiều kết quả, đóng đúng mục 8.3; không mở khi đang vẽ/chọn feature.
-- [ ] 8. Vùng lớn: đo thời gian và kích thước response, lưới dải bị giảm và có nhãn "ước lượng"; số liệu CR-09 không đổi.
-- [ ] 9. Bàn phím: khối Kết quả và khối Style trong dòng layer mở rộng; nhãn và focus đúng; axe không có lỗi `serious`/`critical` trên dòng layer kết quả và popup; hai theme; viewport 1366×768 và 1920×1080.
-- [ ] 10. pytest, Vitest, build pass; CR-09 (tab Phân tích), layer vector/raster thường, đổi basemap không đổi.
-- [ ] 11. README có mục layer kết quả và giới hạn (chỉ trong phiên, vùng lớn, màu nhạt).
+Đạt 11/11 ngày 2026-12-31 (INT-06, bản demo build sạch + Chrome thật; bằng chứng ở [INT-06](../tasks/integration/INT-06-result-layer-acceptance.md)).
+
+- [x] 1. Tính thành công (vùng vẽ và feature vector) → có layer kết quả trên cùng các overlay, dưới vùng vẽ; vùng được chia thành polygon theo dải 0,1, đúng dải với mẫu NDVI biết trước (kể cả lỗ, MultiPolygon); pixel NoData không bị tô; có viền vùng; lỗi/huỷ không tạo layer.
+- [x] 2. Màu theo ramp tại dải; đổi Dải màu và Tô vùng đổi màu ngay, không gọi API; "Khôi phục mặc định"; chú giải đúng; ô màu của dòng là gradient của ramp.
+- [x] 3. Click một điểm hiện giá trị pixel đúng (so với giá trị biết trước của mẫu) và dải của nó, kèm số liệu vùng; có đủ trạng thái đang đọc, không dữ liệu, ngoài raster, lỗi.
+- [x] 4. Tính lại cùng đầu vào cập nhật layer cũ (giữ thứ tự, hiện/ẩn, độ mờ, ramp, độ đục); đầu vào khác tạo layer mới.
+- [x] 5. Bật/tắt, độ mờ, thứ tự, phóng tới, gỡ chạy như layer vector; đổi basemap qua mọi nền giữ layer kết quả; tải lại trang thì mất.
+- [x] 6. Layer kết quả không có trong danh sách chọn feature, không gây request API theo `datasetId` giả.
+- [x] 7. Popup mở, liệt kê nhiều kết quả, đóng đúng mục 8.3; không mở khi đang vẽ/chọn feature.
+- [x] 8. Vùng lớn: đo thời gian và kích thước response, lưới dải bị giảm và có nhãn "ước lượng"; số liệu CR-09 không đổi.
+- [x] 9. Bàn phím: khối Kết quả và khối Style trong dòng layer mở rộng; nhãn và focus đúng; axe không có lỗi `serious`/`critical` trên dòng layer kết quả và popup; hai theme; viewport 1366×768 và 1920×1080.
+- [x] 10. pytest, Vitest, build pass; CR-09 (tab Phân tích), layer vector/raster thường, đổi basemap không đổi.
+- [x] 11. README có mục layer kết quả và giới hạn (chỉ trong phiên, vùng lớn, màu nhạt).
 
 ## 12. Thay đổi so với bản 1 và task (thứ tự chung ở `tasks/README.md` §2 và §7.9)
 

@@ -7,7 +7,7 @@ Nguồn yêu cầu:
 - Thiết kế lại giao diện Map Viewer (CR-06, SH-03, FE-15..FE-20, INT-04): [`../specs/map-viewer-redesign-spec.md`](../specs/map-viewer-redesign-spec.md). Ước lượng **~14,5 giờ** (xem §7.5).
 - Chỉnh hiển thị raster khi xem (CR-07, BE-09, BE-10, FE-21, FE-22; mở rộng SH-03, FE-16, INT-04): [`../specs/raster-style-control-spec.md`](../specs/raster-style-control-spec.md). Ước lượng **~9,25 giờ** (xem §7.6). Làm xen kẽ với CR-06.
 - Chọn vùng và tính NDVI (CR-09, SH-04, SH-05, BE-11..BE-14, FE-25..FE-33, INT-05): [`../specs/region-index-analysis-spec.md`](../specs/region-index-analysis-spec.md). Ước lượng **~26 giờ** (xem §7.8). Nhánh `sprint4`.
-- Layer kết quả phân tích theo dải giá trị (CR-10, BE-15..BE-17, SH-06, FE-34..FE-37, INT-06): [`../specs/analysis-result-layer-spec.md`](../specs/analysis-result-layer-spec.md) (bản 2, 31/12/2026). Ước lượng còn lại **~15,5 giờ** (xem §7.9). Nhánh `sprint4`.
+- Layer kết quả phân tích theo dải giá trị (CR-10, BE-15..BE-17, SH-06, FE-34..FE-37, INT-06): [`../specs/analysis-result-layer-spec.md`](../specs/analysis-result-layer-spec.md) (bản 2, 31/12/2026). **Hoàn thành 2026-12-31** (INT-06; xem §7.9). Nhánh `sprint4`.
 
 ## 1. Cấu trúc
 
@@ -94,7 +94,7 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 65 | [FE-36](fe/FE-36-result-layer-zones.md) | Layer kết quả theo dải giá trị, ramp, viền vùng (CR-10, bản 2, sửa FE-34) | fe | 150m | BE-16 |
 | 66 | [FE-37](fe/FE-37-result-style-legend.md) | Khối Kết quả, chú giải, Dải màu và Tô vùng trong dòng layer (CR-10, bản 2) | fe | 120m | FE-36, mockup SH-06 duyệt |
 
-Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈ 20 giờ: ~270 phút đã làm theo bản 1 gồm BE-15 45m, FE-34 150m, mockup bản 1 75m, và ~930 phút còn lại theo bản 2; chưa tính thời gian chờ duyệt mockup, xem §7.9). Chi tiết đến CR-09: CR-09 ~1440 phút (≈ 24 giờ, chưa tính thời gian chờ duyệt mockup) + phần trước CR-09 ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ) + CR-08 ~170 phút (≈ 2,8 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock.
+Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈ 20 giờ: ~270 phút đã làm theo bản 1 gồm BE-15 45m, FE-34 150m, mockup bản 1 75m, và ~930 phút theo bản 2; đã làm xong toàn bộ, chưa tính thời gian chờ duyệt mockup, xem §7.9). Chi tiết đến CR-09: CR-09 ~1440 phút (≈ 24 giờ, chưa tính thời gian chờ duyệt mockup) + phần trước CR-09 ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ) + CR-08 ~170 phút (≈ 2,8 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock.
 
 ## 3. Quyết định đã chốt (ngoài spec)
 
@@ -480,6 +480,8 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈
 - Tài liệu: spec CR-10; `docs/api-contract.md` và ghi chú ở spec CR-09 §6.1 (BE-15, BE-16, BE-17); mockup (SH-06); `frontend/CLAUDE.md` (FE-36, FE-37, FE-35); `README.md` (INT-06).
 
 **Thứ tự:** BE-16 ∥ BE-17 ∥ SH-06 (mockup bản 2, chờ duyệt cùng spec) → FE-36 (sau BE-16, không chờ mockup) → (duyệt) → FE-37 → FE-35 (cần BE-17) → INT-06. Còn lại ~930 phút (≈ 15,5 giờ), chưa tính thời gian chờ duyệt. INT-04 (tạm dừng ~85%) vẫn làm sau.
+
+**Trạng thái (2026-12-31): CR-10 xong, INT-06 đạt 11/11.** BE-15, BE-16, BE-17, SH-06, FE-34, FE-36, FE-37, FE-35 và INT-06 đã tick trong `PROGRESS.md` của từng nhóm; kết quả nghiệm thu ở [INT-06](integration/INT-06-result-layer-acceptance.md) và tick §11 của spec. Việc còn lại của dự án: INT-04 (tạm dừng ~85%) và FE-29 (người dùng hoãn).
 
 **Truy vết tiêu chí nghiệm thu (§11 của spec CR-10):**
 
