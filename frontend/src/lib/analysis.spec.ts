@@ -3,6 +3,7 @@ import type { AnalysisResponse, RasterMetadata } from './api'
 import {
   analysableRasters,
   analysisKey,
+  resultLayerKey,
   bboxCoverage,
   candidateLabel,
   chooseRaster,
@@ -187,6 +188,30 @@ describe('buildRequest (spec §6.1, AC1)', () => {
   it('is null while the inputs are incomplete or wrong', () => {
     expect(buildRequest(inputs({ region: null }))).toBeNull()
     expect(buildRequest(inputs({ bands: { red: 3, nir: 3 } }))).toBeNull()
+  })
+})
+
+describe('result layer key (CR-13)', () => {
+  const key = (over: Partial<AnalysisInputs> = {}) => resultLayerKey(inputs(over))
+  const moved: AnalysisRegionChoice = { kind: 'drawn', id: square.kind === 'drawn' ? square.id : 'a', geometry: { type: 'Polygon', coordinates: [[[0, 0], [2, 0], [2, 1], [0, 0]]] } }
+
+  it('does not change when the region is moved or edited, nor when the bands or the scale change', () => {
+    const ok = { scale: '1', offset: '0' }
+    expect(key({ region: moved })).toBe(key())
+    expect(key({ bands: { red: 2, nir: 4 } })).toBe(key())
+    expect(key({ override: { enabled: true, red: ok, nir: ok } })).toBe(key())
+  })
+  it('changes with the raster, with another drawn region and with another feature', () => {
+    const base = key()
+    expect(key({ raster: { id: 'r2', meta: meta() } })).not.toBe(base)
+    expect(key({ region: { ...moved, id: 'other' } })).not.toBe(base)
+    expect(key({ region: feature })).not.toBe(base)
+    expect(key({ region: feature })).not.toBe(key({ region: { ...feature, fid: 4 } as AnalysisRegionChoice }))
+    expect(key({ region: { ...feature, vectorId: 'v2' } as AnalysisRegionChoice })).not.toBe(key({ region: feature }))
+  })
+  it('is null while the raster or the region is missing', () => {
+    expect(key({ raster: null })).toBeNull()
+    expect(key({ region: null })).toBeNull()
   })
 })
 

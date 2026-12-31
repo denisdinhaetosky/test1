@@ -12,8 +12,8 @@ export type Bounds = [number, number, number, number]
 
 /** What a result layer (CR-10) knows about the computation it shows. */
 export interface ResultInfo {
-  /** Inputs of the computation (`analysisKey`): the same inputs update this layer instead of adding another. */
-  analysisKey: string
+  /** Raster and region of the computation (`resultLayerKey`): a new computation with the same key replaces this layer's result. */
+  layerKey: string
   index: string
   /** The flat properties of the feature (spec §5.3): the popup and the row read the result from here. */
   properties: Record<string, string | number | boolean>

@@ -214,7 +214,7 @@ describe('useAnalysis', () => {
       await t.a.compute()
       expect(t.addResult).toHaveBeenCalledTimes(1)
       const input = t.addResult.mock.calls[0][0]
-      expect(input.analysisKey).toBe(t.a.result.value?.key)
+      expect(input.layerKey).toBe(JSON.stringify(['a', ['drawn', 'r2']]))
       expect(input.index).toBe('ndvi')
       expect(input.name).toBe('NDVI · Vùng 2 · a.tif')
       expect(input.geometry).toEqual(SQUARE)
@@ -241,13 +241,26 @@ describe('useAnalysis', () => {
       expect(t.addResult.mock.calls[0][0].properties).toMatchObject({ zonesEstimated: true, zonesDecimation: 4 })
     })
 
-    it('adds a layer for every successful computation, with the key of its inputs', async () => {
+    it('gives the layer the key of its raster and region: the same after the region moved or the bands changed, not for another region or raster (CR-13)', async () => {
       const t = setup()
       await t.a.compute()
       t.a.setBand('red', 2)
       await t.a.compute()
-      expect(t.addResult).toHaveBeenCalledTimes(2)
-      expect(t.addResult.mock.calls[0][0].analysisKey).not.toBe(t.addResult.mock.calls[1][0].analysisKey)
+      t.regions.value = t.regions.value.map((r) => (r.id === 'r2' ? region('r2', 'Vùng 2', 9) : r))
+      await t.a.compute()
+      expect(t.addResult).toHaveBeenCalledTimes(3)
+      const keys = t.addResult.mock.calls.map((c) => c[0].layerKey)
+      expect(new Set(keys).size).toBe(1)
+      t.selectedId.value = 'r1'
+      await t.a.compute()
+      t.a.setRaster('layer-raster-b')
+      await nextTick()
+      t.a.setBand('red', 3)
+      t.a.setBand('nir', 4)
+      await t.a.compute()
+      const all = t.addResult.mock.calls.map((c) => c[0].layerKey)
+      expect(all).toHaveLength(5)
+      expect(new Set(all).size).toBe(3)
     })
 
     it('adds nothing when the computation fails', async () => {

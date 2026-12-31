@@ -181,6 +181,17 @@ export function analysisKey(inputs: AnalysisInputs): string | null {
   return request && inputs.raster ? JSON.stringify([inputs.raster.id, request]) : null
 }
 
+/**
+ * Identity of the result layer on the map (CR-13): the raster and the region (id of a drawn region, or vector and fid
+ * of a feature), not the shape of the region nor the bands. A new computation with the same key replaces the result of
+ * the layer before it; another raster or region makes another layer. `null` while the raster or the region is missing.
+ */
+export function resultLayerKey(inputs: AnalysisInputs): string | null {
+  const { raster, region } = inputs
+  if (!raster || !region) return null
+  return JSON.stringify([raster.id, region.kind === 'drawn' ? ['drawn', region.id] : ['feature', region.vectorId, region.fid]])
+}
+
 export const isStale = (resultKey: string | null, currentKey: string | null): boolean => resultKey !== null && resultKey !== currentKey
 
 // ---------- number formats (vi-VN, real minus sign) ----------

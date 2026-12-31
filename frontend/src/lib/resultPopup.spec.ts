@@ -35,7 +35,7 @@ function layer(id: string, extra: Partial<LogicalLayer> = {}): LogicalLayer {
     visible: true,
     opacity: 1,
     bounds: [0, 0, 1, 1],
-    result: { analysisKey: id, index: 'ndvi', properties: props },
+    result: { layerKey: id, index: 'ndvi', properties: props },
     ...extra,
   }
 }

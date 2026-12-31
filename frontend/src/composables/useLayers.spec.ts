@@ -684,7 +684,7 @@ describe('useLayers', () => {
       { id: 'viridis', name: 'Viridis', stops: [[0, '#440154'], [1, '#fde725']] },
     ]
     const input = (over: Partial<ResultLayerInput> = {}): ResultLayerInput => ({
-      analysisKey: 'k1', index: 'ndvi', name: 'NDVI · Vùng 1 · a.tif', geometry: SQUARE, zones: zones(8, 15),
+      layerKey: 'k1', index: 'ndvi', name: 'NDVI · Vùng 1 · a.tif', geometry: SQUARE, zones: zones(8, 15),
       properties: { mean: 0.5, computedAt: 't1' }, ...over,
     })
     const dataOf = (fake: ReturnType<typeof fakeMap>, id = 'src-vector-result-1') => fake.dataSources.get(id)!.data as GeoJSON.FeatureCollection
@@ -699,7 +699,7 @@ describe('useLayers', () => {
         id: 'layer-vector-result-1', datasetId: 'result-1', kind: 'vector', name: 'NDVI · Vùng 1 · a.tif',
         bounds: [10, 20, 12, 21], geometryTypes: ['Polygon'], visible: true, opacity: 1,
         resultStyle: { rampId: 'rdylgn', fillOpacity: 0.8 },
-        result: { analysisKey: 'k1', index: 'ndvi', properties: { mean: 0.5, computedAt: 't1' } },
+        result: { layerKey: 'k1', index: 'ndvi', properties: { mean: 0.5, computedAt: 't1' } },
       })
       expect(layer.vectorStyle).toBeUndefined()
       expect(layer.defaultColor).toBeUndefined()
@@ -754,8 +754,8 @@ describe('useLayers', () => {
     it('numbers ids and names the layers apart', () => {
       const { api } = setup(true, RAMPS)
       api.addResult(input())
-      api.addResult(input({ analysisKey: 'k2' }))
-      api.addResult(input({ analysisKey: 'k3' }))
+      api.addResult(input({ layerKey: 'k2' }))
+      api.addResult(input({ layerKey: 'k3' }))
       expect(api.layers.value.map((l) => l.id)).toEqual(['layer-vector-result-3', 'layer-vector-result-2', 'layer-vector-result-1'])
       expect(api.layers.value.map((l) => l.name)).toEqual(['NDVI · Vùng 1 · a.tif (3)', 'NDVI · Vùng 1 · a.tif (2)', 'NDVI · Vùng 1 · a.tif'])
     })
@@ -764,14 +764,14 @@ describe('useLayers', () => {
       const { api } = setup(true, RAMPS)
       api.addResult(input())
       api.remove('layer-vector-result-1')
-      api.addResult(input({ analysisKey: 'k2' }))
+      api.addResult(input({ layerKey: 'k2' }))
       expect(api.layers.value.map((l) => l.id)).toEqual(['layer-vector-result-2'])
     })
 
     it('updates the layer with the same inputs: new bands and result, the place, visibility, opacity and style stay', () => {
       const { fake, api } = setup(true, RAMPS)
       api.addResult(input())
-      api.addResult(input({ analysisKey: 'k2', name: 'other' }))
+      api.addResult(input({ layerKey: 'k2', name: 'other' }))
       api.setVisible('layer-vector-result-1', false)
       api.setOpacity('layer-vector-result-1', 0.4)
       const before = api.layers.value.map((l) => l.id)
@@ -791,10 +791,23 @@ describe('useLayers', () => {
       expect(fake.layers.filter((id) => id.startsWith('layer-vector-result-1'))).toHaveLength(4) // nothing added or removed
     })
 
+    it('replaces the result of the layer for a region that moved: new bounds and geometry type, the rest stays (CR-13)', () => {
+      const { fake, api } = setup(true, RAMPS)
+      api.addResult(input())
+      api.setOpacity('layer-vector-result-1', 0.4)
+      const moved: RegionGeometry = { type: 'Polygon', coordinates: [[[30, 40], [32, 40], [32, 41], [30, 40]]] }
+      expect(api.addResult(input({ geometry: moved, properties: { mean: 0.7, computedAt: 't2' } }))).toBe('updated')
+      expect(api.layers.value).toHaveLength(1)
+      expect(api.layers.value[0]).toMatchObject({ id: 'layer-vector-result-1', bounds: [30, 40, 32, 41], geometryTypes: ['Polygon'], opacity: 0.4 })
+      expect(regionOf(dataOf(fake)).geometry).toEqual(moved)
+      api.addResult(input({ geometry: MULTI }))
+      expect(api.layers.value[0]).toMatchObject({ bounds: [0, 0, 6, 6], geometryTypes: ['MultiPolygon'] })
+    })
+
     it('makes a new layer for other inputs, and for the same inputs once the old layer was removed', () => {
       const { api } = setup(true, RAMPS)
       expect(api.addResult(input())).toBe('added')
-      expect(api.addResult(input({ analysisKey: 'k2' }))).toBe('added')
+      expect(api.addResult(input({ layerKey: 'k2' }))).toBe('added')
       api.remove('layer-vector-result-1')
       expect(api.addResult(input())).toBe('added')
       expect(api.layers.value).toHaveLength(2)

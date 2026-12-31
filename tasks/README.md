@@ -10,6 +10,7 @@ Nguồn yêu cầu:
 - Layer kết quả phân tích theo dải giá trị (CR-10, BE-15..BE-17, SH-06, FE-34..FE-37, INT-06): [`../specs/analysis-result-layer-spec.md`](../specs/analysis-result-layer-spec.md) (bản 2, 31/12/2026). **Hoàn thành 2026-12-31** (INT-06; xem §7.9). Nhánh `sprint4`.
 - Chỉnh sửa sau nghiệm thu (CR-11, SH-07, BE-18, FE-38..FE-41, INT-07): [`../specs/map-viewer-refinements-spec.md`](../specs/map-viewer-refinements-spec.md). Ước lượng **~10,75 giờ** (xem §7.10). Nhánh `sp4-update1`.
 - Chọn cách hiển thị mặc định cho ảnh nhiều band (CR-12, BE-19, BE-20, FE-42; dùng chung SH-07, INT-07): [`../specs/default-render-mode-spec.md`](../specs/default-render-mode-spec.md). Ước lượng **~5,25 giờ** (xem §7.11). Nhánh `sp4-update1`, song song CR-11.
+- Thay layer kết quả khi tính lại cùng raster và vùng (CR-13, FE-43; sửa spec CR-10 §3 #5): **hoàn thành 2026-12-31**, xem bảng CR §7. Nhánh `sp4-update1`.
 
 ## 1. Cấu trúc
 
@@ -105,6 +106,7 @@ Mỗi nhóm có một file `PROGRESS.md`: checklist theo đúng thứ tự thự
 | 74 | [BE-19](be/BE-19-default-rgb-detection.md) | Chọn R/G/B mặc định theo 4 mức, `render.source`, `RENDER_VERSION` 2 (CR-12) | be | 120m | — |
 | 75 | [BE-20](be/BE-20-rerender-existing-rasters.md) | Script tính lại mặc định cho raster đã upload (CR-12) | be | 75m | BE-19 |
 | 76 | [FE-42](fe/FE-42-band-order-notice.md) | Nhãn "màu ghép theo thứ tự band" (CR-12) | fe | 60m | BE-19, mockup SH-07 duyệt |
+| 77 | [FE-43](fe/FE-43-result-layer-replace.md) | Tính lại cùng raster và vùng thì thay layer kết quả (CR-13) | fe | 180m | FE-34, FE-35, FE-36 |
 
 Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈ 20 giờ: ~270 phút đã làm theo bản 1 gồm BE-15 45m, FE-34 150m, mockup bản 1 75m, và ~930 phút theo bản 2; đã làm xong toàn bộ, chưa tính thời gian chờ duyệt mockup, xem §7.9). Chi tiết đến CR-09: CR-09 ~1440 phút (≈ 24 giờ, chưa tính thời gian chờ duyệt mockup) + phần trước CR-09 ~3595 phút ≈ 59,9 giờ = MVP ~590 phút (kế hoạch ban đầu ~410 phút + CR-01 100 phút + CR-02 60 phút + CR-03 20 phút) + CR-04 ~1005 phút (≈ 16,8 giờ; dự phòng thêm 1–3 giờ cho WebGL headless và đo hiệu năng) + CR-05 ~405 phút (≈ 6,75 giờ) + CR-06 ~870 phút (≈ 14,5 giờ, chưa tính thời gian chờ duyệt mockup) + CR-07 ~555 phút (≈ 9,25 giờ) + CR-08 ~170 phút (≈ 2,8 giờ). BE-09, BE-10, FE-21 (và FE-15) làm trong lúc chờ duyệt mockup. Backend làm trước để frontend dùng API thật, không cần mock. CR-11 thêm ~645 phút (≈ 10,75 giờ, chưa tính thời gian chờ duyệt mockup, xem §7.10); CR-12 thêm ~315 phút (≈ 5,25 giờ, xem §7.11).
 
@@ -273,6 +275,7 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈
 | CR-09 | 2026-12-30 | Chọn vùng (vẽ rectangle/polygon bằng terra-draw, hoặc chọn polygon của vector layer) và tính NDVI trong vùng từ giá trị gốc; chọn band Red/NIR, scale/offset; lưu vùng thành Dataset | SH-04, SH-05, BE-11..BE-14, FE-25..FE-33, INT-05 | Xong (SH-04, SH-05, BE-11..BE-14, FE-25..FE-28, FE-30, INT-05; 2026-12-30), đã nghiệm thu ở INT-05; FE-31, FE-32, FE-33 bổ sung sau nghiệm thu (kiểm tra riêng trên Chrome); FE-29 hoãn sang CR sau |
 | CR-10 | 2026-12-31 | Mỗi lần tính chỉ số tự tạo layer vector kết quả: vùng chia thành polygon theo dải giá trị 0,1 tô theo color ramp (đổi được), viền vùng; chỉ trong phiên; click hiện giá trị pixel và số liệu vùng. Bản 2 (chiều 31/12) thay bản 1 (một polygon một màu theo mean) sau khi người dùng xem mockup | BE-15..BE-17, SH-06, FE-34..FE-37, INT-06 | Xong (BE-15..BE-17, SH-06, FE-34..FE-37, INT-06; 2026-12-31), đã nghiệm thu ở INT-06 (11/11) |
 | CR-11 | 2026-12-31 | Sau nghiệm thu lại: mục Cài đặt "Chuyển vị trí" (mặc định chuyển ngay, không bay); dòng diện tích/pixel rõ ràng; stretch RGB theo từng kênh có hàng chọn kênh; ẩn "Không stretch", "Tùy chỉnh" chỉ khi chỉnh tay, câu mô tả preset | SH-07, BE-18, FE-38..FE-41, INT-07 | Xong (SH-07, BE-18, FE-40, FE-38, FE-39, FE-41, INT-07); §9 đạt 11/11 |
+| CR-13 | 2026-12-31 | Kéo vùng rồi Tính lại NDVI làm thêm layer kết quả mới, layer cũ ở nguyên chỗ cũ. Khoá layer = raster + vùng (không gồm hình dạng, band, scale): cùng khoá thì thay kết quả, khác thì layer mới | FE-43 (sửa spec CR-10 §3 #5) | Xong (FE-43, Chrome đạt) |
 | CR-12 | 2026-12-31 | Ảnh nhiều band mặc định hiển thị RGB: tìm R/G/B theo nhãn màu → tên band → bước sóng → thứ tự band (≥ 3 band, có nhãn "màu ghép"); `RENDER_VERSION` 2; script tính lại raster cũ | BE-19, BE-20, FE-42; dùng chung SH-07, INT-07 | Xong (BE-19, BE-20, FE-42, INT-07); §9 đạt 8/8; script chưa chạy trên `storage/` thật |
 
 ### 7.1. CR-01 — Detail viewer với tile lân cận

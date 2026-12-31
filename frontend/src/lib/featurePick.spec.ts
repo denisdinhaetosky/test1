@@ -15,7 +15,7 @@ describe('pickableLayers', () => {
       layer({ id: 'hidden', visible: false }),
       layer({ id: 'raster', kind: 'raster', geometryTypes: undefined }),
       layer({ id: 'unknown', geometryTypes: undefined }),
-      layer({ id: 'result', datasetId: 'result-1', result: { analysisKey: 'k', index: 'ndvi', properties: {} } }), // CR-10, TC-FE34-04
+      layer({ id: 'result', datasetId: 'result-1', result: { layerKey: 'k', index: 'ndvi', properties: {} } }), // CR-10, TC-FE34-04
     ]
     expect(pickableLayers(layers).map((l) => l.id)).toEqual(['poly', 'multi'])
   })
