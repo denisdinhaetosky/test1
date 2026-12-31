@@ -9,7 +9,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 28 | [x] | [SH-03](SH-03-redesign-deps-mockup.md) | Dependency và HTML mockup để duyệt thiết kế (CR-06, CR-07) | 105m | — |
 | 42 | [x] | [SH-04](SH-04-terra-draw-spike.md) | Chạy thử terra-draw với MapLibre 6, dependency — điểm dừng (CR-09) | 90m | `sprint4` |
 | 45 | [x] | [SH-05](SH-05-analysis-mockup-samples.md) | Mockup toolbar vẽ + tab Phân tích, dữ liệu mẫu (CR-09) | 105m | SH-04 |
-| 59 | [ ] | [SH-06](SH-06-result-layer-mockup.md) | Mockup layer kết quả theo dải và popup (CR-10, bản 2: làm lại; bản 1 đã chụp, người dùng không duyệt) | 90m | — |
+| 59 | [x] | [SH-06](SH-06-result-layer-mockup.md) | Mockup layer kết quả theo dải và popup (CR-10, bản 2: làm lại; bản 1 đã chụp, người dùng không duyệt) | 90m | — |
 
 ## Checklist
 
@@ -18,7 +18,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 - [x] **SH-03** — Dependency và HTML mockup để duyệt thiết kế (CR-06, CR-07)
 - [x] **SH-04** — Chạy thử terra-draw với MapLibre 6, dependency — điểm dừng (CR-09)
 - [x] **SH-05** — Mockup toolbar vẽ + tab Phân tích, dữ liệu mẫu (CR-09)
-- [ ] **SH-06** — Mockup layer kết quả theo dải và popup (CR-10, bản 2)
+- [x] **SH-06** — Mockup layer kết quả theo dải và popup (CR-10, bản 2)
 
 ## Ghi chú
 

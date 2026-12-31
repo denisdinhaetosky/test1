@@ -470,7 +470,7 @@ Tổng (đến CR-09): ~5035 phút ≈ 83,9 giờ; CR-10 thêm ~1 200 phút (≈
 3. Tự tạo sau mỗi lần tính thành công; không có nút riêng.
 4. Click hiện giá trị pixel tại điểm (backend đọc từ file gốc) và số liệu vùng; khối Kết quả trong dòng layer cho bàn phím.
 5. Tính lại cùng đầu vào cập nhật layer cũ (nếu còn trên map, giữ ramp và độ đục); đầu vào khác tạo layer mới.
-6. Không có ô chọn một màu; có **Dải màu** (color ramp của server) và **Tô vùng** (độ đục, mặc định 0,65). Màu nhạt trên nền sáng là giới hạn đã chấp nhận.
+6. Không có ô chọn một màu; có **Dải màu** (color ramp của server) và **Tô vùng** (độ đục, mặc định 0,8). Màu nhạt trên nền sáng là giới hạn đã chấp nhận.
 7. Vùng lớn: lưới lập dải giới hạn `MAX_ZONE_PIXELS`, `MAX_ZONE_VERTICES`; vượt thì đọc thô hơn và ghi "ước lượng".
 8. Backend trả `zones` và `region.geometry`; frontend không dùng geometry của MapLibre, không tự chia dải.
 

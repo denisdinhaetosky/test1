@@ -19,7 +19,7 @@ Bối cảnh: FE-34 (bản 1) tạo một polygon một màu theo mean. Spec b�
 **Làm:**
 1. `lib/api.ts`: kiểu `zones` trong `AnalysisResponse` (BE-16).
 2. `lib/resultLayer.ts`: bỏ `resultColor` theo mean; thêm `resultStops` (ramp đã chọn hoặc ramp RdYlGn dự phòng), `zoneFillExpression(stops, min, max)` (`interpolate` theo `mid`), FeatureCollection gồm feature dải (`kind: 'zone'`) và feature viền vùng (`kind: 'region'` + thuộc tính phẳng), `resultProperties` thêm `zonesEstimated`, `zonesDecimation`.
-3. `layerStyles.ts`: `resultDefinition` thay đường `vectorDefinition(..., data)` của FE-34 (bỏ tham số `data` vừa thêm ở FE-34): style layer `-hit` (fill trong suốt trên feature vùng, nhận click), `-fill` (data-driven), `-casing`, `-outline` (viền vùng); không có `-line`, `-circle`. `fillLayerOf`/`styleLayerIds` của layer kết quả theo danh sách mới. `layerStack.ts`: `resultStyle { rampId, fillOpacity }` (mặc định ramp của chỉ số, 0,65); layer kết quả không có `vectorStyle`.
+3. `layerStyles.ts`: `resultDefinition` thay đường `vectorDefinition(..., data)` của FE-34 (bỏ tham số `data` vừa thêm ở FE-34): style layer `-hit` (fill trong suốt trên feature vùng, nhận click), `-fill` (data-driven), `-casing`, `-outline` (viền vùng); không có `-line`, `-circle`. `fillLayerOf`/`styleLayerIds` của layer kết quả theo danh sách mới. `layerStack.ts`: `resultStyle { rampId, fillOpacity }` (mặc định ramp của chỉ số, 0,8); layer kết quả không có `vectorStyle`.
 4. `vectorStyle.ts`/`layerSync.ts`: `vectorStylePaint` và `opacityPaint` không ghi đè `fill-color` data-driven của layer kết quả; phần paint của layer kết quả (ramp, độ đục) ở hàm riêng, áp lại khi đổi basemap.
 5. `useLayers.addResult`: nhận `zones`, `region.geometry`, ramp; cập nhật cùng `analysisKey` đổi dữ liệu nhưng giữ `resultStyle`; bỏ tham số `color` theo mean. `useAnalysis.compute()` truyền `zones`, ramp (`useRamps`).
 6. Vitest (cập nhật các test của FE-34), `frontend/CLAUDE.md`.
@@ -38,7 +38,7 @@ Bối cảnh: FE-34 (bản 1) tạo một polygon một màu theo mean. Spec b�
 ## Acceptance Criteria
 
 - [ ] AC1: Tính thành công → một layer kết quả trên cùng các overlay, dưới vùng vẽ, có polygon theo dải (đúng số feature, đúng màu ramp tại `mid`) và viền vùng; lỗi/huỷ/request bị thay không tạo layer.
-- [ ] AC2: Màu dải theo ramp mặc định của chỉ số (NDVI `rdylgn`); ramp chưa tải → ramp dự phòng; độ đục vùng tô mặc định 0,65; layer không dùng màu theo mean.
+- [ ] AC2: Màu dải theo ramp mặc định của chỉ số (NDVI `rdylgn`); ramp chưa tải → ramp dự phòng; độ đục vùng tô mặc định 0,8; layer không dùng màu theo mean.
 - [ ] AC3: Cùng `analysisKey` và layer cũ còn trên map → cập nhật dữ liệu, giữ thứ tự/hiện-ẩn/độ mờ/ramp/độ đục; khác hoặc đã gỡ → layer mới.
 - [ ] AC4: Đổi basemap giữ layer với dữ liệu và ramp đang chọn; bật/tắt, độ mờ, thứ tự, phóng tới, gỡ chạy như vector thường.
 - [ ] AC5: Vẫn loại khỏi danh sách chọn feature; không request nào tới `/api/vectors/result-…`.

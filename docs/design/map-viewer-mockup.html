@@ -412,7 +412,7 @@ ul.ds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: 
 .notice.warn-block span b { font-weight: 600; }
 
 /* ===== CR-10 bản 2: layer kết quả theo dải giá trị, popup giá trị pixel (SH-06) ===== */
-.shapes .zone { fill: var(--c); fill-opacity: var(--fo, .65); stroke: none; shape-rendering: crispEdges; }
+.shapes .zone { fill: var(--c); fill-opacity: var(--fo, .8); stroke: none; shape-rendering: crispEdges; }
 .shapes .res-casing { fill: none; stroke: #fff; stroke-opacity: .92; stroke-width: 5; stroke-linejoin: round; }
 .shapes .res-line { fill: none; stroke: #0f172a; stroke-width: 2; stroke-linejoin: round; }
 .shapes .clickpt { fill: none; stroke: #fff; stroke-width: 3; }
@@ -1035,7 +1035,7 @@ const bandOf = (v) => Math.min(BAND_N - 1, Math.max(0, Math.floor((v - BAND_MIN)
 const bandMid = (b) => BAND_MIN + (b + .5) * BAND_STEP
 const rampOf = (id) => RAMPS.find((r) => r.id === id)
 const bandColor = (b, ramp = 'rdylgn') => rampAt(rampOf(ramp).stops, (bandMid(b) - BAND_MIN) / (BAND_N * BAND_STEP))
-const FO_DEFAULT = .65
+const FO_DEFAULT = .8
 
 const mkRes = (o) => ({ idx: 'NDVI', ramp: 'rdylgn', fo: FO_DEFAULT, ...o })
 const RES = {
@@ -1223,14 +1223,14 @@ const minContrast = (fg, list, a = 1) => Math.min(...list.map(([, bg]) => contra
 const cc = (r, min = 3) => `<td class="${r >= min ? 'ok' : ''}" style="${r >= min ? '' : 'color:#fbbf24;font-weight:600'}">${r.toFixed(2).replace('.', ',')} : 1</td>`
 const SH06 = { bands: [], outline: {} }
 const bandRows = Array.from({ length: BAND_N }, (_, b) => {
-  const c = bandColor(b), row = { band: b, min: BAND_MIN + b * BAND_STEP, color: c, l1: minContrast(c, LIGHT_BG), d1: minContrast(c, DARK_BG), l65: minContrast(c, LIGHT_BG, FO_DEFAULT), d65: minContrast(c, DARK_BG, FO_DEFAULT) }
+  const c = bandColor(b), row = { band: b, min: BAND_MIN + b * BAND_STEP, color: c, l1: minContrast(c, LIGHT_BG), d1: minContrast(c, DARK_BG), l80: minContrast(c, LIGHT_BG, FO_DEFAULT), d80: minContrast(c, DARK_BG, FO_DEFAULT) }
   SH06.bands.push(row)
   const sample = (bg, fo) => `<svg width="64" height="26" style="background:${bg};border-radius:4px;vertical-align:middle;margin-right:4px" aria-hidden="true"><rect x="4" y="3" width="56" height="20" fill="${c}" fill-opacity="${fo}"/></svg>`
-  return `<tr><td>${fv(row.min, 1)} đến ${fv(row.min + BAND_STEP, 1)}</td><td><span class="sw2" style="background:${c}"></span><code>${c}</code></td><td>${sample('#f2f3f0', FO_DEFAULT)}${sample('#0c0c0c', FO_DEFAULT)}</td>${cc(row.l65)}${cc(row.d65)}${cc(row.l1)}${cc(row.d1)}</tr>`
+  return `<tr><td>${fv(row.min, 1)} đến ${fv(row.min + BAND_STEP, 1)}</td><td><span class="sw2" style="background:${c}"></span><code>${c}</code></td><td>${sample('#f2f3f0', FO_DEFAULT)}${sample('#0c0c0c', FO_DEFAULT)}</td>${cc(row.l80)}${cc(row.d80)}${cc(row.l1)}${cc(row.d1)}</tr>`
 }).join('')
 const passes = (key) => SH06.bands.filter((r) => r[key] >= 3).map((r) => r.band)
 const rangeText = (list) => { if (!list.length) return 'không dải nào'; const out = []; let s = list[0], p = list[0]; for (const b of [...list.slice(1), null]) { if (b !== null && b === p + 1) { p = b; continue } out.push(s === p ? `dải ${s}` : `dải ${s}–${p}`); s = b; p = b } return out.join(', ') }
-SH06.pass = { l65: passes('l65'), d65: passes('d65'), l1: passes('l1'), d1: passes('d1') }
+SH06.pass = { l80: passes('l80'), d80: passes('d80'), l1: passes('l1'), d1: passes('d1') }
 const LINE = '#0f172a', CASING = '#ffffff', CASING_A = .92
 const outRows = [['Nền sáng nhất (nhỏ nhất trong 4 nền sáng)', LIGHT_BG], ['Nền tối nhất (Dark)', DARK_BG]].map(([label, list]) => {
   const casingVsBg = Math.min(...list.map(([, bg]) => contrast(blend(CASING, bg, CASING_A), bg)))
@@ -1243,9 +1243,9 @@ const outRows = [['Nền sáng nhất (nhỏ nhất trong 4 nền sáng)', LIGHT
 window.SH06 = SH06
 document.getElementById('below').insertAdjacentHTML('beforeend', `
   <h2>Layer kết quả (CR-10 bản 2): màu theo dải, đo tương phản, cần duyệt</h2>
-  <p class="lead">Mỗi dải NDVI 0,1 có một màu RdYlGn tại trung điểm dải (spec CR-10 §7). Đo như CR-08 §4.1: tương phản giữa màu tô (trộn với nền ở độ đục 65 % hoặc đặc 100 %) và nền sáng nhất trong 4 nền sáng (<code>#f2f3f0</code> Positron, <code>#f8f4f0</code> Liberty, <code>#f2efe9</code> OSM, <code>#f3f4f6</code> Không nền, lấy số nhỏ nhất) và nền tối nhất (<code>#0c0c0c</code> Dark). Ngưỡng tham chiếu 3:1 (WCAG 1.4.11, đồ hoạ); mảng tô lớn thì chênh màu giữa các dải còn quan trọng hơn chênh với nền, nhưng số đo vẫn cho thấy dải nào "chìm" vào nền. Tính ngay trong trang này.</p>
-  <table class="t2"><tr><th>Dải NDVI</th><th>Màu</th><th>Mẫu (tô 65 %, nền sáng / tối)</th><th>65 % · nền sáng</th><th>65 % · nền tối</th><th>100 % · nền sáng</th><th>100 % · nền tối</th></tr>${bandRows}</table>
-  <p class="lead" id="contrast-summary">Số liệu dưới 3:1 có màu vàng. Đạt 3:1 ở độ đục <b>65 %</b>: nền sáng ${rangeText(SH06.pass.l65)}; nền tối ${rangeText(SH06.pass.d65)}. Ở độ đục <b>100 %</b>: nền sáng ${rangeText(SH06.pass.l1)}; nền tối ${rangeText(SH06.pass.d1)}. <b>Giới hạn đã chấp nhận (spec CR-10 §3 #7):</b> ở độ đục mặc định 65 % các dải màu vàng, xanh nhạt (NDVI khoảng 0 đến 0,5) gần như không tách khỏi nền sáng về độ sáng; chúng vẫn tách được với dải màu đậm hai bên và có chú giải, nên layer đọc được bằng mức chênh giữa các dải. Người dùng đổi Dải màu và Tô vùng (kéo lên 100 %) ở khối Style; giá trị luôn có chữ trong popup.</p>
+  <p class="lead">Mỗi dải NDVI 0,1 có một màu RdYlGn tại trung điểm dải (spec CR-10 §7). Đo như CR-08 §4.1: tương phản giữa màu tô (trộn với nền ở độ đục 80 % hoặc đặc 100 %) và nền sáng nhất trong 4 nền sáng (<code>#f2f3f0</code> Positron, <code>#f8f4f0</code> Liberty, <code>#f2efe9</code> OSM, <code>#f3f4f6</code> Không nền, lấy số nhỏ nhất) và nền tối nhất (<code>#0c0c0c</code> Dark). Ngưỡng tham chiếu 3:1 (WCAG 1.4.11, đồ hoạ); mảng tô lớn thì chênh màu giữa các dải còn quan trọng hơn chênh với nền, nhưng số đo vẫn cho thấy dải nào "chìm" vào nền. Tính ngay trong trang này.</p>
+  <table class="t2"><tr><th>Dải NDVI</th><th>Màu</th><th>Mẫu (tô 80 %, nền sáng / tối)</th><th>80 % · nền sáng</th><th>80 % · nền tối</th><th>100 % · nền sáng</th><th>100 % · nền tối</th></tr>${bandRows}</table>
+  <p class="lead" id="contrast-summary">Số liệu dưới 3:1 có màu vàng. Đạt 3:1 ở độ đục <b>80 %</b>: nền sáng ${rangeText(SH06.pass.l80)}; nền tối ${rangeText(SH06.pass.d80)}. Ở độ đục <b>100 %</b>: nền sáng ${rangeText(SH06.pass.l1)}; nền tối ${rangeText(SH06.pass.d1)}. <b>Giới hạn đã chấp nhận (spec CR-10 §3 #7):</b> ở độ đục mặc định 80 % các dải màu vàng, xanh nhạt (NDVI khoảng 0 đến 0,5) gần như không tách khỏi nền sáng về độ sáng; chúng vẫn tách được với dải màu đậm hai bên và có chú giải, nên layer đọc được bằng mức chênh giữa các dải. Người dùng đổi Dải màu và Tô vùng (kéo lên 100 %) ở khối Style; giá trị luôn có chữ trong popup.</p>
   <h2>Viền vùng hai nét</h2>
   <p class="lead">Nét tối 2 px (<code>${LINE}</code>) nằm trên nét trắng 5 px (độ đục ${CASING_A.toString().replace('.', ',')}). Hai nét luôn tách khỏi nhau, nên viền đọc được trên mọi nền: nét tối trên nền sáng, nét trắng trên nền tối. Viền là hình chính xác của vùng (BE-15), không phải bậc thang của dải.</p>
   <table class="t2"><tr><th>Nền</th><th>Mẫu</th><th>Nét tối ↔ nền</th><th>Nét trắng ↔ nền</th><th>Nét tối ↔ nét trắng</th></tr>${outRows}</table>
@@ -1255,10 +1255,10 @@ document.getElementById('below').insertAdjacentHTML('beforeend', `
     <li><b>Hình layer:</b> vùng chia thành polygon theo 20 dải 0,1, biên theo pixel nên mép dải và mép vùng có dạng bậc thang; pixel NoData (ô trống giữa vùng 2) không tô. Viền vùng chính xác hai nét (tối trên trắng) và nằm trên mọi dải. Vùng vẽ đang chọn (Vùng 3, nét liền tím hồng) nằm trên layer kết quả.</li>
     <li><b>Ô màu của dòng layer</b> là dải gradient mượt của ramp đang chọn (20 × 10 px); dòng phụ <code>Kết quả NDVI · mean 0,54</code> (thêm "· ước lượng" khi tính trên ảnh giảm độ phân giải). Không còn ô một màu.</li>
     <li><b>Chú giải (khối Kết quả):</b> mockup vẽ <b>20 ô rời</b>, mỗi ô là một dải 0,1 đúng màu trên map, nhãn −1, 0, 1. Spec/task ghi "thanh gradient": phương án (A) 20 ô rời (đúng với map, đề xuất), (B) thanh mượt. Cần chọn.</li>
-    <li><b>Khối Style</b> chỉ có <b>Dải màu</b> (chọn ramp của server, kèm dải xem trước) và <b>Tô vùng</b> (độ đục, mặc định 65 %), nút Khôi phục mặc định; không có ô chọn màu, độ dày nét, cỡ điểm. Viền vùng cố định, không chỉnh. Màn <b>x · Đổi Dải màu</b> cho thấy Viridis, Tô vùng 85 %.</li>
+    <li><b>Khối Style</b> chỉ có <b>Dải màu</b> (chọn ramp của server, kèm dải xem trước) và <b>Tô vùng</b> (độ đục, mặc định 80 %), nút Khôi phục mặc định; không có ô chọn màu, độ dày nét, cỡ điểm. Viền vùng cố định, không chỉnh. Màn <b>x · Đổi Dải màu</b> cho thấy Viridis, Tô vùng 85 %.</li>
     <li><b>Popup:</b> giá trị pixel là phần nổi nhất (số lớn, ô màu đúng dải, "dải 0,5 đến 0,6"), số liệu vùng ở dưới. Phần giá trị có đủ trạng thái: đang đọc, có giá trị, pixel không có dữ liệu, điểm ngoài raster, lỗi (Thử lại). Ngoài ra còn trạng thái mẫu số 0 ("NIR + Red = 0, không tính được") dùng chung khung với "không có dữ liệu", không vẽ riêng.</li>
     <li>Popup neo vào điểm click bằng mũi nhỏ, đổi phía khi gần mép phải và dịch lên khi gần mép dưới; cao tối đa 440 px, danh sách cuộn được (Tab vào được). Nhiều layer chồng: liệt kê từ trên xuống, mỗi mục có giá trị pixel riêng (mỗi mục một request).</li>
-    <li><b>Độ đục vùng tô mặc định 65 %</b> (cao hơn vector thường 25 %): chọn để thấy rõ vùng mạnh/yếu. Có thể chọn mặc định khác (ví dụ 50 % hoặc 80 %) trước khi làm FE-36.</li>
+    <li><b>Độ đục vùng tô mặc định 80 %</b> (cao hơn vector thường 25 %): chọn để thấy rõ vùng mạnh/yếu. Có thể chọn mặc định khác (ví dụ 50 % hoặc 80 %) trước khi làm FE-36.</li>
     <li>Tên layer dài bị cắt "…" trong dòng; tên đầy đủ ở tooltip, đầu khối Kết quả và đầu mỗi mục popup. Con trỏ <code>pointer</code> hiện khi rê trên layer kết quả (và không hiện khi đang ở chế độ vẽ, sửa vùng, chọn feature).</li>
   </ol>`)
 

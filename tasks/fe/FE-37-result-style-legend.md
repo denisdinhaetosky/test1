@@ -33,7 +33,7 @@ As a map user, I want to see the colour scale of a result layer and change its c
 ## Acceptance Criteria
 
 - [ ] AC1: Dòng phụ, ô gradient, khối Kết quả, chú giải đúng mockup; khối Kết quả đọc được bằng bàn phím.
-- [ ] AC2: Đổi Dải màu đổi màu các dải trên map ngay, không có request; đổi Tô vùng đổi độ đục; "Khôi phục mặc định" về ramp của chỉ số và 0,65; ô gradient và chú giải đổi theo ramp.
+- [ ] AC2: Đổi Dải màu đổi màu các dải trên map ngay, không có request; đổi Tô vùng đổi độ đục; "Khôi phục mặc định" về ramp của chỉ số và 0,8; ô gradient và chú giải đổi theo ramp.
 - [ ] AC3: Ramp và độ đục giữ khi tính lại cùng đầu vào, khi đổi basemap, khi ẩn/hiện layer.
 - [ ] AC4: 2 theme × 1366/1920: axe không lỗi `serious`/`critical` trên dòng layer kết quả; không lỗi console; Vitest, `vue-tsc`, build pass.
 

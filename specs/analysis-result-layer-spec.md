@@ -1,7 +1,7 @@
 # Map Viewer — Đặc tả layer kết quả phân tích (CR-10)
 
 **Ngày:** 31/12/2026 (bản 2, sửa chiều 31/12/2026)  
-**Trạng thái:** bản 2 chờ người dùng duyệt (spec, task và mockup SH-06). BE-15 xong (dùng lại). FE-34 và SH-06 đã làm theo bản 1 (một polygon một màu), bị thay một phần ở bản 2 (mục 12). Làm trên nhánh `sprint4`, sau CR-09.  
+**Trạng thái:** bản 2 đã được người dùng duyệt ngày 31/12/2026 (spec, task, mockup SH-06; độ đục mặc định 0,8, chú giải 20 ô rời). BE-15 xong (dùng lại). FE-34 và SH-06 đã làm theo bản 1 (một polygon một màu), bị thay một phần ở bản 2 (mục 12). Làm trên nhánh `sprint4`, sau CR-09.  
 **Bối cảnh:** CR-09 tính NDVI trong vùng và chỉ hiện số liệu trong tab "Phân tích". Kết quả không có gì trên map; vùng vẽ chỉ là đồ hoạ của terra-draw, không phải layer. Bản 1 của CR-10 tô cả vùng **một màu theo mean**; người dùng xem mockup và nói không đúng ý: cần thấy **chỗ nào mạnh, chỗ nào yếu bên trong vùng**.  
 **Yêu cầu (người dùng, 31/12/2026):** mỗi lần tính (NDVI bây giờ, chỉ số khác sau này), ngoài số liệu còn tạo một layer vector phủ lên vùng đã tính, tô màu theo giá trị để nhìn ra vùng mạnh/yếu; click vào một điểm trong vùng thì hiện giá trị tại điểm đó.  
 **Phạm vi:** Map Viewer (route `/`). Raster Viewer cũ không đổi.
@@ -39,7 +39,7 @@ Tài liệu này bổ sung [`region-index-analysis-spec.md`](region-index-analys
 | 4 | Popup | **(đổi ở bản 2)** Có. Click vào layer kết quả hiện **giá trị pixel tại điểm click** (backend đọc từ file gốc, cùng band và scale/offset đã tính) cùng số liệu tổng của vùng |
 | 5 | Tính lại cùng đầu vào | Cùng `analysisKey` (raster, band, scale/offset, vùng) với một layer kết quả **còn trên map** → cập nhật layer đó (dữ liệu, thời điểm tính), giữ vị trí, hiện/ẩn, độ mờ, ramp và độ đục vùng tô. Đầu vào khác hoặc layer cũ đã bị gỡ → tạo layer mới |
 | 6 | Phạm vi popup | Chỉ layer kết quả. Layer vector thường không có popup |
-| 7 | Tương phản màu | Màu ramp nhạt (vàng, xanh nhạt) khó nhìn trên nền sáng. Giảm nhẹ: độ đục vùng tô mặc định **0,65** (cao hơn vector thường 0,25), người dùng đổi ramp và độ đục ở khối Style. Mọi giá trị đều có chữ trong popup và dòng layer |
+| 7 | Tương phản màu | Màu ramp nhạt (vàng, xanh nhạt) khó nhìn trên nền sáng. Giảm nhẹ: độ đục vùng tô mặc định **0,8** (cao hơn vector thường 0,25), người dùng đổi ramp và độ đục ở khối Style. Mọi giá trị đều có chữ trong popup và dòng layer |
 | 8 | Dữ liệu từ backend | Backend trả `zones` (polygon theo dải, WGS84) và `region.geometry` (BE-15) trong cùng response tính chỉ số. Frontend không dùng geometry của MapLibre, không tự chia dải. Giá trị pixel khi click cũng do backend đọc (mục 5): trình duyệt không có số NDVI của từng pixel, tile chỉ là ảnh đã stretch |
 | 9 | Chọn màu | **(đổi ở bản 2)** Layer kết quả **không có ô chọn một màu**; có ô **Dải màu** (color ramp của server, mặc định theo chỉ số: NDVI `rdylgn`) và **Tô vùng** (độ đục). Đổi ramp chỉ đổi paint, không gọi API |
 | 10 | Vùng lớn | Polygon theo dải chỉ lập trên lưới tối đa `MAX_ZONE_PIXELS` pixel và `MAX_ZONE_VERTICES` đỉnh (mục 4.3). Vượt thì đọc thô hơn và ghi nhãn "ước lượng"; số liệu thống kê của vùng không đổi |
@@ -165,8 +165,8 @@ Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
 - `fill-color` = `['interpolate', ['linear'], ['get', 'mid'], v₀, c₀, v₁, c₁, …]`, với `vᵢ = min + vị_trí_stop × (max − min)` và `cᵢ` là màu của stop (ramp lấy từ `GET /api/render/ramps`, `useRamps`). `interpolate` cần đầu vào tăng ngặt: stop trùng vị trí bị bỏ (giữ stop sau); ramp chỉ một stop thì dùng màu đó cho mọi dải.
 - Ramp chưa tải được → dùng ramp RdYlGn dự phòng đặt trong code, **bản sao đúng 11 màu của server** (`backend/app/services/ramps.py`), nên màu giống hệt và không cần áp lại khi ramp tải xong. Ô Dải màu chỉ có danh sách khi đã tải được ramp.
 - Đổi ramp ở khối Style: `setPaintProperty('fill-color', …)`, không gọi API. Danh sách ramp là danh sách của server.
-- Độ đục vùng tô mặc định 0,65 (khoảng 0–1, bước 0,05, như `Tô vùng` của CR-08).
-- "Khôi phục mặc định": ramp mặc định của chỉ số và độ đục 0,65.
+- Độ đục vùng tô mặc định 0,8 (khoảng 0–1, bước 0,05, như `Tô vùng` của CR-08).
+- "Khôi phục mặc định": ramp mặc định của chỉ số và độ đục 0,8.
 - Tính lại cùng đầu vào (mục 3 #5) không đổi ramp và độ đục người dùng đã chọn.
 
 ## 8. Giao diện (theo mockup SH-06; FE-35, FE-37)
@@ -214,7 +214,7 @@ Feature dải chỉ có `kind`, `zone`, `min`, `max`, `mid`, `pixels`.
 | Giá trị pixel lệch dải so với màu (lưới thô hơn file) | Một hàm chia dải ở backend; nhãn "ước lượng" khi `decimation > 1` |
 | Layer kết quả lọt vào nơi gọi API theo `datasetId` | Mục 6.4; test Vitest cho bộ lọc; kiểm trên Chrome danh sách chọn feature |
 | Click popup xung đột chế độ vẽ/chọn feature | Popup chỉ chạy khi không ở chế độ nào khác (một chế độ tương tác tại một thời điểm, CR-09 §9) |
-| Màu ramp nhạt khó nhìn trên nền sáng | Quyết định #7: độ đục mặc định 0,65, đổi ramp và độ đục được |
+| Màu ramp nhạt khó nhìn trên nền sáng | Quyết định #7: độ đục mặc định 0,8, đổi ramp và độ đục được |
 | Đổi basemap mất layer kết quả | Source trong bộ nhớ nằm trong `definitions` của `useLayers`, được thêm lại như overlay khác (đã có từ bản 1, test với map giả) |
 | Nhiều layer chồng nhau khó đọc | Popup liệt kê mọi kết quả tại điểm click |
 | Mỗi lần click gọi API | Chỉ cho các layer dưới điểm click; request 1 pixel, nhẹ; huỷ khi đóng |

@@ -16,11 +16,11 @@ As the product owner, I want to approve how a result layer looks on the map, in 
 
 **Làm (bản 2):**
 1. Sửa `docs/design/map-viewer-mockup.html` (cùng token, 2 theme, khung 1366/1024; thay các màn nhóm **x** của bản 1):
-   - **Map:** vùng được chia thành nhiều dải màu theo ramp (ví dụ vùng có gradient từ NDVI −0,2 đến 0,8 và một ô NoData không tô), độ đục vùng tô 0,65, **viền vùng** hai nét (đọc được trên basemap sáng nhất và tối nhất), vùng vẽ nằm trên;
+   - **Map:** vùng được chia thành nhiều dải màu theo ramp (ví dụ vùng có gradient từ NDVI −0,2 đến 0,8 và một ô NoData không tô), độ đục vùng tô 0,8, **viền vùng** hai nét (đọc được trên basemap sáng nhất và tối nhất), vùng vẽ nằm trên;
    - **Tab Layer:** 2 layer kết quả cạnh layer raster/vector thường; ô màu của dòng là gradient của ramp; dòng phụ `Kết quả NDVI · mean 0,54`, một dòng "ước lượng"; dòng mở rộng: khối **Kết quả** (chú giải thang màu −1 → 1 + số liệu), Opacity, khối **Style** với **Dải màu** (select ramp) và **Tô vùng** (slider) và Khôi phục mặc định; không có ô chọn màu;
    - **Popup:** một kết quả với giá trị pixel lớn + ô màu + dải; trạng thái đang đọc, không dữ liệu, ngoài raster, lỗi (có Thử lại); nhiều kết quả (cuộn); "ước lượng" và cảnh báo `outOfRange`/độ phủ; popup gần mép màn hình (đổi phía);
    - con trỏ `pointer` trên layer kết quả (ghi chú trong mockup).
-2. Đo tương phản của màu dải trên basemap sáng nhất và tối nhất ở độ đục 0,65 và 1; ghi số đo, nêu giới hạn đã chấp nhận (spec §3 #7). Tận dụng bảng đo của bản 1 (màu RdYlGn theo dải), thêm độ đục.
+2. Đo tương phản của màu dải trên basemap sáng nhất và tối nhất ở độ đục 0,8 và 1; ghi số đo, nêu giới hạn đã chấp nhận (spec §3 #7). Tận dụng bảng đo của bản 1 (màu RdYlGn theo dải), thêm độ đục.
 3. Chờ người dùng duyệt (spec CR-10 bản 2 và mockup cùng lúc); ghi kết quả duyệt vào "Kết quả test".
 
 **Không làm:**
@@ -28,9 +28,9 @@ As the product owner, I want to approve how a result layer looks on the map, in 
 
 ## Acceptance Criteria
 
-- [ ] AC1: Mockup có đủ màn hình ở mục Phạm vi 1, cả 2 theme, chụp kiểm bằng Chrome.
-- [ ] AC2: Số đo tương phản màu theo ramp (độ đục 0,65 và 1) ghi trong task.
-- [ ] AC3: Người dùng đã duyệt mockup và spec bản 2 (ghi ngày, điều chỉnh).
+- [x] AC1: Mockup có đủ màn hình ở mục Phạm vi 1, cả 2 theme, chụp kiểm bằng Chrome.
+- [x] AC2: Số đo tương phản màu theo ramp (độ đục 0,8 và 1) ghi trong task.
+- [x] AC3: Người dùng đã duyệt mockup và spec bản 2 (ghi ngày, điều chỉnh).
 
 ## Test cases
 
@@ -54,10 +54,9 @@ Bản 2, 2026-12-31. Mockup `docs/design/map-viewer-mockup.html`, nhóm "Kết q
 
 - **AC1 đạt (chờ duyệt thị giác):** Chrome thật (Playwright, profile cố định ngoài repo), 10 màn × 2 theme × 2 khung = 40 ảnh, 0 lỗi console, 0 popup ra ngoài khung, 0 panel tràn ngang. Popup tự đổi bên khi gần mép phải (`x-popup-edge`). Khi nội dung dài hơn 440 px, phần dưới của popup cuộn trong popup.
 - **AC2 đạt:** đo trong trang (bảng 20 dải, cuối trang mockup, `window.SH06`). Màu tô trộn với nền ở độ đục 65 % và 100 %, so với nền sáng nhất trong 4 nền sáng và nền tối nhất, ngưỡng 3:1.
-  - Độ đục 65 % (mặc định): nền sáng chỉ dải 0 đạt; nền tối dải 3–17 đạt (dải 0–2 và 18–19 dưới 3:1).
+  - Độ đục 80 % (mặc định, đã duyệt; mockup đo ban đầu ở 65 %, đổi lên 80 % sau khi duyệt): nền sáng dải 0–1 và 19 đạt; nền tối dải 2–18 đạt (dải 0–1 và 19 dưới 3:1).
   - Độ đục 100 %: nền sáng dải 0–2 và 18–19 đạt; nền tối dải 1–19 đạt (dải 0 là 2,8:1).
   - Viền vùng hai nét (casing trắng 5 px + nét `#0f172a` 2 px): nét so với casing 17,7:1 và 15,1:1, nên viền thấy được trên cả hai nền.
-  - **Giới hạn đã chấp nhận (spec §3 #7):** trên nền sáng ở độ đục 65 %, các dải vàng và xanh nhạt (NDVI khoảng −0,2 đến 0,5) gần như không tách khỏi nền về độ sáng (1,0–1,5:1). Chúng vẫn phân biệt được qua màu đậm hai bên, có chú giải; người dùng kéo Tô vùng lên 100 % hoặc đổi Dải màu; giá trị luôn có chữ trong popup.
-- **AC3 chờ người dùng duyệt** (spec bản 2 và mockup).
-- Điểm cần người dùng quyết (cuối trang mockup): (1) chú giải 20 ô rời hay thanh liền; (2) độ đục mặc định 65 %.
+  - **Giới hạn đã chấp nhận (spec §3 #7):** trên nền sáng ở độ đục mặc định 80 %, các dải vàng và xanh nhạt (NDVI khoảng 0 đến 0,5) gần như không tách khỏi nền về độ sáng. Chúng vẫn phân biệt được qua màu đậm hai bên, có chú giải; người dùng kéo Tô vùng lên 100 % hoặc đổi Dải màu; giá trị luôn có chữ trong popup.
+- **AC3 đạt (2026-12-31):** người dùng duyệt spec bản 2 và mockup với hai điều chỉnh: (1) chú giải giữ **20 ô rời** (khớp các dải trên map); (2) độ đục Tô vùng mặc định **80 %** thay cho 65 % (màu raster bên dưới lẫn vào các dải ở 65 %). Mockup và spec đã đổi theo, ảnh chụp chạy lại (40 ảnh, 0 lỗi).
 - Ảnh chụp: `%TEMP%\sh06v2\shots` (tạm, có thể mất khi dọn thư mục).
