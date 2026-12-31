@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef, watch } from 'vue'
-import type { RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
+import type { AnalysisZones, Ramp, RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
 import type { RasterStyle } from '../lib/rasterStyle'
 import { RECOVERY_QUIET_MS } from '../lib/sourceHealth'
 import { LAYER_ERROR_MESSAGE, STYLE_DEBOUNCE_MS, useLayers, type ResultLayerInput } from './useLayers'
@@ -17,6 +17,7 @@ function fakeMap() {
   const dataSources = new Map<string, { data: unknown; setData(data: unknown): void }>()
   const setDataCalls: [string, unknown][] = []
   const layers: string[] = []
+  const layerSpecs = new Map<string, { paint?: Record<string, unknown>; filter?: unknown; type?: string }>()
   const handlers: Record<string, Handler[]> = {}
   const flies: unknown[] = []
   const calls: unknown[][] = []
@@ -44,7 +45,10 @@ function fakeMap() {
       }
       tileSources.set(id, source)
     },
-    addLayer: (layer: { id: string }) => layers.push(layer.id),
+    addLayer: (layer: { id: string; paint?: Record<string, unknown> }) => {
+      layerSpecs.set(layer.id, layer)
+      return layers.push(layer.id)
+    },
     moveLayer: (id: string) => {
       layers.splice(layers.indexOf(id), 1)
       layers.push(id)
@@ -63,7 +67,7 @@ function fakeMap() {
     on: (type: string, handler: Handler) => (handlers[type] ??= []).push(handler),
   }
   const fire = (type: string, event: Record<string, unknown>) => handlers[type]?.forEach((h) => h(event))
-  return { map: map as unknown as MapLibreMap, sources, tileSources, dataSources, setDataCalls, setTilesCalls, layers, fire, flies, calls, listeners: handlers }
+  return { map: map as unknown as MapLibreMap, sources, tileSources, dataSources, setDataCalls, setTilesCalls, layers, layerSpecs, fire, flies, calls, listeners: handlers }
 }
 
 const rasterMeta = (id: string, displayable = true) =>
@@ -603,40 +607,89 @@ describe('useLayers', () => {
     })
   })
 
-  describe('result layer (CR-10, TC-FE34-02)', () => {
+  describe('result layer (CR-10, TC-FE36-02)', () => {
     const SQUARE: RegionGeometry = { type: 'Polygon', coordinates: [[[10, 20], [12, 20], [12, 21], [10, 20]]] }
     const MULTI: RegionGeometry = { type: 'MultiPolygon', coordinates: [[[[0, 0], [1, 0], [1, 1], [0, 0]]], [[[5, 5], [6, 5], [6, 6], [5, 5]]]] }
-    const input = (over: Partial<ResultLayerInput> = {}): ResultLayerInput => ({
-      analysisKey: 'k1', index: 'ndvi', name: 'NDVI · Vùng 1 · a.tif', geometry: SQUARE, properties: { mean: 0.5, computedAt: 't1' }, color: '#00ff00', ...over,
+    const band = (zone: number) => ({
+      type: 'Feature' as const,
+      id: zone,
+      geometry: { type: 'MultiPolygon' as const, coordinates: [[[[10, 20], [11, 20], [11, 21], [10, 20]]]] },
+      properties: { zone, min: 0, max: 0.1, mid: 0.05, pixels: 5 },
     })
+    const zones = (...numbers: number[]): AnalysisZones => ({
+      min: -1, max: 1, step: 0.1, decimation: 1, estimated: false,
+      geojson: { type: 'FeatureCollection', features: numbers.map(band) },
+    })
+    const RAMPS: Ramp[] = [
+      { id: 'rdylgn', name: 'RdYlGn', stops: [[0, '#a50026'], [0.5, '#ffffbf'], [1, '#006837']] },
+      { id: 'viridis', name: 'Viridis', stops: [[0, '#440154'], [1, '#fde725']] },
+    ]
+    const input = (over: Partial<ResultLayerInput> = {}): ResultLayerInput => ({
+      analysisKey: 'k1', index: 'ndvi', name: 'NDVI · Vùng 1 · a.tif', geometry: SQUARE, zones: zones(8, 15),
+      properties: { mean: 0.5, computedAt: 't1' }, ramps: RAMPS, ...over,
+    })
+    const dataOf = (fake: ReturnType<typeof fakeMap>, id = 'src-vector-result-1') => fake.dataSources.get(id)!.data as GeoJSON.FeatureCollection
+    const regionOf = (data: GeoJSON.FeatureCollection) => data.features.find((f) => f.id === 1000)!
 
-    it('adds a layer on top of the other overlays: an in-memory source, the colour, bounds and no server dataset', () => {
+    it('adds a layer on top of the other overlays: bands and region in memory, no vector style, no server dataset', () => {
       const { fake, api } = setup(true)
       api.addRaster(rasterMeta('r1'))
       expect(api.addResult(input())).toBe('added')
       const layer = api.layers.value[0]
       expect(layer).toMatchObject({
-        id: 'layer-vector-result-1', datasetId: 'result-1', kind: 'vector', name: 'NDVI · Vùng 1 · a.tif', color: '#00ff00', defaultColor: '#00ff00',
+        id: 'layer-vector-result-1', datasetId: 'result-1', kind: 'vector', name: 'NDVI · Vùng 1 · a.tif',
         bounds: [10, 20, 12, 21], geometryTypes: ['Polygon'], visible: true, opacity: 1,
+        resultStyle: { rampId: 'rdylgn', fillOpacity: 0.8 },
         result: { analysisKey: 'k1', index: 'ndvi', properties: { mean: 0.5, computedAt: 't1' } },
       })
+      expect(layer.vectorStyle).toBeUndefined()
+      expect(layer.defaultColor).toBeUndefined()
+      expect(layer.color).toBe('#ffffbf') // the middle of the ramp, until the row shows the ramp (FE-37)
+      expect(layer.styleLayerIds).toEqual(['layer-vector-result-1-hit', 'layer-vector-result-1-fill', 'layer-vector-result-1-casing', 'layer-vector-result-1-outline'])
       expect(api.layers.value[1].id).toBe('layer-raster-r1')
-      expect(fake.layers.at(-1)).toBe('layer-vector-result-1-circle')
-      expect(fake.dataSources.get('src-vector-result-1')!.data).toEqual({
-        type: 'FeatureCollection',
-        features: [{ type: 'Feature', id: 0, geometry: SQUARE, properties: { mean: 0.5, computedAt: 't1' } }],
-      })
+      expect(fake.layers.at(-1)).toBe('layer-vector-result-1-outline')
+      const data = dataOf(fake)
+      expect(data.features.map((f) => [f.id, f.properties!.kind])).toEqual([[8, 'zone'], [15, 'zone'], [1000, 'region']])
+      expect(regionOf(data)).toMatchObject({ geometry: SQUARE, properties: { kind: 'region', mean: 0.5, computedAt: 't1' } })
     })
 
-    it('keeps a MultiPolygon and takes the next palette colour when there is no ramp colour', () => {
+    it('colours the bands by the ramp at mid, with fill opacity 0.8, and draws the region as a casing and a line', () => {
+      const { fake, api } = setup(true)
+      api.addResult(input())
+      const paint = (name: string) => fake.layerSpecs.get(`layer-vector-result-1-${name}`)!.paint!
+      expect(paint('fill')['fill-color']).toEqual(['interpolate', ['linear'], ['get', 'mid'], -1, '#a50026', 0, '#ffffbf', 1, '#006837'])
+      expect(paint('fill')['fill-opacity']).toBe(0.8)
+      expect(paint('fill')['fill-antialias']).toBe(false) // no light seams between touching bands
+      expect(fake.layerSpecs.get('layer-vector-result-1-fill')!.filter).toEqual(['==', ['get', 'kind'], 'zone'])
+      expect(paint('hit')['fill-opacity']).toBe(0)
+      expect(fake.layerSpecs.get('layer-vector-result-1-hit')!.filter).toEqual(['==', ['get', 'kind'], 'region'])
+      expect(paint('casing')).toMatchObject({ 'line-color': '#ffffff', 'line-width': 5 })
+      expect(paint('outline')).toMatchObject({ 'line-color': '#0f172a', 'line-width': 2 })
+      expect([...fake.layerSpecs.keys()].some((id) => id.endsWith('-line') || id.endsWith('-circle'))).toBe(false)
+    })
+
+    it('uses the RdYlGn copy of the code while the ramps are not loaded', () => {
+      const { fake, api } = setup(true)
+      api.addResult(input({ ramps: [] }))
+      const color = fake.layerSpecs.get('layer-vector-result-1-fill')!.paint!['fill-color'] as unknown[]
+      expect(color.slice(0, 5)).toEqual(['interpolate', ['linear'], ['get', 'mid'], -1, '#a50026'])
+      expect(color).toHaveLength(3 + 22)
+      expect(api.layers.value[0].color).toBe('#ffffbf')
+    })
+
+    it('has only the outline of the region when no band has pixels', () => {
+      const { fake, api } = setup(true)
+      api.addResult(input({ zones: zones() }))
+      expect(dataOf(fake).features.map((f) => f.id)).toEqual([1000])
+      expect(fake.layers).toHaveLength(4)
+    })
+
+    it('keeps a MultiPolygon region', () => {
       const { api } = setup(true)
-      api.addVector(vectorMeta('v1'))
-      api.addResult(input({ geometry: MULTI, color: null }))
+      api.addResult(input({ geometry: MULTI }))
       const layer = api.layers.value[0]
       expect(layer.geometryTypes).toEqual(['MultiPolygon'])
       expect(layer.bounds).toEqual([0, 0, 6, 6])
-      expect(layer.color).not.toBe(api.layers.value[1].color)
-      expect(layer.color).toBe(layer.defaultColor)
     })
 
     it('numbers ids and names the layers apart', () => {
@@ -656,24 +709,27 @@ describe('useLayers', () => {
       expect(api.layers.value.map((l) => l.id)).toEqual(['layer-vector-result-2'])
     })
 
-    it('updates the layer with the same inputs and keeps place, visibility, opacity and style', () => {
+    it('updates the layer with the same inputs: new bands and result, the place, visibility, opacity and style stay', () => {
       const { fake, api } = setup(true)
       api.addResult(input())
       api.addResult(input({ analysisKey: 'k2', name: 'other' }))
       api.setVisible('layer-vector-result-1', false)
       api.setOpacity('layer-vector-result-1', 0.4)
-      api.setVectorStyle('layer-vector-result-1', { color: '#123456', lineWidth: 4 })
       const before = api.layers.value.map((l) => l.id)
-      expect(api.addResult(input({ properties: { mean: 0.7, computedAt: 't2' }, color: '#ff0000' }))).toBe('updated')
+      const style = { rampId: 'viridis', fillOpacity: 0.5 }
+      api.layers.value = api.layers.value.map((l) => (l.id === 'layer-vector-result-1' ? { ...l, resultStyle: style } : l))
+      expect(api.addResult(input({ zones: zones(3), properties: { mean: 0.7, computedAt: 't2' } }))).toBe('updated')
       expect(api.layers.value.map((l) => l.id)).toEqual(before)
       expect(api.layers.value).toHaveLength(2)
       const layer = api.layers.value.find((l) => l.id === 'layer-vector-result-1')!
-      expect(layer).toMatchObject({ visible: false, opacity: 0.4, color: '#123456', defaultColor: '#00ff00' })
-      expect(layer.vectorStyle).toMatchObject({ color: '#123456', lineWidth: 4 })
+      expect(layer).toMatchObject({ visible: false, opacity: 0.4, name: 'NDVI · Vùng 1 · a.tif', resultStyle: style })
       expect(layer.result?.properties).toEqual({ mean: 0.7, computedAt: 't2' })
       expect(fake.setDataCalls).toHaveLength(1)
       expect(fake.setDataCalls[0][0]).toBe('src-vector-result-1')
-      expect((fake.dataSources.get('src-vector-result-1')!.data as GeoJSON.FeatureCollection).features[0].properties).toEqual({ mean: 0.7, computedAt: 't2' })
+      const data = dataOf(fake)
+      expect(data.features.map((f) => f.id)).toEqual([3, 1000])
+      expect(regionOf(data).properties).toEqual({ kind: 'region', mean: 0.7, computedAt: 't2' })
+      expect(fake.layers.filter((id) => id.startsWith('layer-vector-result-1'))).toHaveLength(4) // nothing added or removed
     })
 
     it('makes a new layer for other inputs, and for the same inputs once the old layer was removed', () => {
@@ -688,12 +744,14 @@ describe('useLayers', () => {
     it('adds the layer to the map after the basemap is ready, with the latest data', async () => {
       const { fake, ready, api } = setup(false)
       api.addResult(input())
-      api.addResult(input({ properties: { mean: 0.9, computedAt: 't2' } }))
+      api.addResult(input({ zones: zones(3), properties: { mean: 0.9, computedAt: 't2' } }))
       expect(fake.layers).toEqual([])
       ready.value = true
       await nextTick()
       expect(fake.layers).toHaveLength(4)
-      expect((fake.dataSources.get('src-vector-result-1')!.data as GeoJSON.FeatureCollection).features[0].properties).toEqual({ mean: 0.9, computedAt: 't2' })
+      const data = dataOf(fake)
+      expect(data.features.map((f) => f.id)).toEqual([3, 1000])
+      expect(regionOf(data).properties).toMatchObject({ mean: 0.9, computedAt: 't2' })
     })
 
     it('comes back after a basemap change with the data of the last update, order, visibility and opacity', () => {
@@ -702,18 +760,35 @@ describe('useLayers', () => {
       api.addVector(vectorMeta('v1'))
       api.setVisible('layer-vector-result-1', false)
       api.setOpacity('layer-vector-result-1', 0.5)
-      api.addResult(input({ properties: { mean: 0.8, computedAt: 't2' } }))
+      api.addResult(input({ zones: zones(3), properties: { mean: 0.8, computedAt: 't2' } }))
       const order = [...fake.layers]
       ready.value = false
       fake.sources.clear()
       fake.dataSources.clear()
+      fake.layerSpecs.clear()
       fake.layers.length = 0
       fake.calls.length = 0
       ready.value = true
       expect(fake.layers).toEqual(order)
-      expect((fake.dataSources.get('src-vector-result-1')!.data as GeoJSON.FeatureCollection).features[0].properties).toEqual({ mean: 0.8, computedAt: 't2' })
+      const data = dataOf(fake)
+      expect(data.features.map((f) => f.id)).toEqual([3, 1000])
+      expect(regionOf(data).properties).toMatchObject({ mean: 0.8, computedAt: 't2' })
+      expect(fake.layerSpecs.get('layer-vector-result-1-fill')!.paint!['fill-color']).toEqual(['interpolate', ['linear'], ['get', 'mid'], -1, '#a50026', 0, '#ffffbf', 1, '#006837'])
       expect(fake.calls).toContainEqual(['setLayoutProperty', 'layer-vector-result-1-fill', 'visibility', 'none'])
-      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-line', 'line-opacity', 0.5])
+      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-fill', 'fill-opacity', 0.8 * 0.5])
+      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-outline', 'line-opacity', 0.5])
+      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-casing', 'line-opacity', 0.92 * 0.5])
+    })
+
+    it('does not overwrite the colour of the bands when the opacity changes', () => {
+      const { fake, api } = setup(true)
+      api.addResult(input())
+      fake.calls.length = 0
+      api.setOpacity('layer-vector-result-1', 0.3)
+      const changed = fake.calls.filter((c) => c[0] === 'setPaintProperty').map((c) => c[2])
+      expect(changed).not.toContain('fill-color')
+      expect(changed).not.toContain('line-color')
+      expect(fake.calls).toContainEqual(['setPaintProperty', 'layer-vector-result-1-fill', 'fill-opacity', 0.8 * 0.3])
     })
 
     it('behaves like a vector layer: zoom to, move, remove', () => {

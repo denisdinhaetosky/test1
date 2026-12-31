@@ -1,6 +1,6 @@
 import type { GeoJSONSourceSpecification, Map as MapLibreMap } from 'maplibre-gl'
 import { getCurrentScope, onScopeDispose, ref, watch, type Ref, type ShallowRef } from 'vue'
-import type { RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
+import type { AnalysisZones, Ramp, RasterMetadata, RasterStats, RegionGeometry, VectorMetadata } from '../lib/api'
 import {
   addLayer,
   layerIdOf,
@@ -17,9 +17,19 @@ import {
 } from '../lib/layerStack'
 import { defaultStyle, tileUrlFor, type RasterStyle } from '../lib/rasterStyle'
 import { defaultVectorStyle, type VectorStyle } from '../lib/vectorStyle'
-import { geometryBbox, resultFeatureCollection, uniqueResultName, type ResultProperties } from '../lib/resultLayer'
+import { colorAt } from '../lib/analysis'
+import {
+  defaultResultStyle,
+  displayOf,
+  geometryBbox,
+  rampStops,
+  resultFeatureCollection,
+  uniqueResultName,
+  zoneFillExpression,
+  type ResultProperties,
+} from '../lib/resultLayer'
 import { createSourceHealth } from '../lib/sourceHealth'
-import { rasterDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
+import { rasterDefinition, resultDefinition, vectorDefinition, type LayerDefinition } from '../lib/layerStyles'
 import {
   addToMap,
   applyOpacity,
@@ -48,9 +58,11 @@ export interface ResultLayerInput {
   /** Name before the ` (n)` that keeps result layer names apart. */
   name: string
   geometry: RegionGeometry
+  /** Polygons by value band of the response (BE-16). */
+  zones: AnalysisZones
   properties: ResultProperties
-  /** Fill colour from the index ramp; `null` takes the next colour of the vector palette. */
-  color: string | null
+  /** Colour ramps of the server; empty while they are not loaded (the layer then uses the RdYlGn copy in the code). */
+  ramps: Ramp[]
 }
 
 /**
@@ -172,7 +184,7 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
    * The data stays in memory (`definitions`), so a new basemap gets the latest data back.
    */
   function addResult(input: ResultLayerInput): 'added' | 'updated' {
-    const data = resultFeatureCollection(input.geometry, input.properties)
+    const data = resultFeatureCollection(input.zones, input.geometry, input.properties)
     const result = { analysisKey: input.analysisKey, index: input.index, properties: input.properties }
     const existing = layers.value.find((l) => l.result?.analysisKey === input.analysisKey)
     if (existing) {
@@ -185,18 +197,22 @@ export function useLayers(map: ShallowRef<MapLibreMap | null>, ready: Ref<boolea
     }
     resultCounter++
     const takenNames = layers.value.filter((l) => l.result).map((l) => l.name)
-    const meta: VectorMetadata = {
-      id: `result-${resultCounter}`,
-      filename: uniqueResultName(input.name, takenNames),
-      sizeBytes: 0,
-      createdAt: String(input.properties.computedAt ?? ''),
-      geometryTypes: [input.geometry.type],
-      featureCount: 1,
-      bounds: geometryBbox(input.geometry) ?? [0, 0, 0, 0],
-      dataUrl: '',
-    }
-    const definition = vectorDefinition(meta, input.color ?? nextVectorColor(layers.value), undefined, data)
-    insert({ ...definition, layer: { ...definition.layer, result } })
+    const style = defaultResultStyle(input.index)
+    const stops = rampStops(style.rampId, input.ramps)
+    const { min, max } = displayOf(input.index)
+    insert(
+      resultDefinition({
+        id: `result-${resultCounter}`,
+        name: uniqueResultName(input.name, takenNames),
+        bounds: geometryBbox(input.geometry) ?? [0, 0, 0, 0],
+        geometryType: input.geometry.type,
+        data,
+        style,
+        fillColor: zoneFillExpression(stops, min, max),
+        swatchColor: colorAt(stops, 0.5),
+        result,
+      }),
+    )
     return 'added'
   }
 

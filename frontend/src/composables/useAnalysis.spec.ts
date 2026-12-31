@@ -47,6 +47,7 @@ const response = (over: Partial<AnalysisResponse> = {}): AnalysisResponse =>
     classes: [{ id: 'water', min: null, max: 0, count: 1, percent: 10 }, { id: 'dense', min: 0.5, max: null, count: 9, percent: 90 }],
     stats: { min: -0.1, max: 0.9, mean: 0.5, median: 0.55, std: 0.1, p10: 0.3, p90: 0.7 },
     pixels: { inRegion: 10, valid: 9, nodata: 1, zeroDenominator: 0 },
+    zones: { min: -1, max: 1, step: 0.1, decimation: 1, estimated: false, geojson: { type: 'FeatureCollection', features: [] } },
     ...over,
   }) as AnalysisResponse
 
@@ -208,8 +209,8 @@ describe('useAnalysis', () => {
     })
   })
 
-  describe('result layer (CR-10, TC-FE34-03)', () => {
-    it('adds the layer of the result with the region, name, colour at the mean and properties', async () => {
+  describe('result layer (CR-10, TC-FE36-03)', () => {
+    it('adds the layer of the result with the region, name, bands, ramps and properties', async () => {
       const t = setup()
       await t.a.compute()
       expect(t.addResult).toHaveBeenCalledTimes(1)
@@ -218,7 +219,9 @@ describe('useAnalysis', () => {
       expect(input.index).toBe('ndvi')
       expect(input.name).toBe('NDVI · Vùng 2 · a.tif')
       expect(input.geometry).toEqual(SQUARE)
-      expect(input.color).toBe('#bfbfbf') // mean 0.5 on [-1, 1] is 0.75 of the ramp
+      expect(input.zones).toEqual(t.a.result.value?.response.zones)
+      expect(input.ramps).toBe(t.ramps.value)
+      expect(input).not.toHaveProperty('color')
       expect(input.properties).toMatchObject({ mean: 0.5, regionLabel: 'Vùng 2', regionSource: 'drawn', rasterName: 'a.tif', computedAt: '2026-12-31T03:00:00.000Z' })
     })
 
@@ -233,11 +236,18 @@ describe('useAnalysis', () => {
       expect(t.addResult.mock.calls[0][0].properties).toMatchObject({ regionSource: 'feature', vectorId: 'v1', fid: 3 })
     })
 
-    it('gives no colour while the ramp is not loaded, so the layer takes a palette colour', async () => {
+    it('passes the ramps as loaded at that moment, empty while they are not (the layer then uses its RdYlGn copy)', async () => {
       const t = setup()
       t.ramps.value = []
       await t.a.compute()
-      expect(t.addResult.mock.calls[0][0].color).toBeNull()
+      expect(t.addResult.mock.calls[0][0].ramps).toEqual([])
+    })
+
+    it('adds the band summary of the response to the properties', async () => {
+      const zones = { min: -1, max: 1, step: 0.1, decimation: 4, estimated: true, geojson: { type: 'FeatureCollection' as const, features: [] } }
+      const t = setup(vi.fn().mockResolvedValue(response({ zones })))
+      await t.a.compute()
+      expect(t.addResult.mock.calls[0][0].properties).toMatchObject({ zonesEstimated: true, zonesDecimation: 4 })
     })
 
     it('adds a layer for every successful computation, with the key of its inputs', async () => {

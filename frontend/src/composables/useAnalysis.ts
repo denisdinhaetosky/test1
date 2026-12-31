@@ -23,7 +23,7 @@ import {
 } from '../lib/analysis'
 import { analysisErrorText, rasterSwitchedNotice } from '../lib/analysisMessages'
 import { toWgs84Polygon } from '../lib/drawRegions'
-import { resultColor, resultName, resultProperties } from '../lib/resultLayer'
+import { resultName, resultProperties } from '../lib/resultLayer'
 import type { ToastsApi } from './useToasts'
 import type { DrawApi } from './useDraw'
 import type { LayersApi } from './useLayers'
@@ -43,7 +43,7 @@ export interface AnalysisResult {
 
 export interface UseAnalysisOptions {
   analyse?: typeof analyseIndex
-  /** Colour ramps of the server, for the colour of the result layer (default: `useRamps()`). */
+  /** Colour ramps of the server, for the colours of the result layer (default: `useRamps()`). */
   ramps?: Ref<Ramp[]>
   now?: () => Date
 }
@@ -178,7 +178,8 @@ export function useAnalysis(layersApi: LayersApi, draw: DrawApi, pick: PickApi, 
       name: resultName(response.index, label, rasterName),
       geometry: response.region.geometry,
       properties: resultProperties({ response, rasterName, regionLabel: label, computedAt: now().toISOString() }),
-      color: resultColor(response.index, response.stats.mean, ramps.value),
+      zones: response.zones,
+      ramps: ramps.value,
     })
   }
 

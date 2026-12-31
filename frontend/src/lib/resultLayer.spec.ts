@@ -1,29 +1,84 @@
 import { describe, expect, it } from 'vitest'
-import type { AnalysisResponse, Ramp, RegionGeometry } from './api'
-import { geometryBbox, resultColor, resultFeatureCollection, resultName, resultProperties, uniqueResultName } from './resultLayer'
+import type { AnalysisResponse, AnalysisZones, Ramp, RegionGeometry, ZoneFeature } from './api'
+import {
+  defaultResultStyle,
+  displayOf,
+  FALLBACK_RDYLGN,
+  geometryBbox,
+  RESULT_FILL_OPACITY,
+  RESULT_REGION_ID,
+  rampStops,
+  resultFeatureCollection,
+  resultName,
+  resultProperties,
+  uniqueResultName,
+  zoneColor,
+  zoneFillExpression,
+} from './resultLayer'
 
 const RDYLGN: Ramp = { id: 'rdylgn', name: 'RdYlGn', stops: [[0, '#a50026'], [0.5, '#ffffbf'], [1, '#006837']] }
+const VIRIDIS: Ramp = { id: 'viridis', name: 'Viridis', stops: [[0, '#440154'], [1, '#fde725']] }
 
-describe('resultColor (TC-FE34-01)', () => {
-  it('takes the colour of the ramp at the mean, on [−1, 1]', () => {
-    expect(resultColor('ndvi', -1, [RDYLGN])).toBe('#a50026')
-    expect(resultColor('ndvi', 0, [RDYLGN])).toBe('#ffffbf')
-    expect(resultColor('ndvi', 1, [RDYLGN])).toBe('#006837')
-    expect(resultColor('ndvi', 0.54, [RDYLGN])).toBe(resultColor('ndvi', 0.54, [RDYLGN]))
-    expect(resultColor('ndvi', 0.54, [RDYLGN])).not.toBe('#ffffbf')
+describe('style and display (TC-FE36-01)', () => {
+  it('has the ramp of the index and 0.8 as defaults', () => {
+    expect(defaultResultStyle('ndvi')).toEqual({ rampId: 'rdylgn', fillOpacity: 0.8 })
+    expect(RESULT_FILL_OPACITY).toEqual({ min: 0, max: 1, step: 0.05, default: 0.8 })
+    expect(displayOf('ndvi')).toMatchObject({ name: 'NDVI', ramp: 'rdylgn', min: -1, max: 1 })
   })
-
-  it('keeps a mean outside the range on the ends', () => {
-    expect(resultColor('ndvi', 3, [RDYLGN])).toBe('#006837')
-    expect(resultColor('ndvi', -7, [RDYLGN])).toBe('#a50026')
+  it('shows an index without a line like NDVI, with its own name', () => {
+    expect(displayOf('evi')).toMatchObject({ name: 'EVI', ramp: 'rdylgn', min: -1, max: 1 })
+    expect(defaultResultStyle('evi').rampId).toBe('rdylgn')
   })
+})
 
-  it('gives null without the ramp, with an empty ramp, for an index without display or a mean that is not a number', () => {
-    expect(resultColor('ndvi', 0.5, [])).toBeNull()
-    expect(resultColor('ndvi', 0.5, [{ ...RDYLGN, id: 'viridis' }])).toBeNull()
-    expect(resultColor('ndvi', 0.5, [{ ...RDYLGN, stops: [] }])).toBeNull()
-    expect(resultColor('evi', 0.5, [RDYLGN])).toBeNull()
-    expect(resultColor('ndvi', Number.NaN, [RDYLGN])).toBeNull()
+describe('rampStops', () => {
+  it('takes the stops of the ramp from the server', () => {
+    expect(rampStops('viridis', [RDYLGN, VIRIDIS])).toBe(VIRIDIS.stops)
+  })
+  it('falls back to RdYlGn while the ramps are not loaded, or the ramp is unknown or empty', () => {
+    expect(rampStops('rdylgn', [])).toBe(FALLBACK_RDYLGN)
+    expect(rampStops('nope', [RDYLGN])).toBe(FALLBACK_RDYLGN)
+    expect(rampStops('viridis', [{ ...VIRIDIS, stops: [] }])).toBe(FALLBACK_RDYLGN)
+  })
+  it('has the 11 evenly spaced colours of the server ramp (spec §7), checked on Chrome against GET /api/render/ramps', () => {
+    expect(FALLBACK_RDYLGN).toHaveLength(11)
+    expect(FALLBACK_RDYLGN.map(([position]) => position)).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1])
+    expect(FALLBACK_RDYLGN[0][1]).toBe('#a50026')
+    expect(FALLBACK_RDYLGN[10][1]).toBe('#006837')
+    expect(FALLBACK_RDYLGN.every(([, color]) => /^#[0-9a-f]{6}$/.test(color))).toBe(true)
+  })
+})
+
+describe('zoneFillExpression', () => {
+  it('interpolates by mid from the ramp mapped on [min, max]', () => {
+    expect(zoneFillExpression(RDYLGN.stops, -1, 1)).toEqual(['interpolate', ['linear'], ['get', 'mid'], -1, '#a50026', 0, '#ffffbf', 1, '#006837'])
+    expect(zoneFillExpression(VIRIDIS.stops, 0, 2)).toEqual(['interpolate', ['linear'], ['get', 'mid'], 0, '#440154', 2, '#fde725'])
+  })
+  it('drops a stop at the same position as the next (the later stays), so the input strictly increases', () => {
+    const stops: [number, string][] = [[0, '#111111'], [0.5, '#222222'], [0.5, '#333333'], [1, '#444444']]
+    expect(zoneFillExpression(stops, -1, 1)).toEqual(['interpolate', ['linear'], ['get', 'mid'], -1, '#111111', 0, '#333333', 1, '#444444'])
+    const all = zoneFillExpression(FALLBACK_RDYLGN, -1, 1) as unknown[]
+    const values = all.slice(3).filter((_, i) => i % 2 === 0) as number[]
+    expect(values.every((v, i) => i === 0 || v > values[i - 1])).toBe(true)
+    expect(values).toHaveLength(11)
+  })
+  it('is one colour for a ramp with one stop and a safe colour for none', () => {
+    expect(zoneFillExpression([[0.3, '#abcdef']], -1, 1)).toBe('#abcdef')
+    expect(zoneFillExpression([[0, '#111111'], [0, '#222222']], -1, 1)).toBe('#222222')
+    expect(zoneFillExpression([], -1, 1)).toBe('#a50026')
+  })
+})
+
+describe('zoneColor', () => {
+  it('is the colour of the ramp at the middle value of the band', () => {
+    expect(zoneColor(RDYLGN.stops, -1, 1, -1)).toBe('#a50026')
+    expect(zoneColor(RDYLGN.stops, -1, 1, 0)).toBe('#ffffbf')
+    expect(zoneColor(RDYLGN.stops, -1, 1, 1)).toBe('#006837')
+    expect(zoneColor(RDYLGN.stops, -1, 1, 0.55)).not.toBe('#ffffbf')
+  })
+  it('keeps a value outside the range on the ends', () => {
+    expect(zoneColor(RDYLGN.stops, -1, 1, 3)).toBe('#006837')
+    expect(zoneColor(RDYLGN.stops, -1, 1, -7)).toBe('#a50026')
   })
 })
 
@@ -52,6 +107,17 @@ describe('geometryBbox', () => {
 })
 
 const SQUARE: RegionGeometry = { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] }
+const round = (v: number) => Number(v.toFixed(2))
+const zoneFeature = (zone: number): ZoneFeature => ({
+  type: 'Feature',
+  id: zone,
+  geometry: { type: 'MultiPolygon', coordinates: [[[[0, 0], [1, 0], [1, 1], [0, 0]]]] },
+  properties: { zone, min: round(-1 + zone * 0.1), max: round(-0.9 + zone * 0.1), mid: round(-0.95 + zone * 0.1), pixels: 10 + zone },
+})
+const ZONES: AnalysisZones = {
+  min: -1, max: 1, step: 0.1, decimation: 4, estimated: true,
+  geojson: { type: 'FeatureCollection', features: [zoneFeature(8), zoneFeature(15)] },
+}
 const response = (region: Partial<AnalysisResponse['region']> = {}): AnalysisResponse => ({
   index: 'ndvi',
   rasterId: 'r1',
@@ -60,6 +126,7 @@ const response = (region: Partial<AnalysisResponse['region']> = {}): AnalysisRes
   region: { type: 'geometry', geometry: SQUARE, regionAreaM2: 5000, validAreaM2: 4800, coverage: 0.97, ...region },
   pixels: { inRegion: 50, valid: 48, nodata: 2, zeroDenominator: 0 },
   resolution: { pixelSizeX: 10, pixelSizeY: 10, unit: 'metre', decimation: 2, estimated: true },
+  zones: ZONES,
   stats: { min: -0.1, max: 0.9, mean: 0.54, median: 0.58, std: 0.17, p10: 0.29, p90: 0.74 },
   outOfRange: 3,
   histogram: { min: -1, max: 1, counts: [] },
@@ -77,6 +144,7 @@ describe('resultProperties', () => {
       regionLabel: 'Vùng 1', regionSource: 'drawn',
       mean: 0.54, median: 0.58, min: -0.1, max: 0.9, std: 0.17, p10: 0.29, p90: 0.74,
       pixelsValid: 48, pixelsInRegion: 50, regionAreaM2: 5000, validAreaM2: 4800, coverage: 0.97, outOfRange: 3, estimated: true,
+      zonesEstimated: true, zonesDecimation: 4,
       computedAt: '2026-12-31T03:00:00.000Z', class_water: 2, class_dense: 98,
     })
     expect(Object.values(p).every((v) => ['string', 'number', 'boolean'].includes(typeof v))).toBe(true)
@@ -90,10 +158,27 @@ describe('resultProperties', () => {
 })
 
 describe('resultFeatureCollection', () => {
-  it('has one feature with id 0 and the properties', () => {
-    expect(resultFeatureCollection(SQUARE, { mean: 1 })).toEqual({
-      type: 'FeatureCollection',
-      features: [{ type: 'Feature', id: 0, geometry: SQUARE, properties: { mean: 1 } }],
+  it('has a feature per band (kind zone, own id) and then the region with the properties (id 1000)', () => {
+    const collection = resultFeatureCollection(ZONES, SQUARE, { mean: 1 })
+    expect(collection.type).toBe('FeatureCollection')
+    expect(collection.features).toHaveLength(3)
+    expect(collection.features.slice(0, 2).map((f) => f.id)).toEqual([8, 15])
+    expect(collection.features[0]).toEqual({
+      type: 'Feature',
+      id: 8,
+      geometry: ZONES.geojson.features[0].geometry,
+      properties: { kind: 'zone', zone: 8, min: -0.2, max: -0.1, mid: -0.15, pixels: 18 },
     })
+    expect(collection.features[2]).toEqual({
+      type: 'Feature',
+      id: RESULT_REGION_ID,
+      geometry: SQUARE,
+      properties: { kind: 'region', mean: 1 },
+    })
+    expect(RESULT_REGION_ID).toBe(1000)
+  })
+  it('has only the region when no band has pixels', () => {
+    const empty: AnalysisZones = { ...ZONES, geojson: { type: 'FeatureCollection', features: [] } }
+    expect(resultFeatureCollection(empty, SQUARE, { mean: 1 }).features.map((f) => f.id)).toEqual([RESULT_REGION_ID])
   })
 })

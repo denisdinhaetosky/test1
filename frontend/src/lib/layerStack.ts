@@ -4,6 +4,7 @@
  */
 
 import type { RasterStyle } from './rasterStyle'
+import type { ResultStyle } from './resultLayer'
 import { VECTOR_PALETTE, withVectorStyle, type VectorStyle } from './vectorStyle'
 
 export type LayerKind = 'raster' | 'vector'
@@ -45,6 +46,8 @@ export interface LogicalLayer {
   style?: RasterStyle
   /** Vector only: set on the layers made from an index computation (CR-10); they have no dataset on the server. */
   result?: ResultInfo
+  /** Result layer only: colour ramp and fill opacity, chosen while viewing; it has no `vectorStyle` (CR-10 spec §6.1). */
+  resultStyle?: ResultStyle
   /** Last load error of this overlay (tiles or data). */
   error?: string
 }

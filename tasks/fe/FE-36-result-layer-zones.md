@@ -37,12 +37,12 @@ Bối cảnh: FE-34 (bản 1) tạo một polygon một màu theo mean. Spec b�
 
 ## Acceptance Criteria
 
-- [ ] AC1: Tính thành công → một layer kết quả trên cùng các overlay, dưới vùng vẽ, có polygon theo dải (đúng số feature, đúng màu ramp tại `mid`) và viền vùng; lỗi/huỷ/request bị thay không tạo layer.
-- [ ] AC2: Màu dải theo ramp mặc định của chỉ số (NDVI `rdylgn`); ramp chưa tải → ramp dự phòng; độ đục vùng tô mặc định 0,8; layer không dùng màu theo mean.
-- [ ] AC3: Cùng `analysisKey` và layer cũ còn trên map → cập nhật dữ liệu, giữ thứ tự/hiện-ẩn/độ mờ/ramp/độ đục; khác hoặc đã gỡ → layer mới.
-- [ ] AC4: Đổi basemap giữ layer với dữ liệu và ramp đang chọn; bật/tắt, độ mờ, thứ tự, phóng tới, gỡ chạy như vector thường.
-- [ ] AC5: Vẫn loại khỏi danh sách chọn feature; không request nào tới `/api/vectors/result-…`.
-- [ ] AC6: Vitest, `vue-tsc`, build pass; build không có cảnh báo chunk mới.
+- [x] AC1: Tính thành công → một layer kết quả trên cùng các overlay, dưới vùng vẽ, có polygon theo dải (đúng số feature, đúng màu ramp tại `mid`) và viền vùng; lỗi/huỷ/request bị thay không tạo layer.
+- [x] AC2: Màu dải theo ramp mặc định của chỉ số (NDVI `rdylgn`); ramp chưa tải → ramp dự phòng; độ đục vùng tô mặc định 0,8; layer không dùng màu theo mean.
+- [x] AC3: Cùng `analysisKey` và layer cũ còn trên map → cập nhật dữ liệu, giữ thứ tự/hiện-ẩn/độ mờ/ramp/độ đục; khác hoặc đã gỡ → layer mới.
+- [x] AC4: Đổi basemap giữ layer với dữ liệu và ramp đang chọn; bật/tắt, độ mờ, thứ tự, phóng tới, gỡ chạy như vector thường.
+- [x] AC5: Vẫn loại khỏi danh sách chọn feature; không request nào tới `/api/vectors/result-…`.
+- [x] AC6: Vitest, `vue-tsc`, build pass; build không có cảnh báo chunk mới.
 
 ## Test cases
 
@@ -60,4 +60,18 @@ Bối cảnh: FE-34 (bản 1) tạo một polygon một màu theo mean. Spec b�
 
 ## Kết quả test
 
-_Điền khi hoàn thành: ngày, lệnh đã chạy, pass/fail, ghi chú._
+**Ngày 2026-12-31. Đạt.**
+
+- `npx vitest run` (frontend): **573 passed** (trước FE-36: 557 + các test BE-16 không liên quan; FE-36 viết lại các test layer kết quả của FE-34 và thêm test ramp, biểu thức màu, feature dải/vùng, `resultDefinition`, paint theo độ mờ, cập nhật cùng key, đổi basemap). `npx vue-tsc --noEmit -p tsconfig.app.json`: không lỗi. `npm run build`: thành công, không có cảnh báo chunk mới (`maplibre` 992 kB như trước).
+- Chrome thật (playwright-core, `launchPersistentContext` với profile cố định, backend cổng 18000 với storage tạm, Vite cổng 15173; mẫu `geotiff_4band_ndvi_gradient.tif` và `vector_fields_polygons.geojson`), nền `none` rồi `osm`: **14/14**.
+
+| TC | Kết quả | Bằng chứng |
+|---|---|---|
+| TC-FE36-01 | Đạt | `resultLayer.spec.ts` (18 test), `layerStyles.spec.ts` |
+| TC-FE36-02 | Đạt | `useLayers.spec.ts` (nhóm "result layer": 12 test) |
+| TC-FE36-03 | Đạt | `useAnalysis.spec.ts` (nhóm "result layer": truyền `zones`, `ramps`, thuộc tính dải; lỗi, huỷ, bị thay không tạo layer) |
+| TC-FE36-04 | Đạt | Vẽ hình chữ nhật 105,004–105,034 E phủ cả dải NDVI và mảng NoData → một layer có 4 style layer đúng thứ tự, 10 dải (8…17) cộng feature vùng id 1000. Màu pixel đọc từ ảnh chụp bằng ramp tại `mid` × 0,8 trên nền raster ở 3 cột: lệch ≤ 1/255, alpha 0,80 cả ba kênh. Màu đi từ đỏ (thấp) sang xanh (cao). Mảng NoData: `-hit` trả feature vùng, `-fill` không trả gì. Danh sách chọn feature chỉ có `vector_fields_polygons.geojson`. Tính lại cùng đầu vào: vẫn 4 style layer, không có `result-2`. Vùng chọn từ feature tạo layer `result-2`. Đổi sang OSM: layer, 11 feature, biểu thức `interpolate` và độ đục 0,8 còn nguyên. Bản sao ramp dự phòng trùng 11 màu `rdylgn` của `GET /api/render/ramps`. Không có request tới `/api/vectors/result-…`, không có phản hồi API 4xx/5xx, không có lỗi console. |
+
+Phát hiện khi kiểm trên Chrome: với antialias mặc định, giữa hai dải kề nhau có đường nối sáng mảnh. Đã đặt `fill-antialias: false` cho layer `-fill` (viền vùng có `-casing`/`-outline` riêng); ảnh chụp trước/sau đã so.
+
+Chưa kiểm: hai theme của giao diện (layer kết quả không phụ thuộc theme; dòng layer chưa đổi, thuộc FE-37), ba cỡ viewport (không có thay đổi bố cục, chỉ layer trên map). Click và popup thuộc FE-35.

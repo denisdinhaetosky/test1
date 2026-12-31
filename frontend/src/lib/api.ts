@@ -249,6 +249,24 @@ export type RegionGeometry =
   | { type: 'Polygon'; coordinates: number[][][] }
   | { type: 'MultiPolygon'; coordinates: number[][][][] }
 
+/** One value band of the result, as the polygon of the pixels in it (BE-16; docs/api-contract.md `zones`). */
+export interface ZoneFeature {
+  type: 'Feature'
+  id: number
+  geometry: GeoJSON.MultiPolygon
+  properties: { zone: number; min: number; max: number; mid: number; pixels: number }
+}
+
+export interface AnalysisZones {
+  min: number
+  max: number
+  step: number
+  /** Reduction of the zone grid against the pixels of the file (>= 1). */
+  decimation: number
+  estimated: boolean
+  geojson: { type: 'FeatureCollection'; features: ZoneFeature[] }
+}
+
 export interface AnalysisResponse {
   index: 'ndvi'
   rasterId: string
@@ -257,6 +275,7 @@ export interface AnalysisResponse {
   region: { type: 'geometry' | 'vectorFeature'; vectorId?: string; fid?: number; geometry: RegionGeometry; regionAreaM2: number; validAreaM2: number; coverage: number }
   pixels: { inRegion: number; valid: number; nodata: number; zeroDenominator: number }
   resolution: { pixelSizeX: number; pixelSizeY: number; unit: string; decimation: number; estimated: boolean }
+  zones: AnalysisZones
   stats: { min: number; max: number; mean: number; median: number; std: number; p10: number; p90: number }
   outOfRange: number
   histogram: { min: number; max: number; counts: number[] }
