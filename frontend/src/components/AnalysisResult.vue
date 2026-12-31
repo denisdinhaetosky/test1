@@ -6,7 +6,7 @@ import {
   classRows,
   colorAt,
   coverageWarningPercent,
-  formatArea,
+  pixelLines,
   formatCount,
   formatIndex,
   formatPercent,
@@ -54,7 +54,7 @@ const coverage = computed(() => {
 const outOfRange = computed(() =>
   r.value.outOfRange > 0 ? outOfRangeNotice(formatCount(r.value.outOfRange), formatPercent((r.value.outOfRange / Math.max(1, r.value.pixels.valid)) * 100)) : null,
 )
-const skipped = computed(() => r.value.pixels.nodata + r.value.pixels.zeroDenominator)
+const pixelText = computed(() => pixelLines(r.value.pixels, r.value.region.validAreaM2))
 const barWidth = WIDTH / 100
 
 const used = computed(() => [resultScalingText(r.value.bands.red, r.value.scaling.red), resultScalingText(r.value.bands.nir, r.value.scaling.nir)])
@@ -97,8 +97,8 @@ const axisLeft = (v: number) => `${((v + 1) / 2) * 100}%`
       </div>
     </dl>
     <p class="m-0 flex flex-col gap-0.5 text-[13px]">
-      <span :class="stale ? 'text-muted' : ''">Pixel hợp lệ {{ formatCount(r.pixels.valid) }} / {{ formatCount(r.pixels.inRegion) }} · {{ formatArea(r.region.validAreaM2) }}</span>
-      <span v-if="skipped > 0" class="text-xs text-muted">{{ formatCount(skipped) }} pixel NoData bỏ qua</span>
+      <span :class="stale ? 'text-muted' : ''">{{ pixelText.area }}</span>
+      <span v-if="pixelText.skipped" class="text-xs text-muted">{{ pixelText.skipped }}</span>
     </p>
 
     <figure :class="['m-0 flex flex-col gap-1', stale ? 'opacity-55 grayscale' : '']">

@@ -2,10 +2,12 @@ import type { AnalysisRequest, AnalysisResponse, BandScaling, RasterMetadata } f
 import type { PolygonGeometry } from './drawRegions'
 import type { LogicalLayer } from './layerStack'
 import {
+  areaLine,
   BLOCKED_REASON,
   coverageSuffix,
   NDVI_CLASS_INFO,
   NO_SUGGESTION_HINT,
+  skippedLine,
   SUGGESTION_SOURCE_LABEL,
   suggestionHint,
   type BlockedReason,
@@ -207,6 +209,25 @@ export function formatArea(m2: number): string {
   if (m2 < 10_000) return `${format(m2, 0, 0)} m²`
   const ha = m2 / 10_000
   return `${format(ha, 0, ha >= 100 ? 1 : 2)} ha`
+}
+
+/**
+ * The two lines under the numbers of a result (spec CR-11 §5): the area counted, and, only when pixels were left out,
+ * how many and why. The counts come from the server as they are; nothing is derived from a difference.
+ */
+export function pixelLines(pixels: { valid: number; nodata: number; zeroDenominator: number }, validAreaM2: number): { area: string; skipped: string | null } {
+  const skipped = pixels.nodata + pixels.zeroDenominator
+  return {
+    area: areaLine(formatArea(validAreaM2), formatCount(pixels.valid)),
+    skipped:
+      skipped > 0
+        ? skippedLine(
+            formatCount(skipped),
+            { count: pixels.nodata, text: formatCount(pixels.nodata) },
+            { count: pixels.zeroDenominator, text: formatCount(pixels.zeroDenominator) },
+          )
+        : null,
+  }
 }
 
 // ---------- histogram and classes ----------

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Ramp } from './api'
 import { FALLBACK_RDYLGN } from './resultLayer'
+import { pixelLines } from './analysis'
 import { legendLabel, legendNote, resultAriaLabels, resultSubtitle } from './resultMessages'
 import {
   formatFill,
@@ -23,7 +24,7 @@ const VIRIDIS: Ramp = { id: 'viridis', name: 'Viridis', stops: [[0, '#440154'], 
 
 const PROPS = {
   index: 'ndvi', indexName: 'NDVI', rasterName: 'a.tif', bandRed: 3, bandNir: 4,
-  mean: 0.54, median: 0.58, min: -0.12, max: 0.86, pixelsValid: 1499, pixelsInRegion: 1523, validAreaM2: 149900, coverage: 1,
+  mean: 0.54, median: 0.58, min: -0.12, max: 0.86, pixelsValid: 1499, pixelsInRegion: 1523, pixelsNodata: 20, pixelsZeroDenominator: 4, validAreaM2: 149900, coverage: 1,
   outOfRange: 0, estimated: false, class_water: 0.8, class_bare: 6.2, class_sparse: 31, class_dense: 62,
 }
 
@@ -130,7 +131,10 @@ describe('resultSummary', () => {
     expect(v.context).toBe('NDVI · a.tif')
     expect(v.bands).toBe('Band Red 3 · NIR 4')
     expect(v.stats).toEqual([{ label: 'Mean', value: '0,54' }, { label: 'Median', value: '0,58' }, { label: 'Min', value: '−0,12' }, { label: 'Max', value: '0,86' }])
-    expect(v.pixels).toBe('Pixel hợp lệ 1.499 / 1.523 · 14,99 ha')
+    expect(v.pixels).toEqual({
+      area: 'Diện tích tính: 14,99 ha (1.499 pixel)',
+      skipped: 'Bỏ qua 24 pixel: 20 không có dữ liệu (NoData), 4 có mẫu số bằng 0',
+    })
     expect(v.classes).toHaveLength(4)
     expect([v.coverage, v.outOfRange, v.estimated]).toEqual([null, null, false])
   })
@@ -169,5 +173,19 @@ describe('zonesEstimated', () => {
   it('does not depend on the statistics being estimated', () => {
     expect(subtitleOf({ indexName: 'NDVI', mean: 0.5, estimated: false, zonesEstimated: true, zonesDecimation: 4 })).not.toContain('ước lượng')
     expect(zonesEstimated({ estimated: false, zonesEstimated: true, zonesDecimation: 4 })).not.toBeNull()
+  })
+})
+
+describe('pixel lines in the Kết quả block and the popup (TC-FE39-02)', () => {
+  it('gives the same two lines as the Phân tích tab for the same numbers', () => {
+    const response = { valid: 1499, nodata: 20, zeroDenominator: 4 }
+    expect(resultSummary(PROPS).pixels).toEqual(pixelLines(response, 149900))
+  })
+
+  it('has no second line when nothing was left out, and none for a layer without the counts', () => {
+    const clean = { ...PROPS, pixelsNodata: 0, pixelsZeroDenominator: 0 }
+    expect(resultSummary(clean).pixels.skipped).toBeNull()
+    const { pixelsNodata: _a, pixelsZeroDenominator: _b, ...old } = PROPS
+    expect(resultSummary(old).pixels.skipped).toBeNull()
   })
 })

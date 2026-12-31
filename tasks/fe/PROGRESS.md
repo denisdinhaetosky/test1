@@ -43,7 +43,7 @@ Thứ tự thực hiện. Đánh dấu `[x]` khi task đạt Definition of Done 
 | 66 | [x] | [FE-37](FE-37-result-style-legend.md) | Khối Kết quả, chú giải, Dải màu và Tô vùng trong dòng layer (CR-10, bản 2) | 120m | FE-36, mockup SH-06 duyệt |
 | 69 | [x] | [FE-40](FE-40-per-channel-stretch-state.md) | Style raster có khoảng stretch theo từng kênh (CR-11) | 120m | BE-18 |
 | 70 | [ ] | [FE-38](FE-38-settings-camera-motion.md) | Mục Cài đặt và lựa chọn "Chuyển vị trí" (CR-11) | 120m | mockup SH-07 duyệt |
-| 71 | [ ] | [FE-39](FE-39-area-pixel-line.md) | Dòng diện tích và pixel chung cho kết quả phân tích (CR-11) | 60m | mockup SH-07 duyệt |
+| 71 | [x] | [FE-39](FE-39-area-pixel-line.md) | Dòng diện tích và pixel chung cho kết quả phân tích (CR-11) | 60m | mockup SH-07 duyệt |
 | 72 | [x] | [FE-41](FE-41-per-channel-stretch-panel.md) | Khối Style: hàng "Chỉnh", danh sách preset mới, câu mô tả (CR-11) | 120m | FE-40, mockup SH-07 duyệt |
 | 76 | [ ] | [FE-42](FE-42-band-order-notice.md) | Nhãn "màu ghép theo thứ tự band" (CR-12) | 60m | BE-19, mockup SH-07 duyệt |
 
@@ -90,7 +90,7 @@ Tổng nhóm: ~2975 phút (140 + CR-01 100 + CR-02 60 + CR-03 20 + CR-04 405 + C
 - [x] **FE-35** — Popup giá trị pixel khi click layer kết quả (CR-10, bản 2)
 - [x] **FE-40** — Style raster có khoảng stretch theo từng kênh (CR-11)
 - [ ] **FE-38** — Mục Cài đặt và lựa chọn "Chuyển vị trí" (CR-11)
-- [ ] **FE-39** — Dòng diện tích và pixel chung cho kết quả phân tích (CR-11)
+- [x] **FE-39** — Dòng diện tích và pixel chung cho kết quả phân tích (CR-11)
 - [x] **FE-41** — Khối Style: hàng "Chỉnh", danh sách preset mới, câu mô tả (CR-11)
 - [ ] **FE-42** — Nhãn "màu ghép theo thứ tự band" (CR-12)
 
@@ -134,3 +134,4 @@ _Ghi blocker, thay đổi phạm vi hoặc quyết định phát sinh tại đâ
 - 2026-12-31 — CR-12 (hiển thị mặc định ảnh nhiều band): thêm FE-42 (nhãn "màu ghép theo thứ tự band" ở legacy và khối Style; chờ duyệt mockup SH-07). Xem [tasks/README.md §7.11](../README.md#711-cr-12--hiển-thị-mặc-định-cho-ảnh-nhiều-band).
 - 2026-12-31 — FE-40 xong (CR-11): `RasterStyle.ranges` (một khoảng mỗi kênh), preset và chỉnh tay theo kênh, URL tile `min=a,b,c&max=x,y,z`, thống kê tải theo band (`lib/statsLoad.ts`, cache, Thử lại chỉ band lỗi), câu mô tả preset; Vitest 637, Chrome TC-FE40-08 đạt; P2–98 từng band khớp `render.stretch`. Sửa lỗi cache khi đổi band. Chi tiết trong [FE-40](FE-40-per-channel-stretch-state.md).
 - 2026-12-31 — FE-41 xong (CR-11): hàng "Chỉnh" R/G/B ở mode RGB, nhãn truy cập theo kênh, câu mô tả preset; Vitest 641, Chrome TC-FE41-01..05 đạt, axe sạch 3 viewport × 2 theme. Chi tiết trong [FE-41](FE-41-per-channel-stretch-panel.md).
+- 2026-12-31 — FE-39 xong (CR-11): dòng "Diện tích tính: … (… pixel)" và "Bỏ qua …" dùng chung `pixelLines` ở tab Phân tích, khối Kết quả, popup; layer kết quả lưu `pixelsNodata`, `pixelsZeroDenominator`; Vitest 647, Chrome TC-FE39-03 đạt. Chi tiết trong [FE-39](FE-39-area-pixel-line.md).

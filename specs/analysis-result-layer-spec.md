@@ -141,7 +141,7 @@ Thuộc tính phẳng của kết quả (nằm trên feature viền vùng và tr
 | Chỉ số | `index`, `indexName` |
 | Đầu vào | `rasterId`, `rasterName`, `bandRed`, `bandNir`, `scaleRed`, `offsetRed`, `scaleSourceRed`, `scaleNir`, `offsetNir`, `scaleSourceNir` |
 | Vùng | `regionLabel`, `regionSource` (`drawn` \| `feature`), `vectorId`, `fid` (khi nguồn là feature) |
-| Kết quả | `mean`, `median`, `min`, `max`, `std`, `p10`, `p90`, `pixelsValid`, `pixelsInRegion`, `regionAreaM2`, `validAreaM2`, `coverage`, `outOfRange`, `estimated`, `class_{id}` (% theo lớp ngưỡng) |
+| Kết quả | `mean`, `median`, `min`, `max`, `std`, `p10`, `p90`, `pixelsValid`, `pixelsInRegion`, `pixelsNodata`, `pixelsZeroDenominator` (thêm ở CR-11, [spec](map-viewer-refinements-spec.md) §5.2), `regionAreaM2`, `validAreaM2`, `coverage`, `outOfRange`, `estimated`, `class_{id}` (% theo lớp ngưỡng) |
 | Dải | `zonesEstimated`, `zonesDecimation` |
 | Thời điểm | `computedAt` (ISO 8601) |
 

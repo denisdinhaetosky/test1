@@ -51,7 +51,10 @@ const view = computed(() => resultSummary(props.properties))
         <dd class="m-0 font-semibold tabular-nums">{{ stat.value }}</dd>
       </div>
     </dl>
-    <p class="m-0 text-[13px] font-medium">{{ view.pixels }}</p>
+    <p class="m-0 flex flex-col gap-0.5 text-[13px]">
+      <span class="font-medium">{{ view.pixels.area }}</span>
+      <span v-if="view.pixels.skipped" class="text-xs text-muted">{{ view.pixels.skipped }}</span>
+    </p>
 
     <template v-if="view.classes.length > 0">
       <div class="flex h-2.5 gap-px overflow-hidden rounded-[5px] border border-border-strong bg-border-strong" aria-hidden="true">

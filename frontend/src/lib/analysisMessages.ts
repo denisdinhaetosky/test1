@@ -121,3 +121,16 @@ export const ERROR_TEXT: Record<string, ErrorText> = {
 export function analysisErrorText(code: string | undefined): ErrorText {
   return (code && ERROR_TEXT[code]) || GENERIC
 }
+
+/** "Diện tích tính: 1.336,1 ha (133.608 pixel)": the area of the valid pixels (spec CR-11 §5.1). */
+export const areaLine = (area: string, pixels: string) => `Diện tích tính: ${area} (${pixels} pixel)`
+
+/** "Bỏ qua 24 pixel: 20 không có dữ liệu (NoData), 4 có mẫu số bằng 0"; one reason alone is said without the list. */
+export function skippedLine(total: string, nodata: { count: number; text: string }, zeroDenominator: { count: number; text: string }): string {
+  if (nodata.count > 0 && zeroDenominator.count > 0) {
+    return `Bỏ qua ${total} pixel: ${nodata.text} không có dữ liệu (NoData), ${zeroDenominator.text} có mẫu số bằng 0`
+  }
+  return nodata.count > 0
+    ? `Bỏ qua ${nodata.text} pixel không có dữ liệu (NoData)`
+    : `Bỏ qua ${zeroDenominator.text} pixel có mẫu số bằng 0`
+}

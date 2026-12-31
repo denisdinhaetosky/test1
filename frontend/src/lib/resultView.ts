@@ -1,6 +1,6 @@
 /** What the result layer shows in the panel (CR-10 spec §8): pure, so Vitest can check it without a DOM. */
 import type { Ramp } from './api'
-import { classRows, formatArea, formatCount, formatIndex, formatPercent, coverageWarningPercent, type ClassRow, type RampStops } from './analysis'
+import { classRows, formatCount, formatIndex, formatPercent, coverageWarningPercent, pixelLines, type ClassRow, type RampStops } from './analysis'
 import { coverageNotice, outOfRangeNotice, NDVI_CLASS_INFO } from './analysisMessages'
 import { BAND_LINE, RESULT_ESTIMATED_BADGE, resultSubtitle, zonesEstimatedNote } from './resultMessages'
 import { defaultResultStyle, displayOf, zoneColor, type ResultProperties, type ResultStyle } from './resultLayer'
@@ -76,7 +76,8 @@ export interface ResultSummaryView {
   context: string
   bands: string
   stats: { label: string; value: string }[]
-  pixels: string
+  /** "Diện tích tính: …" and, when pixels were left out, "Bỏ qua …" (spec CR-11 §5). */
+  pixels: { area: string; skipped: string | null }
   classes: ClassRow[]
   coverage: Notice | null
   outOfRange: Notice | null
@@ -93,7 +94,10 @@ export function resultSummary(p: ResultProperties): ResultSummaryView {
     context: `${text(p, 'indexName')} · ${text(p, 'rasterName')}`,
     bands: BAND_LINE(num(p, 'bandRed'), num(p, 'bandNir')),
     stats: [stat('Mean', 'mean'), stat('Median', 'median'), stat('Min', 'min'), stat('Max', 'max')],
-    pixels: `Pixel hợp lệ ${formatCount(valid)} / ${formatCount(num(p, 'pixelsInRegion'))} · ${formatArea(num(p, 'validAreaM2'))}`,
+    pixels: pixelLines(
+      { valid, nodata: num(p, 'pixelsNodata') || 0, zeroDenominator: num(p, 'pixelsZeroDenominator') || 0 },
+      num(p, 'validAreaM2'),
+    ),
     classes: resultClassRows(p),
     coverage: coverage === null ? null : coverageNotice(coverage),
     outOfRange: outOfRange > 0 ? outOfRangeNotice(formatCount(outOfRange), formatPercent((outOfRange / Math.max(1, valid)) * 100)) : null,

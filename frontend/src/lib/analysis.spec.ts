@@ -21,6 +21,7 @@ import {
   formatArea,
   formatCount,
   formatIndex,
+  pixelLines,
   formatPercent,
   histogramBars,
   histogramSummary,
@@ -365,5 +366,34 @@ describe('rasters that cover the region (FE-30)', () => {
     expect(candidateLabel({ raster: west, coverage: 0.97 })).toBe('west.tif')
     expect(candidateLabel({ raster: half, coverage: 0.5 })).toBe('half.tif (phủ ≈ 50 %)')
     expect(candidateLabel({ raster: half, coverage: 0.001 })).toBe('half.tif (phủ ≈ 1 %)')
+  })
+})
+
+describe('pixelLines (CR-11 spec §5.1, TC-FE39-01)', () => {
+  const area = 1_336_100 // 133,61 ha
+
+  it('says only the area when no pixel was left out', () => {
+    expect(pixelLines({ valid: 133608, nodata: 0, zeroDenominator: 0 }, area)).toEqual({
+      area: 'Diện tích tính: 133,6 ha (133.608 pixel)',
+      skipped: null,
+    })
+  })
+
+  it('names both reasons with the total', () => {
+    expect(pixelLines({ valid: 133608, nodata: 20, zeroDenominator: 4 }, area).skipped).toBe(
+      'Bỏ qua 24 pixel: 20 không có dữ liệu (NoData), 4 có mẫu số bằng 0',
+    )
+  })
+
+  it('names one reason alone without the list', () => {
+    expect(pixelLines({ valid: 10, nodata: 20, zeroDenominator: 0 }, area).skipped).toBe('Bỏ qua 20 pixel không có dữ liệu (NoData)')
+    expect(pixelLines({ valid: 10, nodata: 0, zeroDenominator: 4 }, area).skipped).toBe('Bỏ qua 4 pixel có mẫu số bằng 0')
+  })
+
+  it('uses m² below 1 ha and thousands separators of vi-VN', () => {
+    expect(pixelLines({ valid: 1499, nodata: 1_200, zeroDenominator: 0 }, 4800)).toEqual({
+      area: 'Diện tích tính: 4.800 m² (1.499 pixel)',
+      skipped: 'Bỏ qua 1.200 pixel không có dữ liệu (NoData)',
+    })
   })
 })
